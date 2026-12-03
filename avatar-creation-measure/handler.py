@@ -433,6 +433,16 @@ def measure(inp):
     meas["height"] = round(height, 1); prior["height"] = round(height, 1)         # height is what the person told us
     extra = extras(height, weight, age, gender, dict(meas)) or {}
     meas.update({k: round(float(v), 1) for k, v in extra.items()})
+    # Tailoring measurements (tailoring.py). arm_length is replaced: shoulder point to wrist bone, the partner's
+    # definition, which ANSUR's sleeve outseam already is, so that extra is dropped rather than shown twice.
+    import tailoring
+    tail = tailoring.derive(height, weight, age, gender, meas, prior)
+    if tail:
+        meas.update(tail); meas.pop("sleeve_outseam", None); extra.pop("sleeve_outseam", None)
+        prior.update(tailoring.derive(height, weight, age, gender, prior, prior))
+        out["tailoring_version"] = tailoring.version()
+    else:
+        notes.append("Tailoring measurements unavailable: weights/tailoring.json is missing.")
     out.update(measurements=meas, height_weight_only=prior, extras_keys=sorted(extra))
 
     for view in ("front", "side"):

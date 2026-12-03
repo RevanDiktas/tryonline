@@ -1,0 +1,416 @@
+{
+ "version": "tailoring-2026-12-03",
+ "x7": [
+  "1",
+  "height_cm",
+  "weight_kg",
+  "age",
+  "height_cm^2/100",
+  "weight_kg^2/100",
+  "height_cm*weight_kg/100"
+ ],
+ "ansur": {
+  "male": {
+   "arm_length": {
+    "coef": [
+     -7.085556,
+     0.418293,
+     -0.050699,
+     0.000742,
+     -0.022893,
+     -0.002134,
+     0.029753
+    ],
+    "source": "ANSUR II sleeveoutseam"
+   },
+   "waistband_height": {
+    "coef": [
+     0.520886,
+     0.517199,
+     -0.051885,
+     0.030541,
+     0.054938,
+     0.016948,
+     0.000551
+    ],
+    "source": "ANSUR II iliocristaleheight"
+   },
+   "crotch_height": {
+    "coef": [
+     4.923965,
+     0.31152,
+     -0.004771,
+     -0.005701,
+     0.098177,
+     0.025737,
+     -0.044619
+    ],
+    "source": "ANSUR II crotchheight"
+   }
+  },
+  "female": {
+   "arm_length": {
+    "coef": [
+     -49.931107,
+     0.9634,
+     -0.079619,
+     -0.007958,
+     -0.205825,
+     -0.017079,
+     0.076745
+    ],
+    "source": "ANSUR II sleeveoutseam"
+   },
+   "waistband_height": {
+    "coef": [
+     -27.201084,
+     0.781901,
+     0.160526,
+     0.007491,
+     -0.001585,
+     0.016103,
+     -0.108278
+    ],
+    "source": "ANSUR II iliocristaleheight"
+   },
+   "crotch_height": {
+    "coef": [
+     -15.733795,
+     0.59032,
+     -0.079881,
+     -0.022777,
+     0.01033,
+     0.048718,
+     -0.010242
+    ],
+    "source": "ANSUR II crotchheight"
+   }
+  }
+ },
+ "leg_beta": {
+  "male": 0.5489,
+  "female": 0.5894
+ },
+ "delta": {
+  "male": {
+   "stomach": {
+    "base": "waist",
+    "features": [
+     "1",
+     "height_cm",
+     "weight_kg",
+     "chest",
+     "waist",
+     "hips"
+    ],
+    "coef": [
+     0.0,
+     0.0,
+     0.0,
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "clip": [
+     0.0,
+     0.0
+    ]
+   },
+   "trouser_waist": {
+    "base": "waist",
+    "features": [
+     "1",
+     "height_cm",
+     "weight_kg",
+     "chest",
+     "waist",
+     "hips"
+    ],
+    "coef": [
+     9.472801,
+     -0.029752,
+     0.052103,
+     -0.036523,
+     -0.019448,
+     -0.037077
+    ],
+    "clip": [
+     -5.78,
+     2.25
+    ]
+   },
+   "overarm": {
+    "base": "chest",
+    "features": [
+     "1",
+     "height_cm",
+     "weight_kg",
+     "chest",
+     "waist",
+     "hips"
+    ],
+    "coef": [
+     35.830784,
+     0.2024,
+     0.149659,
+     -0.453319,
+     -0.291751,
+     0.085204
+    ],
+    "clip": [
+     5.68,
+     28.99
+    ]
+   },
+   "outside_leg": {
+    "base": "waistband_height",
+    "features": [
+     "1",
+     "height_cm",
+     "weight_kg",
+     "chest",
+     "waist",
+     "hips"
+    ],
+    "coef": [
+     -0.175665,
+     -0.004166,
+     -0.00593,
+     0.005052,
+     -0.017149,
+     0.029335
+    ],
+    "clip": [
+     0.3,
+     0.79
+    ]
+   }
+  },
+  "female": {
+   "stomach": {
+    "base": "waist",
+    "features": [
+     "1",
+     "height_cm",
+     "weight_kg",
+     "chest",
+     "waist",
+     "hips"
+    ],
+    "coef": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     -0.0,
+     -0.0
+    ],
+    "clip": [
+     0.0,
+     0.0
+    ]
+   },
+   "trouser_waist": {
+    "base": "waist",
+    "features": [
+     "1",
+     "height_cm",
+     "weight_kg",
+     "chest",
+     "waist",
+     "hips"
+    ],
+    "coef": [
+     9.157262,
+     0.030261,
+     0.056682,
+     0.084497,
+     -0.115216,
+     -0.160944
+    ],
+    "clip": [
+     -8.0,
+     7.64
+    ]
+   },
+   "overarm": {
+    "base": "chest",
+    "features": [
+     "1",
+     "height_cm",
+     "weight_kg",
+     "chest",
+     "waist",
+     "hips"
+    ],
+    "coef": [
+     42.156605,
+     0.084534,
+     0.293135,
+     -0.565211,
+     -0.07239,
+     -0.03064
+    ],
+    "clip": [
+     2.74,
+     22.53
+    ]
+   },
+   "outside_leg": {
+    "base": "waistband_height",
+    "features": [
+     "1",
+     "height_cm",
+     "weight_kg",
+     "chest",
+     "waist",
+     "hips"
+    ],
+    "coef": [
+     2.357866,
+     -0.02259,
+     0.003886,
+     -0.019261,
+     -0.027762,
+     0.063199
+    ],
+    "clip": [
+     0.47,
+     2.15
+    ]
+   }
+  }
+ },
+ "report": {
+  "male/arm_length": {
+   "held_out_sd": 1.84,
+   "held_out_mae": 1.45,
+   "mean": 59.3
+  },
+  "male/waistband_height": {
+   "held_out_sd": 2.14,
+   "held_out_mae": 1.69,
+   "mean": 106.2
+  },
+  "male/crotch_height": {
+   "held_out_sd": 2.34,
+   "held_out_mae": 1.84,
+   "mean": 84.6
+  },
+  "female/arm_length": {
+   "held_out_sd": 1.78,
+   "held_out_mae": 1.42,
+   "mean": 54.4
+  },
+  "female/waistband_height": {
+   "held_out_sd": 2.0,
+   "held_out_mae": 1.61,
+   "mean": 99.6
+  },
+  "female/crotch_height": {
+   "held_out_sd": 2.34,
+   "held_out_mae": 1.88,
+   "mean": 78.2
+  },
+  "male/arm_placement": {
+   "0": {
+    "shoulder_bias": 5.31,
+    "shoulder_sd": 4.21,
+    "bideltoid_bias": 6.44,
+    "bideltoid_sd": 1.73
+   },
+   "5": {
+    "shoulder_bias": -0.59,
+    "shoulder_sd": 4.48,
+    "bideltoid_bias": 2.73,
+    "bideltoid_sd": 1.57
+   },
+   "10": {
+    "shoulder_bias": -7.07,
+    "shoulder_sd": 4.91,
+    "bideltoid_bias": -0.98,
+    "bideltoid_sd": 1.55
+   },
+   "tape_regression_sd": 2.73
+  },
+  "female/arm_placement": {
+   "0": {
+    "shoulder_bias": 6.07,
+    "shoulder_sd": 3.72,
+    "bideltoid_bias": 6.66,
+    "bideltoid_sd": 2.31
+   },
+   "5": {
+    "shoulder_bias": -1.9,
+    "shoulder_sd": 3.85,
+    "bideltoid_bias": 1.73,
+    "bideltoid_sd": 1.96
+   },
+   "10": {
+    "shoulder_bias": -10.93,
+    "shoulder_sd": 4.31,
+    "bideltoid_bias": -3.21,
+    "bideltoid_sd": 1.77
+   },
+   "tape_regression_sd": 2.88
+  },
+  "arm_placement_chosen": {
+   "male": {
+    "k": 0.0,
+    "offset_cm": 5.31
+   },
+   "female": {
+    "k": 0.0,
+    "offset_cm": 6.07
+   }
+  },
+  "male/stomach": {
+   "delta_mean": 0.0,
+   "delta_sd": 0.0,
+   "held_out_sd_of_delta": 0.0,
+   "n": 500
+  },
+  "male/trouser_waist": {
+   "delta_mean": -0.78,
+   "delta_sd": 1.79,
+   "held_out_sd_of_delta": 1.81,
+   "n": 500
+  },
+  "male/overarm": {
+   "delta_mean": 17.68,
+   "delta_sd": 5.42,
+   "held_out_sd_of_delta": 2.98,
+   "n": 500
+  },
+  "male/outside_leg": {
+   "delta_mean": 0.5,
+   "delta_sd": 0.11,
+   "held_out_sd_of_delta": 0.05,
+   "n": 500
+  },
+  "female/stomach": {
+   "delta_mean": 0.0,
+   "delta_sd": 0.0,
+   "held_out_sd_of_delta": 0.0,
+   "n": 500
+  },
+  "female/trouser_waist": {
+   "delta_mean": -0.38,
+   "delta_sd": 3.25,
+   "held_out_sd_of_delta": 3.06,
+   "n": 500
+  },
+  "female/overarm": {
+   "delta_mean": 13.01,
+   "delta_sd": 4.42,
+   "held_out_sd_of_delta": 2.98,
+   "n": 500
+  },
+  "female/outside_leg": {
+   "delta_mean": 1.18,
+   "delta_sd": 0.34,
+   "held_out_sd_of_delta": 0.2,
+   "n": 500
+  }
+ }
+}

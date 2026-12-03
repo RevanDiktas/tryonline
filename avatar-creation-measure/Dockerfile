@@ -58,7 +58,7 @@ RUN mkdir -p $TORCH_HOME/hub/checkpoints $MEASURE_HUMAN_MODELS/smplx /workspace/
        | sha256sum -c -
 
 # --- code and the measurement CNN (last, so a handler edit rebuilds only from here) ---
-COPY preprocess.py fit.py model.py handler.py test_preprocess.py ./
+COPY preprocess.py fit.py model.py handler.py tailoring.py test_preprocess.py ./
 COPY street/ ./street/
 COPY weights/ ./weights/
 

@@ -100,7 +100,7 @@ what is written here is inferred from the values (see `.local_prototype/measure_
 | `forearm` | forearm | Relaxed forearm. |
 | `wrist`, `calf`, `ankle` | same | Girths; `ankle` is about 2 cm above a minimum-ankle tape. |
 | `shoulder_width` | shoulder-breadth | Straight line between shoulder points on the body model, about 36 cm on average. **Not** a tailor's shoulder width and 3.4 cm narrower than bone-to-bone (biacromial). |
-| `arm_length` | arm-length | Shoulder point to wrist on the body model, about 50 cm on average. Shorter than a sleeve length; definition unknown. |
+| `arm_length` | (replaced) | **Since 2026-12-03:** shoulder point (acromion) to the wrist bone, arm hanging relaxed = ANSUR II sleeve outseam, from height + weight + age, scaled by the photo's arm reading against its height + weight estimate (at most +-8%). See `tailoring.py`. The old BodyM value (about 50 cm, joint-based, 6 to 9 cm short of this) is no longer returned. |
 | `leg_length` | leg-length | Inside-leg style length, about 78 cm on average. **Not** our older `inseam` key and not floor-to-crotch (that is about 4 cm more), so it is kept under its own name. |
 | `torso_length` | shoulder-to-crotch | Top of shoulder to crotch. |
 | `height` | (input) | The height the person stated, echoed. The model's own estimate is returned separately as `height_from_photo_cm`. |
@@ -118,6 +118,21 @@ Other fields:
 - `gender: "neutral"`: BodyM has only male and female, so the result is the mean of the two predictions; a note says so.
 - `body.tpose_obj_base64`: SMPL-X T-pose, mm, feet on y = 0, 10,475 vertices in SMPL-X order, faces 1-indexed (about 0.8 MB of base64). `null` with a `reason` when height is outside 140 to 210 cm, BMI outside 15 to 45, or the fit does not converge; measurements are still returned. Send `"body": false` to skip it.
 - Reasons: `missing_front_url`, `missing_height_cm`, `missing_weight_kg`, `missing_gender`, `bad_input`, `photo_too_large`, `unreadable`, `internal_error`, and the photo gates `no_person`, `landscape`, `several_people`, `too_small`, `cut_off_top`, `cut_off_bottom`, `cut_off_side`, `not_standing`, `arms_not_clear` (front), `not_side_view` (side).
+
+## Tailoring measurements (2026-12-03, Brave Particle)
+
+`tailoring.py` + `weights/tailoring.json` (made by `.local_prototype/measure_ml/bp_derived/tailoring_fit.py`) add, in cm:
+
+| key | where it is taken | how |
+|---|---|---|
+| `overarm` | around the chest at chest height with both arms inside the tape, hanging relaxed | `chest` + what the arms add on SMPL-X bodies fitted to 1,000 tape-measured ANSUR II people, corrected against ANSUR's tape shoulder circumference (also around the arms) |
+| `stomach` | around the belly at its most forward point | currently equal to `waist` (navel level): the fitted ANSUR bodies show no belly peak apart from the navel; own model once tape values arrive |
+| `trouser_waist` | over the top of the hip bones at the sides, 3 cm lower at the front, higher at the back, tape snug | `waist` + the difference on those bodies |
+| `outside_leg` | from the trouser waistband at the side down the outside of the leg to the floor, barefoot | ANSUR iliocristale height (waistband at the side) from height + weight + age, moved with the photo's leg reading, + the extra length of following the hip and leg |
+| `arm_length` | shoulder point to wrist bone, arm relaxed | see the table above |
+
+`waist` is unchanged (navel level). `sleeve_outseam` is no longer returned on its own: it is `arm_length`'s definition.
+Without `weights/tailoring.json` the worker answers as before and says so in `notes`. Output field `tailoring_version`.
 
 ## Before any build (project rule: verify locally first)
 
