@@ -121,6 +121,10 @@ class RunPodService:
                 # Decode base64 files into bytes
                 processed_output = {
                     "measurements": output.get("measurements", {}),
+                    # Girths read from the photo by the avatar worker, next to the mesh set above
+                    # (None from a worker that does not have the step). See avatar.choose_measurements.
+                    "measurements_photo": output.get("measurements_photo"),
+                    "measurements_photo_error": output.get("measurements_photo_error"),
                     "processing_time": output.get("processing_time_seconds"),
                     "timings": output.get("timings"),   # seconds per stage, from the GPU worker
                     "files_bytes": {},
@@ -147,8 +151,54 @@ class RunPodService:
             traceback.print_exc()
             return {"status": "IN_PROGRESS", "output": None, "error": None}
     
-    async def worker_gpu(self, worker_id: Optional[str]) -> Optional[str]:
-        """Which GPU a worker of this endpoint runs on (e.g. "NVIDIA A40"), or None.
+    async def submit_measure_job(self, endpoint_id: str, payload: Dict[str, Any]) -> Optional[str]:
+        """Start one job on the measurement endpoint. Returns the job id, or None.
+
+        The payload holds signed links to private photos, so it is never logged.
+        """
+        try:
+            async with httpx.AsyncClient() as client:
+                response = await client.post(
+                    f"https://api.runpod.ai/v2/{endpoint_id}/run",
+                    json={"input": payload},
+                    headers=self._get_headers(),
+                    timeout=30.0,
+                )
+            job_id = response.json().get("id") if response.status_code == 200 else None
+            if not job_id:
+                print(f"[RunPod] Measure submit failed: HTTP {response.status_code} {response.text[:200]}")
+            return job_id
+        except Exception as e:
+            print(f"[RunPod] Measure submit exception: {e}")
+            return None
+
+    async def get_measure_job(self, endpoint_id: str, job_id: str) -> Dict[str, Any]:
+        """Where a measurement job is: {status, output (the worker's dict, as sent), error, timing}."""
+        try:
+            async with httpx.AsyncClient() as client:
+                response = await client.get(
+                    f"https://api.runpod.ai/v2/{endpoint_id}/status/{job_id}",
+                    headers=self._get_headers(),
+                    timeout=60.0,
+                )
+            if response.status_code != 200:
+                print(f"[RunPod] Measure status check failed: HTTP {response.status_code}")
+                return {"status": "ERROR", "error": f"HTTP {response.status_code}"}
+            data = response.json()
+            return {
+                "status": data.get("status", "UNKNOWN"),
+                "output": data.get("output") or {},
+                "error": data.get("error"),
+                "timing": {"queue_ms": data.get("delayTime"), "gpu_ms": data.get("executionTime"), "worker_id": data.get("workerId")},
+            }
+        except Exception as e:
+            # Same as get_job_status: a failed status call is "not known yet", never "failed".
+            print(f"[RunPod] get_measure_job exception: {e}")
+            return {"status": "IN_PROGRESS", "output": None, "error": None}
+
+    async def worker_gpu(self, worker_id: Optional[str], endpoint_id: Optional[str] = None) -> Optional[str]:
+        """Which GPU a worker of an endpoint runs on (e.g. "NVIDIA A40"), or None.
+        `endpoint_id` defaults to the avatar endpoint.
 
         The endpoint draws from several GPU pools at very different prices, and a job's
         status only names the worker, so the cost of a job needs this lookup. A worker's
@@ -169,7 +219,7 @@ class RunPodService:
                 )
             endpoints = (((response.json().get("data") or {}).get("myself") or {}).get("endpoints")) or []
             for endpoint in endpoints:
-                if endpoint.get("id") != self.endpoint_id:
+                if endpoint.get("id") != (endpoint_id or self.endpoint_id):
                     continue
                 for pod in endpoint.get("pods") or []:
                     gpu = (pod.get("machine") or {}).get("gpuTypeId")
@@ -227,7 +277,23 @@ class MockRunPodService:
             "error": None
         }
     
-    async def worker_gpu(self, worker_id: Optional[str]) -> Optional[str]:
+    async def submit_measure_job(self, endpoint_id: str, payload: Dict[str, Any]) -> Optional[str]:
+        import uuid
+        return f"mock-{uuid.uuid4().hex[:8]}"
+
+    async def get_measure_job(self, endpoint_id: str, job_id: str) -> Dict[str, Any]:
+        """Mock measurement job: always finished, front photo only."""
+        sizes = {"chest": 102.0, "waist": 83.0, "hips": 96.0, "thigh": 55.0, "bicep": 31.0, "leg_length": 80.0}
+        return {
+            "status": "COMPLETED",
+            "output": {"measurements": sizes, "height_weight_only": sizes, "method": "front_only",
+                       "checks": {"front": [{"ok": True, "reason": "ok", "message": "Photo accepted.", "numbers": {}}], "side": []},
+                       "body": {"tpose_obj_base64": None}, "model_version": "mock", "notes": []},
+            "error": None,
+            "timing": {"queue_ms": 0, "gpu_ms": 0, "worker_id": None},
+        }
+
+    async def worker_gpu(self, worker_id: Optional[str], endpoint_id: Optional[str] = None) -> Optional[str]:
         return None
 
     async def cancel_job(self, job_id: str) -> bool:

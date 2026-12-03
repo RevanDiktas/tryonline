@@ -14,13 +14,17 @@
 
     Testers are usually alone, so each photo can also be taken in the page with a self-timer:
     prop the phone up, press start, walk back, and it counts down out loud and takes the photo
-    (front, then side after a cue to turn, when started with "Take both").
+    (front, then side after a cue to turn, when started with "Take both"). The timer waits until the
+    phone stands upright (its own tilt sensor, where the browser offers one) and takes three shots
+    per view: the sharpest is uploaded as front / side, the others as front_2, front_3, side_2,
+    side_3, with the camera tilt at capture as front_pitch_deg / side_pitch_deg (+ = camera looking up).
 
     ?k=<key>        access key, sent as X-API-Key on every call
     ?id=<uuid>      reopen a measurement (set automatically after upload, so a reload resumes)
     ?api=<base>     backend base URL; only honoured when the page itself runs on localhost
     ?mock=1         no backend: canned progress then a canned result (?mock=done skips the wait,
-                    ?mock=fail fails the request, ?mock=partial completes with an unusable side photo)
+                    ?mock=fail fails the request, ?mock=partial completes with an unusable side photo,
+                    ?mock=new answers like the measurement worker: one result, height-and-weight column, notes)
     ?mock_obj=<url> T-pose OBJ to show in mock mode;  ?mock_side=0 drops the side view
     ?mock_fixture=<url> a saved GET /api/measure/{id} response to show in mock mode
 
@@ -108,6 +112,12 @@
     .cam-tip { font-size: 13.5px; line-height: 1.4; max-width: 34em; text-shadow: 0 1px 4px rgba(0,0,0,.8); margin: 0; }
     .cam-row { display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; }
     #camStart { font-size: 17px; padding: 15px 34px; }
+    #camStart[disabled] { opacity: .75; }
+    .cam-level { display: grid; gap: 6px; justify-items: center; font-size: 13.5px; text-shadow: 0 1px 4px rgba(0,0,0,.8); }
+    .lvl-track { position: relative; width: 220px; height: 14px; border-radius: 999px; background: rgba(255,255,255,.22); border: 1px solid rgba(255,255,255,.4); }
+    .lvl-ok { position: absolute; left: 37.5%; width: 25%; top: 0; bottom: 0; background: rgba(255,255,255,.35); }
+    .lvl-dot { position: absolute; top: 50%; left: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: #ffb020; border: 2px solid #000; transition: left .12s linear; }
+    .cam-level.ok .lvl-dot { background: #37d67a; }
     .cam-count { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: none; }
     #camCue { font-size: clamp(24px, 7vw, 44px); font-weight: 700; padding: 0 16px; text-shadow: 0 2px 10px #000, 0 0 3px #000; }
     #camNum { font-size: min(62vw, 46vh); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; text-shadow: 0 0 40px rgba(0,0,0,.75), 0 0 6px #000; -webkit-text-stroke: 3px rgba(0,0,0,.55); }
@@ -233,12 +243,11 @@
     <button class="btn ghost cam-only" type="button" id="bothBtn" hidden>Take both with one timer: front, then side</button>
     <div class="hint" id="h-cam"></div>
     <ul class="guide">
-      <li>Whole body in the picture, from head to feet.</li>
-      <li>Only you in the picture, against a plain background.</li>
-      <li>Fitted clothing. Loose clothes add centimetres.</li>
-      <li>Front: face the camera, arms slightly away from the body.</li>
+      <li>Whole body in the picture, head to feet. Only you, plain background.</li>
+      <li>Skin-tight sportswear or underwear. A T-shirt and jeans add 2 to 3 cm, a jacket about 10.</li>
+      <li>Front: face the camera, arms slightly away from the body, legs slightly apart.</li>
       <li>Side: turn 90 degrees, arms down.</li>
-      <li>Phone upright at about chest height, a few steps back.</li>
+      <li>Phone upright, between hip and chest height, a few steps back.</li>
       <li id="g-alone">On your own? Prop the phone up and use the timer. It counts down out loud.</li>
     </ul>
     <form id="form" novalidate>
@@ -288,6 +297,10 @@
     </div>
     <div class="cam-bottom" id="camLive" hidden>
       <p class="cam-tip" id="camTip"></p>
+      <div class="cam-level" id="camLevel" hidden>
+        <div class="lvl-track" aria-hidden="true"><span class="lvl-ok"></span><span class="lvl-dot" id="lvlDot"></span></div>
+        <div id="lvlText" role="status"></div>
+      </div>
       <div class="cam-row" role="group" aria-label="Timer">
         <span style="font-size:13px">Timer</span>
         <button class="cbtn" type="button" data-sec="5" aria-pressed="false">5 s</button>
@@ -295,6 +308,7 @@
         <button class="cbtn" type="button" data-sec="15" aria-pressed="false">15 s</button>
       </div>
       <button class="cbtn solid" type="button" id="camStart">Start timer</button>
+      <button class="cbtn" type="button" id="camAnyway" hidden>Start anyway</button>
     </div>
     <div class="cam-bottom" id="camReview" hidden>
       <p class="cam-tip" id="camReviewTip">Whole body in the picture, head to feet, and only you?</p>
@@ -342,14 +356,15 @@
         <div class="tbar">
           <h2 style="margin:0">All values in cm</h2>
           <div class="row">
-            <button class="btn ghost small" id="pvToggle" type="button" aria-pressed="false">Show each photo</button>
+            <button class="btn ghost small" id="pvToggle" type="button" aria-pressed="false">More columns</button>
             <button class="btn ghost small" id="csvBtn" type="button">Copy as CSV</button>
           </div>
         </div>
         <div class="tscroll"><table id="tbl">
           <thead><tr>
             <th scope="col">Measurement</th><th scope="col">Combined</th>
-            <th scope="col" class="pv">Front</th><th scope="col" class="pv side">Side</th>
+            <th scope="col" class="pv vfront">Front</th><th scope="col" class="pv side">Side</th>
+            <th scope="col" class="pv prior" title="What height and weight alone would say">Height + weight alone</th>
             <th scope="col">Your tape measure</th><th scope="col" title="Tape measure minus combined">Difference</th>
           </tr></thead>
           <tbody id="rows"></tbody>
@@ -388,17 +403,32 @@
   const DEFS = {
     height:         { name: 'Height',         where: 'Floor to top of head',                               len: 'height' },
     neck:           { name: 'Neck',           where: 'Around the neck at the Adam’s apple',            ring: ['NECK_ADAM_APPLE'] },
+    neck_base:      { name: 'Neck base',      where: 'Around the base of the neck, where a shirt collar sits' },
     shoulder_width: { name: 'Shoulder width', where: 'Shoulder point to shoulder point, straight line',    len: ['LEFT_SHOULDER', 'RIGHT_SHOULDER'] },
+    shoulder_biacromial: { name: 'Shoulder width, bone to bone', where: 'Straight across the back between the two shoulder bones (acromion)' },
+    shoulder_bideltoid:  { name: 'Shoulder width, widest', where: 'Straight across the widest point of the shoulders, over the upper arm muscles' },
+    shoulder_length: { name: 'Shoulder length', where: 'Side of the neck to the shoulder point (acromion), one shoulder' },
+    across_back:    { name: 'Across back',    where: 'Straight across the back between the armpit creases' },
     chest:          { name: 'Chest',          where: 'Around the chest at nipple height',                  ring: ['LEFT_NIPPLE', 'RIGHT_NIPPLE'] },
-    waist:          { name: 'Waist',          where: 'Around the waist at navel height',                   ring: ['BELLY_BUTTON', 'BACK_BELLY_BUTTON'] },
+    overarm:        { name: 'Overarm',        where: 'Around the chest at chest height with both arms inside the tape, hanging relaxed' },
+    waist:          { name: 'Waist',          where: 'Around the body at navel level (not the narrowest point)', ring: ['BELLY_BUTTON', 'BACK_BELLY_BUTTON'] },
+    stomach:        { name: 'Stomach',        where: 'Around the belly at its most forward point. For now the same as waist (navel level), until tape data shows a separate belly peak' },
+    trouser_waist:  { name: 'Trouser waist',  where: 'Where trousers sit: over the top of the hip bones at the sides, about 3 cm below the navel at the front, tape snug' },
     hips:           { name: 'Hips',           where: 'Around the hips at pubic bone height',               ring: ['PUBIC_BONE'] },
-    arm_length:     { name: 'Arm length',     where: 'Shoulder point to wrist, straight line, left arm',   len: ['LEFT_SHOULDER', 'LEFT_WRIST'] },
+    arm_length:     { name: 'Arm length',     where: 'Shoulder point (acromion) to wrist bone, arm relaxed', len: ['LEFT_SHOULDER', 'LEFT_WRIST'] },
+    sleeve_outseam: { name: 'Sleeve outseam', where: 'Shoulder point (acromion) down the outside of the arm to the wrist' },
+    sleeve_spine_wrist: { name: 'Sleeve from spine', where: 'Centre of the back of the neck, over the shoulder and down the arm to the wrist' },
     bicep:          { name: 'Bicep',          where: 'Around the right upper arm',                         ring: ['RIGHT_BICEP'], arm: true },
     forearm:        { name: 'Forearm',        where: 'Around the right forearm',                           ring: ['RIGHT_FOREARM'], arm: true },
     wrist:          { name: 'Wrist',          where: 'Around the right wrist',                             ring: ['RIGHT_WRIST'], arm: true },
     torso_length:   { name: 'Torso length',   where: 'Top of shoulder to crotch, straight line',           len: ['SHOULDER_TOP', 'INSEAM_POINT'] },
+    back_length_waist: { name: 'Back length',  where: 'Bony bump at the back of the neck (C7) down the spine to the waist' },
     inseam:         { name: 'Inside leg',     where: 'Low hip to ankle, straight line, left leg',          len: ['LOW_LEFT_HIP', 'LEFT_ANKLE'] },
+    leg_length:     { name: 'Leg length',     where: 'Inside leg on the body model, low hip to ankle (not floor to crotch)', len: ['LOW_LEFT_HIP', 'LEFT_ANKLE'] },
+    outside_leg:    { name: 'Outside leg',    where: 'From the trouser waistband at the side, down the outside of the leg to the floor, barefoot' },
     crotch_height:  { name: 'Crotch height',  where: 'Floor to crotch',                                    len: 'crotch' },
+    waist_height:   { name: 'Waist height',   where: 'Floor to the navel, standing barefoot' },
+    cervicale_height: { name: 'Back neck height', where: 'Floor to the bony bump at the back of the neck (C7), barefoot' },
     thigh:          { name: 'Thigh',          where: 'Around the left thigh',                              ring: ['LEFT_THIGH'] },
     calf:           { name: 'Calf',           where: 'Around the left calf',                               ring: ['LEFT_CALF'] },
     ankle:          { name: 'Ankle',          where: 'Around the left ankle',                              ring: ['LEFT_ANKLE'] },
@@ -459,16 +489,16 @@
       return img;
     } finally { URL.revokeObjectURL(url); }
   }
-  async function prepPhoto(file) {
+  async function prepPhoto(file, maxSide = 2000, quality = 0.9) {
     const src = await decode(file);
     const w = src.naturalWidth || src.width, h = src.naturalHeight || src.height;
     if (!w || !h) throw new Error('empty image');
-    const s = Math.min(1, 2000 / Math.max(w, h));
+    const s = Math.min(1, maxSide / Math.max(w, h));
     const c = document.createElement('canvas'); c.width = Math.round(w * s); c.height = Math.round(h * s);
     const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
     g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, c.width, c.height);
     if (src.close) src.close();
-    let blob = await toBlob(c, 0.9);
+    let blob = await toBlob(c, quality);
     if (blob && blob.size > 1.8e6) blob = await toBlob(c, 0.8);   // two photos have to fit through the proxy
     if (!blob) throw new Error('encode failed');
     return { blob, w: c.width, h: c.height, srcW: w, srcH: h };
@@ -512,11 +542,13 @@
   // ---- Camera with self-timer. A photo taken here goes through pick(), exactly like a chosen file.
   const CAM_OK = !!(window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
   const TURN_SECONDS = 6;                  // time to turn to the side between the two photos
-  const cam = { open: false, state: 'closed', which: 'front', first: 'front', both: false, stream: null, lastTracks: [], shots: {}, run: 0, seconds: 10, facing: 'user', audio: null, wake: null };
+  const SHOTS = 3, SHOT_GAP_MS = 700;      // several shots per view: averaging them is worth more than any model tweak
+  const LEVEL_DEG = 5, LEVEL_HOLD_MS = 700; // the timer starts once the phone has stood this upright for this long
+  const cam = { open: false, state: 'closed', which: 'front', first: 'front', both: false, stream: null, lastTracks: [], shots: {}, run: 0, seconds: 10, facing: 'user', audio: null, wake: null, isUser: true, waiting: false, anyway: false, tilt: { t: 0, lean: 0 } };
   try { if (localStorage.getItem('measure.facing') === 'environment') cam.facing = 'environment'; } catch (e) { /* storage blocked */ }
   const CAM_TEXT = {
-    front: { title: 'Front photo', cue: 'Face the camera', tip: 'Stand the phone upright at about chest height. Step back until your whole body is inside the outline, arms slightly away from the body. Only you in the picture, plain background.' },
-    side: { title: 'Side photo', cue: 'Turn to your side', tip: 'Same spot, turned 90 degrees so your side faces the camera, arms down. Whole body inside the outline, only you in the picture.' },
+    front: { title: 'Front photo', cue: 'Face the camera', tip: 'Phone upright, between hip and chest height. Step back until your whole body is inside the outline: arms slightly away from the body, legs slightly apart. Skin-tight clothes, only you in the picture.' },
+    side: { title: 'Side photo', cue: 'Turn to your side', tip: 'Same spot, turned 90 degrees so your side faces the camera, arms down. Whole body inside the outline.' },
   };
   function tone(freq, ms, at = 0, gain = 0.7) {
     const a = cam.audio; if (!a) return;
@@ -528,6 +560,63 @@
     } catch (e) { /* sound is a bonus */ }
   }
   function speak(text) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'en'; u.rate = 0.95; speechSynthesis.speak(u); } catch (e) { /* no speech on this device */ } }
+  // ---- Phone tilt. beta is 90 when a portrait phone stands upright; lean > 0 = top leaning back, away from the screen side.
+  function onTilt(e) {
+    if (e.beta === null || e.beta === undefined) return;
+    const angle = (screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : (window.orientation || 0);
+    if (angle !== 0) { cam.tilt.t = 0; return; }                    // sideways phone: no reading, no gate
+    const lean = 90 - e.beta;
+    cam.tilt.lean = cam.tilt.t && Date.now() - cam.tilt.t < 500 ? cam.tilt.lean * 0.6 + lean * 0.4 : lean;
+    cam.tilt.t = Date.now();
+    if (cam.open && cam.state === 'live') paintLevel();
+  }
+  const tiltLive = () => Date.now() - cam.tilt.t < 1500;
+  const isLevel = () => Math.abs(cam.tilt.lean) <= LEVEL_DEG;
+  // Camera pitch for the upload: + = camera looking up. Leaning back points the selfie camera up and the rear camera down.
+  const cameraPitch = () => tiltLive() ? Math.round((cam.isUser ? cam.tilt.lean : -cam.tilt.lean) * 10) / 10 : null;
+  function askTilt() {                     // must run inside the tap that opens the camera: iOS asks permission here
+    if (cam.tiltAsked) return; cam.tiltAsked = true;
+    try {
+      const D = window.DeviceOrientationEvent; if (!D) return;
+      addEventListener('deviceorientation', onTilt);                 // silent if the sensor is missing or refused
+      if (typeof D.requestPermission === 'function') D.requestPermission().catch(() => {});
+    } catch (e) { /* no sensor: the level check is skipped */ }
+  }
+  function paintLevel() {
+    const on = tiltLive(), box = $('camLevel'); box.hidden = !on; if (!on) return;
+    const lean = cam.tilt.lean, ok = isLevel();
+    box.classList.toggle('ok', ok);
+    $('lvlDot').style.left = (50 + Math.max(-20, Math.min(20, lean)) / 20 * 50) + '%';
+    $('lvlText').textContent = ok ? 'Phone is upright' : 'Phone leans ' + Math.round(Math.abs(lean)) + '\u00b0 ' + (lean > 0 ? 'back' : 'forward') + '. Stand it upright.';
+  }
+  function setWaiting(on) {
+    cam.waiting = on; cam.anyway = false;
+    $('camStart').disabled = on; $('camStart').textContent = on ? 'Starts when the phone is upright\u2026' : 'Start timer'; $('camAnyway').hidden = true;
+  }
+  // Hold the timer until the phone has been upright for a moment. No sensor, or sensor lost: carry on.
+  async function waitForLevel(my) {
+    if (!tiltLive() || isLevel()) return true;
+    setWaiting(true);
+    const t0 = Date.now(); let since = 0;
+    try {
+      while (my === cam.run && cam.state === 'live') {
+        if (!tiltLive() || cam.anyway) return true;
+        if (isLevel()) { since = since || Date.now(); if (Date.now() - since >= LEVEL_HOLD_MS) { tone(1319, 120); return true; } } else since = 0;
+        if (Date.now() - t0 > 6000) $('camAnyway').hidden = false;   // a stand that cannot be straightened should not strand anyone
+        await sleep(100);
+      }
+      return false;
+    } finally { setWaiting(false); }
+  }
+  function sharpness(canvas) {             // rough focus score: how much neighbouring pixels differ, on a small copy
+    const w = 160, h = Math.max(1, Math.round(canvas.height * 160 / canvas.width)), c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(canvas, 0, 0, w, h);
+    const d = g.getImageData(0, 0, w, h).data; let sum = 0;
+    for (let y = 0; y < h - 1; y++) for (let x = 0; x < w - 1; x++) { const i = (y * w + x) * 4, a = d[i + 1]; sum += (a - d[i + 5]) ** 2 + (a - d[i + 4 * w + 1]) ** 2; }
+    return sum / (w * h);
+  }
+  const freeShots = () => { for (const list of Object.values(cam.shots)) for (const sh of list) URL.revokeObjectURL(sh.url); cam.shots = {}; };
+
   function stopStream() {
     if (cam.stream) { cam.lastTracks = cam.stream.getTracks(); cam.lastTracks.forEach(t => t.stop()); }
     cam.stream = null; $('camVideo').srcObject = null;
@@ -543,8 +632,9 @@
     $('camLive').hidden = state !== 'live'; $('camCount').hidden = state !== 'count';
     $('camReview').hidden = $('camShots').hidden = state !== 'review';
     $('camMsg').hidden = state !== 'starting'; $('camFlip').hidden = state !== 'live' || cam.oneCamera;
+    if (state === 'live') paintLevel();
     const t = CAM_TEXT[cam.which];
-    $('camTitle').textContent = state === 'review' ? 'Check the photo' + (cam.shots.side && cam.shots.front ? 's' : '') : (cam.both ? (cam.which === 'front' ? '1 of 2 · ' : '2 of 2 · ') : '') + t.title;
+    $('camTitle').textContent = state === 'review' ? 'Check the photos' : (cam.both ? (cam.which === 'front' ? '1 of 2 · ' : '2 of 2 · ') : '') + t.title;
     $('camTip').textContent = t.tip + (cam.both && cam.which === 'front' ? ' After the first photo, stay there and turn to your side for the second.' : '');
     $('ol-front').toggleAttribute('hidden', cam.which !== 'front'); $('ol-side').toggleAttribute('hidden', cam.which !== 'side');
   }
@@ -571,22 +661,22 @@
     if (!v.videoWidth) await new Promise(r => v.addEventListener('loadedmetadata', r, { once: true }));
     if (my !== cam.run) return false;
     const facing = (track.getSettings && track.getSettings().facingMode) || '';
-    v.classList.toggle('mirror', facing !== 'environment');       // mirror the preview only; the photo is taken unmirrored
+    cam.isUser = facing !== 'environment';
+    v.classList.toggle('mirror', cam.isUser);                     // mirror the preview only; the photo is taken unmirrored
     try { cam.oneCamera = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput').length < 2; } catch (e) { cam.oneCamera = false; }
     fitFrame(); camShow('live'); $('h-cam').textContent = '';
     return true;
   }
   async function openCamera(which, both) {
     if (!CAM_OK || cam.open) return;
+    askTilt();                               // before any await, so it still counts as part of the tap
     Object.assign(cam, { open: true, which, first: which, both: !!both, shots: {} });
     $('cam').hidden = false; document.body.classList.add('cam-open');
     await startStream();
   }
   function closeCamera() {
     cam.run++; cam.open = false; cam.state = 'closed';
-    stopStream();
-    for (const s of Object.values(cam.shots)) URL.revokeObjectURL(s.url);
-    cam.shots = {};
+    stopStream(); freeShots(); setWaiting(false);
     try { speechSynthesis.cancel(); } catch (e) { /* none */ }
     if (cam.wake) { cam.wake.release().catch(() => {}); cam.wake = null; }
     $('cam').hidden = true; document.body.classList.remove('cam-open');
@@ -603,34 +693,46 @@
     }
     return false;
   }
-  async function snap(which) {
+  async function snap(last) {
     const v = $('camVideo'), c = document.createElement('canvas');
     c.width = v.videoWidth; c.height = v.videoHeight;
     c.getContext('2d').drawImage(v, 0, 0);                         // straight from the sensor: never mirrored
-    tone(1568, 90); tone(2093, 420, 0.1, 0.9);
+    const pitch = cameraPitch();
+    if (last) { tone(1568, 90); tone(2093, 420, 0.1, 0.9); } else tone(1568, 110);
     const f = $('camFlash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
     const blob = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.95));
     if (!blob || !c.width) throw new Error('capture failed');
-    cam.shots[which] = { blob, url: URL.createObjectURL(blob), w: c.width, h: c.height };
+    return { blob, url: URL.createObjectURL(blob), w: c.width, h: c.height, pitch, sharp: sharpness(c) };
+  }
+  // SHOTS photos of one view, sharpest first. Resolves false when cancelled part-way.
+  async function burst(which, my) {
+    const list = []; cam.shots[which] = list;
+    for (let i = 0; i < SHOTS; i++) {
+      if (i) await sleep(SHOT_GAP_MS);
+      if (my !== cam.run) return false;
+      $('camNum').textContent = ''; $('camCue').textContent = 'Hold still \u00b7 ' + (i + 1) + ' of ' + SHOTS;
+      list.push(await snap(i === SHOTS - 1));
+    }
+    list.sort((p, q) => q.sharp - p.sharp);
+    return my === cam.run;
   }
   async function runTimer() {
-    if (cam.state !== 'live') return;
+    if (cam.state !== 'live' || cam.waiting) return;
     // Sound has to be unlocked inside this tap or iOS keeps it silent.
     try { cam.audio = cam.audio || new (window.AudioContext || window.webkitAudioContext)(); if (cam.audio.state === 'suspended') cam.audio.resume(); } catch (e) { cam.audio = null; }
     try { const u = new SpeechSynthesisUtterance(''); u.volume = 0; speechSynthesis.speak(u); } catch (e) { /* no speech */ }
     try { if (navigator.wakeLock && !cam.wake) navigator.wakeLock.request('screen').then(w => { if (cam.open) cam.wake = w; else w.release(); }).catch(() => {}); } catch (e) { /* screen may dim */ }
     const my = ++cam.run;
     try {
+      if (!await waitForLevel(my)) return;
       if (!await countdown(cam.seconds, CAM_TEXT[cam.which].cue, my)) return;
-      await snap(cam.which);
-      if (my !== cam.run) return;
+      if (!await burst(cam.which, my)) return;
       if (cam.both && cam.which === 'front') {
         cam.which = 'side';
         tone(659, 160, 0.7); tone(784, 160, 0.9); tone(988, 260, 1.1);          // rising three notes: turn now
         setTimeout(() => { if (my === cam.run) speak('Now turn to your side. Arms down.'); }, 700);
         if (!await countdown(TURN_SECONDS, 'Now turn to your side', my)) return;
-        await snap('side');
-        if (my !== cam.run) return;
+        if (!await burst('side', my)) return;
       }
       stopStream(); showReview();
     } catch (e) {
@@ -642,7 +744,7 @@
     const names = Object.keys(cam.shots);
     $('camShots').replaceChildren(...['front', 'side'].filter(k => cam.shots[k]).map(k => {
       const f = document.createElement('figure'), i = new Image(), c = document.createElement('figcaption');
-      i.src = cam.shots[k].url; i.alt = k + ' photo just taken'; c.textContent = k === 'front' ? 'Front' : 'Side'; f.append(i, c); return f;
+      i.src = cam.shots[k][0].url; i.alt = k + ' photo just taken'; c.textContent = (k === 'front' ? 'Front' : 'Side') + ' \u00b7 ' + cam.shots[k].length + ' shots'; f.append(i, c); return f;
     }));
     $('camUse').textContent = names.length > 1 ? 'Use both photos' : 'Use photo';
     $('camUseNext').hidden = !(names.length === 1 && names[0] === 'front');
@@ -650,17 +752,30 @@
   }
   async function useShots(thenSide) {
     const shots = cam.shots; cam.shots = {};
-    for (const k of ['front', 'side']) if (shots[k]) { await pick(k, shots[k].blob); URL.revokeObjectURL(shots[k].url); }
+    for (const k of ['front', 'side']) {
+      if (!shots[k] || !shots[k].length) continue;
+      const [best, ...rest] = shots[k];
+      await pick(k, best.blob);
+      if (photos[k]) {                       // the other shots ride along, smaller: only their outline matters
+        const tilts = shots[k].map(sh => sh.pitch).filter(v => v !== null);
+        photos[k].pitch = tilts.length ? Math.round(tilts.reduce((a, v) => a + v, 0) / tilts.length * 10) / 10 : null;
+        photos[k].extra = [];
+        for (const r of rest) { try { photos[k].extra.push((await prepPhoto(r.blob, 1280, 0.8)).blob); } catch (e) { /* one shot fewer */ } }
+        if (!$('h-' + k).textContent) $('h-' + k).textContent = shots[k].length + ' shots taken.';
+      }
+      for (const sh of shots[k]) URL.revokeObjectURL(sh.url);
+    }
     if (thenSide && cam.open) { Object.assign(cam, { which: 'side', first: 'side', both: false }); await startStream(); }
     else closeCamera();
   }
-  function cancelToLive() { cam.run++; for (const s of Object.values(cam.shots)) URL.revokeObjectURL(s.url); cam.shots = {}; cam.which = cam.first; if (cam.stream) camShow('live'); else startStream(); }
+  function cancelToLive() { cam.run++; freeShots(); setWaiting(false); cam.which = cam.first; if (cam.stream) camShow('live'); else startStream(); }
   if (CAM_OK) {
     document.querySelectorAll('.cam-only').forEach(n => n.hidden = false);
     $('cam-front').addEventListener('click', () => openCamera('front', false));
     $('cam-side').addEventListener('click', () => openCamera('side', false));
     $('bothBtn').addEventListener('click', () => openCamera('front', true));
     $('camStart').addEventListener('click', runTimer);
+    $('camAnyway').addEventListener('click', () => { cam.anyway = true; });
     $('camCancel').addEventListener('click', cancelToLive);
     $('camRetake').addEventListener('click', cancelToLive);
     $('camUse').addEventListener('click', () => useShots(false));
@@ -681,9 +796,16 @@
     }
   } else $('g-alone').hidden = true;
   for (const k of ['front', 'side']) $('pick-' + k).addEventListener('click', () => { cam.bypass = true; $('f-' + k).click(); cam.bypass = false; });
-  window.__cam = () => ({ ok: CAM_OK, open: cam.open, state: cam.state, which: cam.which, live: !!cam.stream, tracks: cam.lastTracks.map(t => t.readyState), shots: Object.fromEntries(Object.entries(cam.shots).map(([k, v]) => [k, [v.w, v.h]])) });
+  window.__cam = () => ({ ok: CAM_OK, open: cam.open, state: cam.state, which: cam.which, live: !!cam.stream, tracks: cam.lastTracks.map(t => t.readyState), shots: Object.fromEntries(Object.entries(cam.shots).map(([k, v]) => [k, v.length ? [v[0].w, v[0].h, v.length] : [0, 0, 0]])),
+    waiting: cam.waiting, tilt: tiltLive() ? Math.round(cam.tilt.lean * 10) / 10 : null, pitch: cameraPitch(), stored: Object.fromEntries(['front', 'side'].map(k => [k, photos[k] ? { extra: (photos[k].extra || []).length, pitch: photos[k].pitch === undefined ? null : photos[k].pitch } : null])) });
 
   // ---- Submit
+  let weightRequired = false;             // the measuring engine decides; the page learns it from the API's answer
+  function requireWeight() {
+    weightRequired = true;
+    const hint = $('weight').closest('label').querySelector('i'); if (hint) hint.remove();
+    $('weight').required = true; $('weight').focus();
+  }
   function formError(msg) { $('formErr').textContent = msg; $('formErr').hidden = !msg; if (msg) $('formErr').scrollIntoView({ block: 'nearest' }); }
   $('form').addEventListener('submit', async (ev) => {
     ev.preventDefault();
@@ -692,12 +814,20 @@
     if (!photos.front) return formError('Please add a front photo first.');
     if (height === null || isNaN(height) || height < 120 || height > 230) return formError('Please enter your height in centimetres, between 120 and 230.');
     if (!gender) return formError('Please choose a gender. It sets the body shape the measurement starts from.');
+    if (weightRequired && weight === null) return formError('Please enter your weight in kg. The measurement needs your weight as well as your height.');
     if (weight !== null && (isNaN(weight) || weight < 30 || weight > 300)) return formError('Weight should be a number in kilograms, or leave it empty.');
     if (age !== null && (isNaN(age) || age < 14 || age > 100)) return formError('Age should be a number between 14 and 100, or leave it empty.');
     formError('');
     const fd = new FormData();
     fd.append('front', photos.front.blob, 'front.jpg');
     if (photos.side) fd.append('side', photos.side.blob, 'side.jpg');
+    // Extra timer shots and the camera tilt. Today's backend ignores fields it does not know.
+    let bytes = photos.front.blob.size + (photos.side ? photos.side.blob.size : 0);
+    for (let i = 0; i < SHOTS - 1; i++) for (const k of ['front', 'side']) {
+      const b = photos[k] && photos[k].extra && photos[k].extra[i];
+      if (b && bytes + b.size <= 4e6) { fd.append(k + '_' + (i + 2), b, k + '_' + (i + 2) + '.jpg'); bytes += b.size; }   // stay under the proxy's limit
+    }
+    for (const k of ['front', 'side']) if (photos[k] && typeof photos[k].pitch === 'number') fd.append(k + '_pitch_deg', String(photos[k].pitch));
     fd.append('height_cm', String(height)); fd.append('gender', gender);
     if (weight !== null) fd.append('weight_kg', String(weight));
     if (age !== null) fd.append('age', String(Math.round(age)));
@@ -709,16 +839,18 @@
       setId(r.id); poll(r.id);
     } catch (e) {
       console.error('[measure] upload failed', e);
+      if (e.status === 400 && /weight/i.test(e.message) && parseNum($('weight').value) === null) requireWeight();
       formError(e.status ? e.message : 'The upload did not go through. Check your connection and try again.');
     } finally { go.disabled = false; go.textContent = 'Get my measurements'; }
   });
 
   // ---- Plain words for a photo the pose estimator turned down
-  function viewError(which, err) {
+  function viewError(which, err, refused) {
+    if (refused && err) return which[0].toUpperCase() + which.slice(1) + ' photo: ' + err;     // already a sentence for the tester
     if (/more than one human|no human/i.test(err || '')) return 'We could not find exactly one person in the ' + which + ' photo. Use a photo with only you in it, full body, against a plain background.';
     return 'The ' + which + ' photo could not be measured' + (err ? ' (' + err + ')' : '') + '.';
   }
-  function failedViews(d) { return Object.entries(d.views || {}).filter(([, v]) => v && v.status === 'failed').map(([k, v]) => viewError(k, v.error)); }
+  function failedViews(d) { return Object.entries(d.views || {}).filter(([, v]) => v && v.status === 'failed').map(([k, v]) => viewError(k, v.error, v.refused)); }
 
   // ---- Progress
   let pollToken = 0, clock = null;
@@ -746,7 +878,8 @@
         if (d.status === 'failed') {
           clearInterval(clock);
           const bad = Object.entries(d.views || {}).filter(([, v]) => v && v.status === 'failed');
-          const why = bad.length > 1 && bad.every(([, v]) => /more than one human|no human/i.test(v.error || ''))
+          const refused = bad.find(([, v]) => v.refused && v.error);
+          const why = refused ? viewError(refused[0], refused[1].error, true) :bad.length > 1 && bad.every(([, v]) => /more than one human|no human/i.test(v.error || ''))
             ? 'We could not find exactly one person in the photos. Use photos with only you in them, full body, against a plain background.' : failedViews(d).join(' ');
           return fail('We could not measure from these photos', why || d.error || d.message || 'Something went wrong while measuring. Please try again with another photo.',
             'Try again', () => { setId(null); show('form'); });
@@ -790,10 +923,20 @@
     const line = (text, cls) => { const n = document.createElement('div'); n.textContent = text; if (cls) n.className = cls; return n; };
     $('rnote').replaceChildren(
       line(d.method === 'mean_of_views' ? 'Combined is the average of the front and the side photo.'
+        : d.method === 'front_and_side' ? 'Measured from the front and the side photo together.'
         : d.method === 'side_only' ? 'Combined comes from the side photo only.'
         : 'Combined comes from the front photo only.' + (sideView ? '' : ' Adding a side photo next time gives a second reading.')),
-      ...failedViews(d).map(t => line(t, 'warn')));
-    $('tbl').querySelectorAll('.side').forEach(n => n.hidden = !sideView);
+      ...failedViews(d).map(t => line(t, 'warn')),
+      // notes from the measuring engine; the one about an unused side photo is already shown above
+      ...(Array.isArray(d.notes) ? d.notes : []).filter(t => typeof t === 'string' && !/^Side photo not used/i.test(t)).slice(0, 6).map(t => line(t)));
+    // The new engine gives one combined result (no per-photo numbers) and says what height and weight alone would give.
+    const oneResult = d.prior !== undefined, prior = d.prior || {}, hasPrior = st.keys.some(k => num(prior[k]) !== null);
+    st.cols = { front: !oneResult, side: !!sideView && !oneResult, prior: hasPrior };
+    const tbl = $('tbl');
+    tbl.querySelectorAll('.vfront').forEach(n => n.hidden = !st.cols.front);
+    tbl.querySelectorAll('.side').forEach(n => n.hidden = !st.cols.side);
+    tbl.querySelectorAll('.prior').forEach(n => n.hidden = !st.cols.prior);
+    $('pvToggle').style.display = st.cols.front || st.cols.side || st.cols.prior ? '' : 'none';
     const actual = d.actual || {};
     const body = $('rows'); body.replaceChildren();
     for (const k of st.keys) {
@@ -802,8 +945,9 @@
       const name = td('name'); name.tabIndex = 0; name.setAttribute('role', 'button');
       const b = document.createElement('b'); b.textContent = nameOf(k); name.append(b);
       if (DEFS[k]) { const s = document.createElement('small'); s.textContent = DEFS[k].where; name.append(s); }
-      td('comb', fmt(comb[k])); td('pv', fmt(front[k]));
-      const sd = td('pv side', fmt(side[k])); sd.hidden = !sideView;
+      td('comb', fmt(comb[k])); td('pv vfront', fmt(front[k])).hidden = !st.cols.front;
+      td('pv side', fmt(side[k])).hidden = !st.cols.side;
+      td('pv prior', fmt(prior[k])).hidden = !st.cols.prior;
       const input = document.createElement('input'); input.className = 'tape'; input.type = 'text'; input.inputMode = 'decimal'; input.autocomplete = 'off';
       input.setAttribute('aria-label', nameOf(k) + ', your tape measure in cm'); input.placeholder = 'cm';
       if (num(actual[k]) !== null) input.value = String(actual[k]);
@@ -815,7 +959,7 @@
       name.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tap(); } });
       input.addEventListener('focus', () => { st.pinned = k; setActive(k); });
       input.addEventListener('input', () => { st.dirty = true; $('saveState').textContent = ''; updateDiffs(); });
-      body.append(tr); st.rows[k] = { tr, input, diff, comb: num(comb[k]), front: num(front[k]), side: num(side[k]) };
+      body.append(tr); st.rows[k] = { tr, input, diff, comb: num(comb[k]), front: num(front[k]), side: num(side[k]), prior: num(prior[k]) };
     }
     $('notes').value = d.actual_notes || ''; $('saveState').textContent = d.actual ? 'Tape measurements saved earlier are filled in.' : '';
     updateDiffs();
@@ -857,15 +1001,15 @@
   addEventListener('beforeunload', (e) => { if (st.dirty) { e.preventDefault(); e.returnValue = ''; } });
   $('pvToggle').addEventListener('click', () => {
     const on = $('tbl').classList.toggle('show-pv');
-    $('pvToggle').setAttribute('aria-pressed', String(on)); $('pvToggle').textContent = on ? 'Hide each photo' : 'Show each photo';
+    $('pvToggle').setAttribute('aria-pressed', String(on)); $('pvToggle').textContent = on ? 'Fewer columns' : 'More columns';
   });
   function csv() {
-    const hasSide = !!(st.data.views && st.data.views.side), tape = tapeValues();
+    const c = st.cols || { front: true, side: !!(st.data.views && st.data.views.side), prior: false }, tape = tapeValues();
     const cell = (v) => v === null || v === undefined ? '' : (typeof v === 'number' ? String(Math.round(v * 10) / 10) : '"' + String(v).replace(/"/g, '""') + '"');
-    const lines = [['measurement', 'combined_cm', 'front_cm', ...(hasSide ? ['side_cm'] : []), 'tape_cm', 'difference_cm'].join(',')];
+    const lines = [['measurement', 'combined_cm', ...(c.front ? ['front_cm'] : []), ...(c.side ? ['side_cm'] : []), ...(c.prior ? ['height_weight_only_cm'] : []), 'tape_cm', 'difference_cm'].join(',')];
     for (const k of st.keys) {
       const r = st.rows[k], t = tape[k];
-      lines.push([k, cell(r.comb), cell(r.front), ...(hasSide ? [cell(r.side)] : []), cell(t), cell(t !== undefined && r.comb !== null ? t - r.comb : null)].join(','));
+      lines.push([k, cell(r.comb), ...(c.front ? [cell(r.front)] : []), ...(c.side ? [cell(r.side)] : []), ...(c.prior ? [cell(r.prior)] : []), cell(t), cell(t !== undefined && r.comb !== null ? t - r.comb : null)].join(','));
     }
     return lines.join('\n') + '\n';
   }
@@ -976,6 +1120,7 @@
     let legX = 0; const top = P('HEAD_TOP')[1];
     for (let i = 0; i < m.count; i++) { const y = m.pos[3 * i + 1]; if (y > 0.15 * top && y < 0.5 * top && m.pos[3 * i] < legX) legX = m.pos[3 * i]; }
     for (const [key, def] of Object.entries(DEFS)) {
+      if (!def.ring && !def.len) continue;   // table only: no line drawn on the body model
       try {
         if (def.ring) {
           const lms = def.ring.map(P), origin = lms.length > 1 ? mid(lms[0], lms[1]) : lms[0];
@@ -1153,6 +1298,17 @@
     const mean = Object.fromEntries(Object.keys(front).map(k => [k, Math.round((front[k] + side[k]) * 5) / 10]));
     const viewsDone = { front: stage !== 'queued' && mock.polls > 2 || done, side: done };
     const view = (ok, m, n) => ({ status: failed && n === 'front' ? 'failed' : ok ? 'completed' : mock.polls > 1 ? 'processing' : 'queued', measurements: ok ? m : null, error: failed && n === 'front' ? 'No full body found in the front photo.' : null });
+    if (MOCK === 'new' && done) {          // the measurement worker: one combined result, the height-and-weight figures, notes
+      const m = { ...mean, leg_length: 80.4, sleeve_outseam: 61.2 }; delete m.inseam; delete m.neck; delete m.head;
+      return { id: 'mock-0001', status: 'completed', message: 'Done', label: mock.label, height_cm: mock.height, gender: mock.gender,
+        views: { front: { status: 'completed', measurements: null, error: null, refused: false },
+          ...(mock.side ? { side: q.get('mock_side') === 'refused' ? { status: 'failed', measurements: null, refused: true, error: 'This does not look like a side view. Turn 90 degrees so your side faces the camera, arms down by your sides.' } : { status: 'completed', measurements: null, error: null, refused: false } } : {}) },
+        measurements: m, method: mock.side && q.get('mock_side') !== 'refused' ? 'front_and_side' : 'front_only',
+        prior: Object.fromEntries(Object.entries(m).filter(([k]) => k !== 'sleeve_outseam').map(([k, v]) => [k, k === 'height' ? v : Math.round((v * 1.02 - 0.6) * 10) / 10])),
+        notes: ['Side photo not used: example.', 'The phone was tilted 12 degrees for the front photo; upright gives better results.'],
+        body: { tpose_obj_url: safeUrl(q.get('mock_obj')), apose_glb_url: null }, actual: mock.actual, actual_notes: mock.notes, error: null,
+        created_at: new Date().toISOString(), completed_at: new Date().toISOString() };
+    }
     return { id: 'mock-0001', status: stage === 'completed' || stage === 'failed' ? stage : 'processing',
       message: failed ? 'Measurement failed' : done ? 'Done' : mock.polls <= 1 ? 'Waiting for a free worker…' : mock.polls === 2 ? 'Measuring the front photo…' : 'Measuring the side photo…',
       label: mock.label, height_cm: mock.height, gender: mock.gender,
@@ -1165,14 +1321,16 @@
   async function mockApi(path, opts) {
     await sleep(250);
     if (opts.method === 'POST' && path === '/api/measure') {
-      const f = opts.body; mock.polls = 0; mock.side = !!f.get('side'); mock.label = f.get('label') || null; mock.height = +f.get('height_cm'); mock.gender = f.get('gender'); mock.actual = mock.notes = null;
+      const f = opts.body;
+      if (MOCK === 'new' && !f.get('weight_kg')) throw Object.assign(new Error('Please enter your weight in kg. The measurement needs your weight as well as your height.'), { status: 400 });
+      mock.polls = 0; mock.side = !!f.get('side'); mock.label = f.get('label') || null; mock.height = +f.get('height_cm'); mock.gender = f.get('gender'); mock.actual = mock.notes = null;
       return { id: 'mock-0001', status: 'processing' };
     }
     if (opts.method === 'POST') { const b = JSON.parse(opts.body); mock.actual = b.actual; mock.notes = b.notes; return mock.fixture ? { ...mock.fixture, actual: b.actual, actual_notes: b.notes } : mockRecord('completed'); }
     if (safeUrl(q.get('mock_fixture'))) { mock.fixture = mock.fixture || await (await fetch(safeUrl(q.get('mock_fixture')))).json(); return mock.fixture; }
     mock.polls++;
     if (MOCK === 'fail' && mock.polls >= 2) return mockRecord('failed');
-    return mockRecord(MOCK === 'done' || MOCK === 'partial' || mock.polls >= 4 ? 'completed' : 'processing');
+    return mockRecord(MOCK === 'done' || MOCK === 'partial' || MOCK === 'new' || mock.polls >= 4 ? 'completed' : 'processing');
   }
 
   // ---- Start

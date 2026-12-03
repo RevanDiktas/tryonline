@@ -82,6 +82,14 @@ class Settings(BaseSettings):
     measure_api_keys: str = ""
     # Price of a GPU hour when the worker's GPU is not in measure.GPU_USD_PER_HOUR (the A40 rate).
     measure_gpu_usd_per_hour_default: float = 1.22
+    # RunPod endpoint of the measurement-only worker (avatar-creation-measure). Empty = each
+    # photo runs on the avatar endpoint as before. Set = one job per request on this endpoint.
+    runpod_measure_endpoint_id: str = ""
+
+    # Which girths a new avatar stores: "mesh" (taken off the estimated body, as always) or
+    # "photo" (read from the photo outline by the avatar worker; falls back to mesh per avatar
+    # when the worker did not return them). Lengths and neck are the mesh's either way.
+    avatar_measurements_source: str = "mesh"
 
     # Server (Railway/Render set PORT at runtime)
     port: int = 8000
