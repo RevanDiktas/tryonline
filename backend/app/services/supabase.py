@@ -1252,9 +1252,18 @@ class SupabaseService:
             print(f"[Supabase] product_attributes lookup failed: {e}")
             return []
 
-    def upsert_order_lines(self, rows: list) -> None:
-        if rows:
-            self.client.table("order_lines").upsert(rows, on_conflict="shop_domain,order_id,line_id").execute()
+    def upsert_order_lines(self, rows: list, chunk: int = 200) -> None:
+        """Upsert in groups of rows with the same columns. A bulk upsert sends the union of
+        the rows' keys and fills a row's missing ones with NULL: a line without refund
+        columns next to a refunded one broke NOT NULL returned_qty (2026-12-08), and NULLs
+        would wipe outcome columns a row deliberately leaves out."""
+        groups: Dict[tuple, list] = {}
+        for r in rows or []:
+            groups.setdefault(tuple(sorted(r)), []).append(r)
+        for group in groups.values():
+            for i in range(0, len(group), chunk):
+                self.client.table("order_lines").upsert(
+                    group[i:i + chunk], on_conflict="shop_domain,order_id,line_id").execute()
 
     def get_order_lines(self, shop: str, order_id: Optional[str] = None, checkout_token: Optional[str] = None) -> list:
         q = self.client.table("order_lines").select("*").eq("shop_domain", shop)

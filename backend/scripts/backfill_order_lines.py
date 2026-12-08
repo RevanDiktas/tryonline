@@ -266,8 +266,9 @@ def main() -> int:
     if not args.write:
         print("dry run: nothing written (use --write)")
         return 0
-    for i in range(0, len(rows), 200):
-        sb.table("order_lines").upsert(rows[i:i + 200], on_conflict="shop_domain,order_id,line_id").execute()
+    from app.services.supabase import supabase_service
+    supabase_service.client = sb
+    supabase_service.upsert_order_lines(rows)  # grouped by columns (see there)
     print(f"upserted {len(rows)} rows into order_lines")
     return 0
 

@@ -365,3 +365,31 @@ def test_r4_9_purge_clears_export_customer_id():
     sql = (BACKEND / "migrations" / "013_order_lines_and_session_context.sql").read_text()
     body = sql.split("CREATE OR REPLACE FUNCTION purge_expired_pipeline_data()", 1)[1].split("END $$;", 1)[0]
     assert "SET export = NULL, customer_id = NULL" in body
+
+
+# ---------------------------------------------------------------- bulk upsert (2026-12-08)
+
+def test_upsert_order_lines_sends_same_columns_per_call(fake_db, monkeypatch):
+    """PostgREST fills a bulk row's missing keys with NULL; mixed rows broke NOT NULL
+    returned_qty on the La Fam backfill."""
+    from app.services.supabase import supabase_service
+    calls = []
+    real = fake_db.table
+
+    def table(name):
+        t = real(name)
+        if name == "order_lines":
+            up = t.upsert
+
+            def upsert(rows, **kw):
+                calls.append({tuple(sorted(r)) for r in rows})
+                return up(rows, **kw)
+            t.upsert = upsert
+        return t
+    monkeypatch.setattr(fake_db, "table", table)
+    base = {"shop_domain": SHOP, "order_id": "1", "attribution": "none", "ordered_at": NOW.isoformat()}
+    rows = [base | {"line_id": "a"}, base | {"line_id": "b", "returned_qty": 1, "refunded_amount": 5.0},
+            base | {"line_id": "c"}]
+    supabase_service.upsert_order_lines(rows)
+    assert len(calls) == 2 and all(len(keys) == 1 for keys in calls)
+    assert {r["line_id"] for r in fake_db.tables["order_lines"]} == {"a", "b", "c"}

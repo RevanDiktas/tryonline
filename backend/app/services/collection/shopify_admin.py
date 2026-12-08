@@ -56,14 +56,37 @@ class AdminClient:
         return {s.get("handle") for s in body.get("access_scopes") or []}
 
 
+def _storefront_page(url: str, tries: int = 6) -> list:
+    """One /products.json page. httpx, not urllib: Shopify's storefront answers urllib's
+    requests with 429 even when unthrottled (seen 2026-12-08 on La Fam; httpx and curl get
+    200). Real 429s are waited out (Retry-After)."""
+    import httpx
+    for attempt in range(tries):
+        try:
+            r = httpx.get(url, headers={"Accept": "application/json", "User-Agent": "tryon-pipeline-sync"},
+                          timeout=60, follow_redirects=True)
+        except httpx.TransportError as e:  # connection reset / timeout: retry
+            if attempt == tries - 1:
+                raise
+            print(f"storefront connection error ({e}), retrying")
+            time.sleep(min(30, 2 * 2 ** attempt))
+            continue
+        if r.status_code == 429 and attempt < tries - 1:
+            wait = float(r.headers.get("Retry-After") or 0) or min(60, 5 * 2 ** attempt)
+            print(f"storefront rate limited, waiting {wait:.0f}s")
+            time.sleep(wait)
+            continue
+        r.raise_for_status()
+        return (r.json() or {}).get("products") or []
+    return []
+
+
 def storefront_products(shop: str, max_pages: int = 40) -> Iterator[dict]:
     """The online store's public /products.json (no token, no inventory counts). Used when
     the app has no read_products scope."""
     for page in range(1, max_pages + 1):
         url = f"https://{shop}/products.json?limit=250&page={page}"
-        req = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": "tryon-pipeline-sync"})
-        with urllib.request.urlopen(req, timeout=60) as resp:
-            products = (json.load(resp) or {}).get("products") or []
+        products = _storefront_page(url)
         if not products:
             return
         yield from products
