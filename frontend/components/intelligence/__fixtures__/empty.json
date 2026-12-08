@@ -1,0 +1,953 @@
+{
+ "_generated": "engine scenario=small_n seed=3 chart=None decide=False",
+ "actions_all": {
+  "actions": [],
+  "summary": {
+   "open": 0,
+   "impact_eur_open": 0,
+   "accepted_30d": 0,
+   "acted_on_30d": 0,
+   "dismissed_30d": 0,
+   "total_30d": 0,
+   "accept_rate": null,
+   "realised_eur_30d": 0.0
+  }
+ },
+ "products": {
+  "products": [
+   {
+    "product_id": "p16",
+    "title": "Blue trousers 16",
+    "n_size_checks": 23,
+    "n_orders": 26
+   },
+   {
+    "product_id": "p10",
+    "title": "Red jacket 10",
+    "n_size_checks": 30,
+    "n_orders": 18
+   },
+   {
+    "product_id": "p00",
+    "title": "Grey trousers 0",
+    "n_size_checks": 23,
+    "n_orders": 19
+   },
+   {
+    "product_id": "p21",
+    "title": "Grey trousers 21",
+    "n_size_checks": 22,
+    "n_orders": 17
+   },
+   {
+    "product_id": "p11",
+    "title": "White trousers 11",
+    "n_size_checks": 19,
+    "n_orders": 19
+   },
+   {
+    "product_id": "p04",
+    "title": "Green tee 4",
+    "n_size_checks": 19,
+    "n_orders": 18
+   },
+   {
+    "product_id": "p08",
+    "title": "Black jacket 8",
+    "n_size_checks": 22,
+    "n_orders": 14
+   },
+   {
+    "product_id": "p14",
+    "title": "Beige tee 14",
+    "n_size_checks": 20,
+    "n_orders": 15
+   },
+   {
+    "product_id": "p01",
+    "title": "Blue trousers 1",
+    "n_size_checks": 18,
+    "n_orders": 16
+   },
+   {
+    "product_id": "p18",
+    "title": "Grey trousers 18",
+    "n_size_checks": 19,
+    "n_orders": 13
+   },
+   {
+    "product_id": "p23",
+    "title": "Blue jacket 23",
+    "n_size_checks": 20,
+    "n_orders": 12
+   },
+   {
+    "product_id": "p07",
+    "title": "Black trousers 7",
+    "n_size_checks": 18,
+    "n_orders": 10
+   },
+   {
+    "product_id": "p15",
+    "title": "Green tee 15",
+    "n_size_checks": 14,
+    "n_orders": 14
+   },
+   {
+    "product_id": "p22",
+    "title": "White trousers 22",
+    "n_size_checks": 12,
+    "n_orders": 16
+   },
+   {
+    "product_id": "p06",
+    "title": "White trousers 6",
+    "n_size_checks": 14,
+    "n_orders": 13
+   },
+   {
+    "product_id": "p19",
+    "title": "Black trousers 19",
+    "n_size_checks": 18,
+    "n_orders": 8
+   },
+   {
+    "product_id": "p13",
+    "title": "White jumper 13",
+    "n_size_checks": 10,
+    "n_orders": 10
+   },
+   {
+    "product_id": "p17",
+    "title": "Beige trousers 17",
+    "n_size_checks": 13,
+    "n_orders": 7
+   },
+   {
+    "product_id": "p02",
+    "title": "Red jacket 2",
+    "n_size_checks": 12,
+    "n_orders": 7
+   },
+   {
+    "product_id": "p05",
+    "title": "Red trousers 5",
+    "n_size_checks": 8,
+    "n_orders": 9
+   },
+   {
+    "product_id": "p12",
+    "title": "Grey jumper 12",
+    "n_size_checks": 11,
+    "n_orders": 6
+   },
+   {
+    "product_id": "p20",
+    "title": "Beige jacket 20",
+    "n_size_checks": 11,
+    "n_orders": 5
+   },
+   {
+    "product_id": "p03",
+    "title": "Black jumper 3",
+    "n_size_checks": 6,
+    "n_orders": 6
+   },
+   {
+    "product_id": "p09",
+    "title": "Green jacket 9",
+    "n_size_checks": 7,
+    "n_orders": 2
+   }
+  ]
+ },
+ "size_curves": {
+  "p16": {
+   "product_id": "p16",
+   "title": "Blue trousers 16",
+   "n": 23,
+   "basis": "body_inputs",
+   "sizes": [
+    {
+     "size": "XS",
+     "demand_share": 0.2174,
+     "sold_share": 0.1364,
+     "stock": 0,
+     "recommended_buy_share": 0.1572,
+     "return_rate": 0.0,
+     "size_return_rate": 0.0
+    },
+    {
+     "size": "S",
+     "demand_share": 0.1304,
+     "sold_share": 0.1364,
+     "stock": 3,
+     "recommended_buy_share": 0.1509,
+     "return_rate": 0.0,
+     "size_return_rate": 0.0
+    },
+    {
+     "size": "M",
+     "demand_share": 0.1304,
+     "sold_share": 0.3182,
+     "stock": 0,
+     "recommended_buy_share": 0.1824,
+     "return_rate": 0.1429,
+     "size_return_rate": 0.1429
+    },
+    {
+     "size": "L",
+     "demand_share": 0.1739,
+     "sold_share": 0.2727,
+     "stock": 0,
+     "recommended_buy_share": 0.2013,
+     "return_rate": 0.5,
+     "size_return_rate": 0.3333
+    },
+    {
+     "size": "XL",
+     "demand_share": 0.1739,
+     "sold_share": 0.1364,
+     "stock": 2,
+     "recommended_buy_share": 0.1541,
+     "return_rate": 0.3333,
+     "size_return_rate": 0.3333
+    },
+    {
+     "size": "XXL",
+     "demand_share": 0.1739,
+     "sold_share": 0.0,
+     "stock": 5,
+     "recommended_buy_share": 0.1541,
+     "return_rate": null,
+     "size_return_rate": null
+    }
+   ]
+  },
+  "p10": {
+   "product_id": "p10",
+   "title": "Red jacket 10",
+   "n": 30,
+   "basis": "body_inputs",
+   "sizes": [
+    {
+     "size": "XS",
+     "demand_share": 0.0667,
+     "sold_share": 0.0667,
+     "stock": 2,
+     "recommended_buy_share": 0.0889,
+     "return_rate": 0.0,
+     "size_return_rate": 0.0
+    },
+    {
+     "size": "S",
+     "demand_share": 0.2667,
+     "sold_share": 0.2667,
+     "stock": 0,
+     "recommended_buy_share": 0.2259,
+     "return_rate": 0.5,
+     "size_return_rate": 0.5
+    },
+    {
+     "size": "M",
+     "demand_share": 0.1333,
+     "sold_share": 0.3333,
+     "stock": 0,
+     "recommended_buy_share": 0.1778,
+     "return_rate": 0.4,
+     "size_return_rate": 0.4
+    },
+    {
+     "size": "L",
+     "demand_share": 0.1333,
+     "sold_share": 0.2,
+     "stock": 3,
+     "recommended_buy_share": 0.1778,
+     "return_rate": 0.0,
+     "size_return_rate": 0.0
+    },
+    {
+     "size": "XL",
+     "demand_share": 0.2,
+     "sold_share": 0.1333,
+     "stock": 2,
+     "recommended_buy_share": 0.1741,
+     "return_rate": 0.5,
+     "size_return_rate": 0.5
+    },
+    {
+     "size": "XXL",
+     "demand_share": 0.2,
+     "sold_share": 0.0,
+     "stock": 2,
+     "recommended_buy_share": 0.1556,
+     "return_rate": null,
+     "size_return_rate": null
+    }
+   ]
+  },
+  "p00": {
+   "product_id": "p00",
+   "title": "Grey trousers 0",
+   "n": 23,
+   "basis": "body_inputs",
+   "sizes": [
+    {
+     "size": "XS",
+     "demand_share": 0.087,
+     "sold_share": 0.0667,
+     "stock": 2,
+     "recommended_buy_share": 0.0984,
+     "return_rate": 0.0,
+     "size_return_rate": 0.0
+    },
+    {
+     "size": "S",
+     "demand_share": 0.0435,
+     "sold_share": 0.1333,
+     "stock": 3,
+     "recommended_buy_share": 0.1199,
+     "return_rate": 0.5,
+     "size_return_rate": 0.5
+    },
+    {
+     "size": "M",
+     "demand_share": 0.2609,
+     "sold_share": 0.4,
+     "stock": 0,
+     "recommended_buy_share": 0.2345,
+     "return_rate": 0.1667,
+     "size_return_rate": 0.1667
+    },
+    {
+     "size": "L",
+     "demand_share": 0.3043,
+     "sold_share": 0.2667,
+     "stock": 0,
+     "recommended_buy_share": 0.2736,
+     "return_rate": 0.0,
+     "size_return_rate": 0.0
+    },
+    {
+     "size": "XL",
+     "demand_share": 0.1304,
+     "sold_share": 0.1333,
+     "stock": 1,
+     "recommended_buy_share": 0.1375,
+     "return_rate": 0.0,
+     "size_return_rate": 0.0
+    },
+    {
+     "size": "XXL",
+     "demand_share": 0.1739,
+     "sold_share": 0.0,
+     "stock": 3,
+     "recommended_buy_share": 0.1361,
+     "return_rate": null,
+     "size_return_rate": null
+    }
+   ]
+  },
+  "p21": {
+   "product_id": "p21",
+   "title": "Grey trousers 21",
+   "n": 22,
+   "basis": "body_inputs",
+   "sizes": [
+    {
+     "size": "XS",
+     "demand_share": 0.0909,
+     "sold_share": 0.0909,
+     "stock": 0,
+     "recommended_buy_share": 0.0865,
+     "return_rate": 0.0,
+     "size_return_rate": 0.0
+    },
+    {
+     "size": "S",
+     "demand_share": 0.1818,
+     "sold_share": 0.2727,
+     "stock": 1,
+     "recommended_buy_share": 0.1731,
+     "return_rate": 0.3333,
+     "size_return_rate": 0.0
+    },
+    {
+     "size": "M",
+     "demand_share": 0.3636,
+     "sold_share": 0.2727,
+     "stock": 1,
+     "recommended_buy_share": 0.2981,
+     "return_rate": 0.0,
+     "size_return_rate": 0.0
+    },
+    {
+     "size": "L",
+     "demand_share": 0.0909,
+     "sold_share": 0.0909,
+     "stock": 4,
+     "recommended_buy_share": 0.1587,
+     "return_rate": 0.0,
+     "size_return_rate": 0.0
+    },
+    {
+     "size": "XL",
+     "demand_share": 0.2273,
+     "sold_share": 0.2727,
+     "stock": 0,
+     "recommended_buy_share": 0.1923,
+     "return_rate": 0.3333,
+     "size_return_rate": 0.3333
+    },
+    {
+     "size": "XXL",
+     "demand_share": 0.0455,
+     "sold_share": 0.0,
+     "stock": 1,
+     "recommended_buy_share": 0.0913,
+     "return_rate": null,
+     "size_return_rate": null
+    }
+   ]
+  },
+  "p11": {
+   "product_id": "p11",
+   "title": "White trousers 11",
+   "n": 19,
+   "basis": "body_inputs",
+   "sizes": [
+    {
+     "size": "XS",
+     "demand_share": 0.2632,
+     "sold_share": 0.2143,
+     "stock": 0,
+     "recommended_buy_share": 0.1633,
+     "return_rate": 0.3333,
+     "size_return_rate": 0.0
+    },
+    {
+     "size": "S",
+     "demand_share": 0.2632,
+     "sold_share": 0.3571,
+     "stock": 0,
+     "recommended_buy_share": 0.2245,
+     "return_rate": 0.0,
+     "size_return_rate": 0.0
+    },
+    {
+     "size": "M",
+     "demand_share": 0.2105,
+     "sold_share": 0.0714,
+     "stock": 5,
+     "recommended_buy_share": 0.2041,
+     "return_rate": 1.0,
+     "size_return_rate": 1.0
+    },
+    {
+     "size": "L",
+     "demand_share": 0.0526,
+     "sold_share": 0.0714,
+     "stock": 4,
+     "recommended_buy_share": 0.1429,
+     "return_rate": 0.0,
+     "size_return_rate": 0.0
+    },
+    {
+     "size": "XL",
+     "demand_share": 0.0526,
+     "sold_share": 0.0,
+     "stock": 2,
+     "recommended_buy_share": 0.102,
+     "return_rate": null,
+     "size_return_rate": null
+    },
+    {
+     "size": "XXL",
+     "demand_share": 0.1579,
+     "sold_share": 0.2857,
+     "stock": 0,
+     "recommended_buy_share": 0.1633,
+     "return_rate": 0.25,
+     "size_return_rate": 0.0
+    }
+   ]
+  },
+  "p04": {
+   "product_id": "p04",
+   "title": "Green tee 4",
+   "n": 19,
+   "basis": "body_inputs",
+   "sizes": [
+    {
+     "size": "XS",
+     "demand_share": 0.1053,
+     "sold_share": 0.1875,
+     "stock": 0,
+     "recommended_buy_share": 0.1115,
+     "return_rate": 0.0,
+     "size_return_rate": 0.0
+    },
+    {
+     "size": "S",
+     "demand_share": 0.2105,
+     "sold_share": 0.25,
+     "stock": 0,
+     "recommended_buy_share": 0.1758,
+     "return_rate": 0.25,
+     "size_return_rate": 0.25
+    },
+    {
+     "size": "M",
+     "demand_share": 0.2632,
+     "sold_share": 0.125,
+     "stock": 4,
+     "recommended_buy_share": 0.2433,
+     "return_rate": 0.5,
+     "size_return_rate": 0.5
+    },
+    {
+     "size": "L",
+     "demand_share": 0.0,
+     "sold_share": 0.125,
+     "stock": 2,
+     "recommended_buy_share": 0.1413,
+     "return_rate": 0.0,
+     "size_return_rate": 0.0
+    },
+    {
+     "size": "XL",
+     "demand_share": 0.3684,
+     "sold_share": 0.25,
+     "stock": 0,
+     "recommended_buy_share": 0.237,
+     "return_rate": 0.25,
+     "size_return_rate": 0.25
+    },
+    {
+     "size": "XXL",
+     "demand_share": 0.0526,
+     "sold_share": 0.0625,
+     "stock": 2,
+     "recommended_buy_share": 0.0911,
+     "return_rate": 0.0,
+     "size_return_rate": 0.0
+    }
+   ]
+  },
+  "p08": {
+   "product_id": "p08",
+   "title": "Black jacket 8",
+   "n": 22,
+   "basis": "body_inputs",
+   "sizes": [
+    {
+     "size": "XS",
+     "demand_share": 0.1364,
+     "sold_share": 0.0,
+     "stock": 2,
+     "recommended_buy_share": 0.1126,
+     "return_rate": null,
+     "size_return_rate": null
+    },
+    {
+     "size": "S",
+     "demand_share": 0.2273,
+     "sold_share": 0.0833,
+     "stock": 2,
+     "recommended_buy_share": 0.1786,
+     "return_rate": 1.0,
+     "size_return_rate": 1.0
+    },
+    {
+     "size": "M",
+     "demand_share": 0.1364,
+     "sold_share": 0.3333,
+     "stock": 0,
+     "recommended_buy_share": 0.2225,
+     "return_rate": 0.5,
+     "size_return_rate": 0.5
+    },
+    {
+     "size": "L",
+     "demand_share": 0.1818,
+     "sold_share": 0.0833,
+     "stock": 3,
+     "recommended_buy_share": 0.1868,
+     "return_rate": 1.0,
+     "size_return_rate": 0.0
+    },
+    {
+     "size": "XL",
+     "demand_share": 0.1818,
+     "sold_share": 0.25,
+     "stock": 0,
+     "recommended_buy_share": 0.1593,
+     "return_rate": 0.0,
+     "size_return_rate": 0.0
+    },
+    {
+     "size": "XXL",
+     "demand_share": 0.1364,
+     "sold_share": 0.25,
+     "stock": 0,
+     "recommended_buy_share": 0.1401,
+     "return_rate": 0.6667,
+     "size_return_rate": 0.3333
+    }
+   ]
+  },
+  "p14": {
+   "product_id": "p14",
+   "title": "Beige tee 14",
+   "n": 20,
+   "basis": "body_inputs",
+   "sizes": [
+    {
+     "size": "XS",
+     "demand_share": 0.35,
+     "sold_share": 0.0909,
+     "stock": 1,
+     "recommended_buy_share": 0.1945,
+     "return_rate": 0.0,
+     "size_return_rate": 0.0
+    },
+    {
+     "size": "S",
+     "demand_share": 0.1,
+     "sold_share": 0.2727,
+     "stock": 1,
+     "recommended_buy_share": 0.1491,
+     "return_rate": 0.0,
+     "size_return_rate": 0.0
+    },
+    {
+     "size": "M",
+     "demand_share": 0.25,
+     "sold_share": 0.1818,
+     "stock": 0,
+     "recommended_buy_share": 0.2636,
+     "return_rate": 0.0,
+     "size_return_rate": 0.0
+    },
+    {
+     "size": "L",
+     "demand_share": 0.1,
+     "sold_share": 0.1818,
+     "stock": 2,
+     "recommended_buy_share": 0.1491,
+     "return_rate": 0.5,
+     "size_return_rate": 0.5
+    },
+    {
+     "size": "XL",
+     "demand_share": 0.2,
+     "sold_share": 0.1818,
+     "stock": 1,
+     "recommended_buy_share": 0.1618,
+     "return_rate": 0.5,
+     "size_return_rate": 0.5
+    },
+    {
+     "size": "XXL",
+     "demand_share": 0.0,
+     "sold_share": 0.0909,
+     "stock": 2,
+     "recommended_buy_share": 0.0818,
+     "return_rate": 1.0,
+     "size_return_rate": 1.0
+    }
+   ]
+  }
+ },
+ "segments": {
+  "segments": [
+   {
+    "id": "k1",
+    "label": "Women 162-172 cm, wear S-M, mostly 25-34",
+    "share": 0.6878,
+    "n": 163,
+    "body": {
+     "height_cm": 166.6,
+     "weight_kg": 64.5,
+     "age_band": "18-24",
+     "gender": "female"
+    },
+    "size_mix": {
+     "L": 0.1255,
+     "M": 0.2325,
+     "S": 0.2768,
+     "XL": 0.1107,
+     "XS": 0.1993,
+     "XXL": 0.0554
+    },
+    "return_rate": 0.2042,
+    "return_lines": 33,
+    "top_styles": {
+     "colour_family": {
+      "grey": 0.207,
+      "blue": 0.159,
+      "black": 0.155
+     }
+    }
+   },
+   {
+    "id": "k0",
+    "label": "Men 174-188 cm, wear L-XL, mostly 25-34",
+    "share": 0.3122,
+    "n": 74,
+    "body": {
+     "height_cm": 181.1,
+     "weight_kg": 80.5,
+     "age_band": "<18",
+     "gender": "male"
+    },
+    "size_mix": {
+     "L": 0.2458,
+     "M": 0.1949,
+     "S": 0.0424,
+     "XL": 0.2966,
+     "XS": 0.0169,
+     "XXL": 0.2034
+    },
+    "return_rate": 0.2068,
+    "return_lines": 13,
+    "top_styles": {
+     "colour_family": {
+      "black": 0.186,
+      "white": 0.169,
+      "grey": 0.161
+     }
+    }
+   }
+  ],
+  "stable": true,
+  "k": 2,
+  "measured_at": "2026-12-05T14:16:18.921675+00:00"
+ },
+ "models": {
+  "runs": [
+   {
+    "id": "54ffaaad-4dff-4b3c-bc11-b667708c74e6",
+    "trained_at": "2026-12-05T14:16:18.921675+00:00",
+    "shop_domain": "la-fam.myshopify.com",
+    "model": "segments",
+    "feature_names": [
+     "height_cm",
+     "size_recommended",
+     "age",
+     "female"
+    ],
+    "n_train": 237,
+    "n_valid": 237,
+    "metrics": {
+     "k": 2,
+     "silhouette": 0.4275,
+     "ari_mean": 0.8799,
+     "ari_min": 0.6599,
+     "stable": true,
+     "segments": [
+      {
+       "id": "k1",
+       "label": "Women 162-172 cm, wear S-M, mostly 25-34",
+       "share": 0.6878,
+       "n": 163,
+       "body": {
+        "height_cm": 166.6,
+        "weight_kg": 64.5,
+        "age_band": "18-24",
+        "gender": "female"
+       },
+       "size_mix": {
+        "L": 0.1255,
+        "M": 0.2325,
+        "S": 0.2768,
+        "XL": 0.1107,
+        "XS": 0.1993,
+        "XXL": 0.0554
+       },
+       "return_rate": 0.2042,
+       "return_lines": 33,
+       "top_styles": {
+        "colour_family": {
+         "grey": 0.207,
+         "blue": 0.159,
+         "black": 0.155
+        }
+       }
+      },
+      {
+       "id": "k0",
+       "label": "Men 174-188 cm, wear L-XL, mostly 25-34",
+       "share": 0.3122,
+       "n": 74,
+       "body": {
+        "height_cm": 181.1,
+        "weight_kg": 80.5,
+        "age_band": "<18",
+        "gender": "male"
+       },
+       "size_mix": {
+        "L": 0.2458,
+        "M": 0.1949,
+        "S": 0.0424,
+        "XL": 0.2966,
+        "XS": 0.0169,
+        "XXL": 0.2034
+       },
+       "return_rate": 0.2068,
+       "return_lines": 13,
+       "top_styles": {
+        "colour_family": {
+         "black": 0.186,
+         "white": 0.169,
+         "grey": 0.161
+        }
+       }
+      }
+     ]
+    },
+    "beats_baseline": true,
+    "promoted": true,
+    "params": {
+     "k_range": [
+      2,
+      6
+     ],
+     "chosen_by": "silhouette",
+     "bootstraps": 10,
+     "stable_ari": 0.75
+    }
+   },
+   {
+    "id": "cc350c74-8110-47a1-a2b9-2293d4fede15",
+    "trained_at": "2026-12-05T14:16:18.921675+00:00",
+    "shop_domain": "la-fam.myshopify.com",
+    "model": "size_demand",
+    "n_train": 192,
+    "n_valid": 108,
+    "params": {
+     "split": "time",
+     "train_until": "2026-11-01",
+     "naive": "last third of training",
+     "body_weight": 0.5,
+     "prior_units": 20.0
+    },
+    "feature_names": [],
+    "metrics": {
+     "skipped": "no product with 20+ held-out units"
+    },
+    "beats_baseline": false,
+    "promoted": false
+   },
+   {
+    "id": "b1f19d30-2576-4faa-baaa-140bccb2451e",
+    "trained_at": "2026-12-05T14:16:18.921675+00:00",
+    "shop_domain": "la-fam.myshopify.com",
+    "n_train": 155,
+    "n_valid": 67,
+    "params": {
+     "split": "time",
+     "train_frac": 0.7,
+     "include_inferred": false,
+     "label": "returned_qty > 0, lines older than the return window"
+    },
+    "model": "return_risk_gbm",
+    "metrics": {
+     "skipped": "too little labelled data",
+     "need_train_lines": 500,
+     "need_train_returns": 50,
+     "have_lines": 222,
+     "have_returns": 49
+    },
+    "beats_baseline": false,
+    "promoted": false,
+    "feature_names": []
+   }
+  ]
+ },
+ "readiness": {
+  "signals": [
+   {
+    "kind": "size_curve",
+    "label": "Which sizes to make more of",
+    "have_n": 154,
+    "need_n": 1350,
+    "unit": "size_checks",
+    "ready": false,
+    "unlock_text": "about 1,200 more size checks until we can tell which sizes to make more of."
+   },
+   {
+    "kind": "fit_drift",
+    "label": "Sizes that run small or large",
+    "have_n": 6,
+    "need_n": 45,
+    "unit": "orders_with_return_outcome",
+    "ready": false,
+    "unlock_text": "about 39 more orders with a known return outcome until we can tell sizes that run small or large."
+   },
+   {
+    "kind": "chart_mismatch",
+    "label": "Size charts that are off",
+    "have_n": 18,
+    "need_n": 135,
+    "unit": "orders_with_return_outcome",
+    "ready": false,
+    "unlock_text": "about 120 more orders with a known return outcome until we can tell size charts that are off."
+   },
+   {
+    "kind": "return_hotspot",
+    "label": "Products that come back too often",
+    "have_n": 22,
+    "need_n": 160,
+    "unit": "orders_with_return_outcome",
+    "ready": false,
+    "unlock_text": "about 140 more orders with a known return outcome until we can tell products that come back too often."
+   },
+   {
+    "kind": "bracketing",
+    "label": "Who orders two sizes",
+    "have_n": 46,
+    "need_n": 210,
+    "unit": "orders_via_size_finder",
+    "ready": false,
+    "unlock_text": "about 160 more orders placed after the size finder until we can tell who orders two sizes."
+   },
+   {
+    "kind": "lost_demand",
+    "label": "Demand lost to sold-out sizes",
+    "have_n": 0,
+    "need_n": 140,
+    "unit": "size_checks",
+    "ready": false,
+    "unlock_text": "about 140 more size checks until we can tell demand lost to sold-out sizes."
+   },
+   {
+    "kind": "segment",
+    "label": "Body groups that return more",
+    "have_n": 46,
+    "need_n": 4000,
+    "unit": "orders_via_size_finder",
+    "ready": false,
+    "unlock_text": "about 4,000 more orders placed after the size finder until we can tell body groups that return more."
+   },
+   {
+    "kind": "funnel_leak",
+    "label": "Devices where shoppers get stuck",
+    "have_n": 141,
+    "need_n": 2000,
+    "unit": "visits",
+    "ready": false,
+    "unlock_text": "about 1,900 more visits with the widget until we can tell devices where shoppers get stuck."
+   },
+   {
+    "kind": "style_shift",
+    "label": "Colours and styles on the move",
+    "have_n": 248,
+    "need_n": 7200,
+    "unit": "visits",
+    "ready": false,
+    "unlock_text": "about 7,000 more visits with the widget until we can tell colours and styles on the move."
+   }
+  ]
+ }
+}

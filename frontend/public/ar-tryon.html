@@ -116,6 +116,7 @@
     })();
   </script>
 
+  <script src="tryon-collect.js"></script>
   <script type="module">
     import * as THREE from 'three';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -158,22 +159,47 @@
 
     // ---- Analytics (same contract as the garment widget; mode=ar in metadata)
     let sessionId = null;
+    // Consent-gated collection (tryon-collect.js). A stand-in when it failed to load: collects nothing.
+    const TC = window.TryonCollect || { init() {}, whenKnown: () => Promise.resolve(false), session: () => ({}), event: (b) => b, point() {}, setSession() {},
+      postUp(m) {   // collector missing: never ids or answers to '*'
+        try {
+          if (/PROFILE$/.test(m.type)) return;
+          const c = JSON.parse(JSON.stringify(m));
+          if (c.payload) { delete c.payload.session_id; delete c.payload.profile; }
+          delete c.profile;
+          window.parent.postMessage(c, '*');
+        } catch (e) {}
+      } };
+    TC.init({ api: cfg.apiUrl, shop: cfg.shopDomain, handle: cfg.productId, surface: 'ar' });
+    // Proof of the signed-in shopper: the backend keeps user_id only with the widget token
+    // (shared with the Try On widget in this store's partition of tryon.global storage).
+    function idHeaders() {
+      const h = { 'Content-Type': 'application/json' };
+      try { const t = localStorage.getItem('tryon_widget_token') || sessionStorage.getItem('tryon_widget_token'); if (t) h['X-Widget-Token'] = t; } catch (e) {}
+      return h;
+    }
     async function createSession() {
       try {
+        await TC.whenKnown(400);   // the store page's consent answer, sent on TRYON_READY
         const r = await fetch(cfg.apiUrl + '/api/events/tryon-session', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          method: 'POST', headers: idHeaders(),
           body: JSON.stringify({ user_id: cfg.userId || undefined, shop_domain: cfg.shopDomain,
-            product_id: cfg.productId, product_name: cfg.productName || undefined, variant_id: cfg.variantId })
+            product_id: cfg.productId, product_name: cfg.productName || undefined, variant_id: cfg.variantId, ...TC.session('ar') })
         });
-        const d = await r.json(); if (d.session_id) sessionId = d.session_id;
+        const d = await r.json();
+        if (d.session_id) {
+          sessionId = d.session_id;
+          TC.setSession(sessionId);
+          if (cfg.inIframe) TC.postUp({ type: 'TRYON_SESSION', payload: { session_id: sessionId } });
+        }
       } catch (e) { console.warn('[TryOn AR] session failed', e); }
     }
     function track(eventType, metadata = {}) {
       fetch(cfg.apiUrl + '/api/events/track', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ event_type: eventType, session_id: sessionId || undefined, user_id: cfg.userId || undefined,
+        method: 'POST', headers: idHeaders(),
+        body: JSON.stringify(TC.event({ event_type: eventType, session_id: sessionId || undefined, user_id: cfg.userId || undefined,
           shop_domain: cfg.shopDomain, product_id: cfg.productId, variant_id: cfg.variantId,
-          metadata: Object.assign({ mode: 'ar' }, metadata) })
+          metadata: Object.assign({ mode: 'ar' }, metadata) }))
       }).catch(() => {});
     }
 
@@ -660,7 +686,7 @@
       showState('Loading', 'Preparing your try-on…', '', true);
       if (cfg.productName) $('p-name').textContent = cfg.productName;
       if (cfg.productPrice) $('p-price').textContent = cfg.productPrice;
-      createSession().then(() => track('widget_opened', { anchor: item && item.anchor }));
+      createSession().then(() => { track('widget_opened', { anchor: item && item.anchor }); TC.point('open', 'ar'); });
 
       item = await loadCatalogue();
       if (!item) { showState('Not available', 'This product has no try-on model yet.', '', false); return; }
@@ -771,6 +797,8 @@
     });
     function closeWidget() {
       track('tryon_ended', { reason: 'close', tracked: started });
+      TC.point('close', 'ar');
+      TC.flush && TC.flush();
       if (window.parent !== window) { try { window.parent.postMessage({ type: 'TRYON_CLOSE' }, '*'); } catch (e) {} }
       // Opened on its own: back to where the shopper came from, or to the piece's landing page.
       // A link opened from a chat app starts a new tab with no history, so "back" did nothing.
@@ -789,8 +817,8 @@
     $('cart').addEventListener('click', () => {
       track('add_to_cart', { size: cfg.size || undefined, anchor: item && item.anchor });
       if (window.parent !== window) {
-        try { window.parent.postMessage({ type: 'TRYON_ADD_TO_CART', payload: { productId: cfg.productId, variantId: cfg.variantId,
-          size: cfg.size, shop: cfg.shopDomain, session_id: sessionId } }, '*'); } catch (e) {}
+        TC.postUp({ type: 'TRYON_ADD_TO_CART', payload: { productId: cfg.productId, variantId: cfg.variantId,
+          size: cfg.size, shop: cfg.shopDomain, session_id: sessionId } });
         setTimeout(closeWidget, 100);
       } else {
         const target = cartTarget();

@@ -1,0 +1,412 @@
+{
+ "_fixture_note": "linked: line property _tryon_session_id",
+ "admin_graphql_api_id": "gid://shopify/Order/18714998866250",
+ "app_id": 580111,
+ "cancel_reason": null,
+ "cancelled_at": null,
+ "checkout_id": 68879905653066,
+ "client_details": {
+  "accept_language": "en-NL",
+  "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.6 Safari/605.1.15"
+ },
+ "closed_at": null,
+ "confirmed": true,
+ "contact_email": "shopper1@example.test",
+ "created_at": "2026-12-01T23:34:07+01:00",
+ "currency": "EUR",
+ "current_subtotal_price": "218.00",
+ "current_subtotal_price_set": {
+  "presentment_money": {
+   "amount": "218.00",
+   "currency_code": "EUR"
+  },
+  "shop_money": {
+   "amount": "218.00",
+   "currency_code": "EUR"
+  }
+ },
+ "current_total_additional_fees_set": null,
+ "current_total_discounts": "0.00",
+ "current_total_discounts_set": {
+  "presentment_money": {
+   "amount": "0.00",
+   "currency_code": "EUR"
+  },
+  "shop_money": {
+   "amount": "0.00",
+   "currency_code": "EUR"
+  }
+ },
+ "current_total_duties_set": null,
+ "current_total_price": "218.00",
+ "current_total_price_set": {
+  "presentment_money": {
+   "amount": "218.00",
+   "currency_code": "EUR"
+  },
+  "shop_money": {
+   "amount": "218.00",
+   "currency_code": "EUR"
+  }
+ },
+ "current_total_tax": "37.84",
+ "current_total_tax_set": {
+  "presentment_money": {
+   "amount": "37.84",
+   "currency_code": "EUR"
+  },
+  "shop_money": {
+   "amount": "37.84",
+   "currency_code": "EUR"
+  }
+ },
+ "customer": {
+  "email": "shopper1@example.test",
+  "id": 7000000000001
+ },
+ "customer_locale": "en-NL",
+ "discount_applications": [],
+ "discount_codes": [],
+ "duties_included": false,
+ "email": "shopper1@example.test",
+ "estimated_taxes": false,
+ "financial_status": "paid",
+ "fulfillment_status": null,
+ "id": 18714998866250,
+ "line_items": [
+  {
+   "admin_graphql_api_id": "gid://shopify/LineItem/49651198361930",
+   "attributed_staffs": [],
+   "current_quantity": 1,
+   "discount_allocations": [],
+   "duties": [],
+   "fulfillable_quantity": 1,
+   "fulfillment_service": "manual",
+   "fulfillment_status": null,
+   "gift_card": false,
+   "grams": 700,
+   "id": 49651198361930,
+   "name": "knit striped hoodie baby blue/purple - L",
+   "price": "109.00",
+   "price_set": {
+    "presentment_money": {
+     "amount": "109.00",
+     "currency_code": "EUR"
+    },
+    "shop_money": {
+     "amount": "109.00",
+     "currency_code": "EUR"
+    }
+   },
+   "product_exists": true,
+   "product_id": 15154788008266,
+   "properties": [
+    {
+     "name": "_tryon_size",
+     "value": "l"
+    },
+    {
+     "name": "_tryon_source",
+     "value": "size_finder"
+    },
+    {
+     "name": "_tryon_session_id",
+     "value": "d76f89db-7f78-49c2-bb8d-62d92622f67d"
+    }
+   ],
+   "quantity": 1,
+   "requires_shipping": true,
+   "sku": "0721",
+   "tax_lines": [
+    {
+     "channel_liable": false,
+     "price": "18.92",
+     "price_set": {
+      "presentment_money": {
+       "amount": "18.92",
+       "currency_code": "EUR"
+      },
+      "shop_money": {
+       "amount": "18.92",
+       "currency_code": "EUR"
+      }
+     },
+     "rate": 0.21,
+     "title": "NL btw"
+    }
+   ],
+   "taxable": true,
+   "title": "knit striped hoodie baby blue/purple",
+   "total_discount": "0.00",
+   "total_discount_set": {
+    "presentment_money": {
+     "amount": "0.00",
+     "currency_code": "EUR"
+    },
+    "shop_money": {
+     "amount": "0.00",
+     "currency_code": "EUR"
+    }
+   },
+   "variant_id": 52859780792650,
+   "variant_inventory_management": "shopify",
+   "variant_title": "L",
+   "vendor": "La Fam"
+  },
+  {
+   "admin_graphql_api_id": "gid://shopify/LineItem/49651198394698",
+   "attributed_staffs": [],
+   "current_quantity": 1,
+   "discount_allocations": [],
+   "duties": [],
+   "fulfillable_quantity": 1,
+   "fulfillment_service": "manual",
+   "fulfillment_status": null,
+   "gift_card": false,
+   "grams": 700,
+   "id": 49651198394698,
+   "name": "knit striped hoodie green/burgundy - L",
+   "price": "109.00",
+   "price_set": {
+    "presentment_money": {
+     "amount": "109.00",
+     "currency_code": "EUR"
+    },
+    "shop_money": {
+     "amount": "109.00",
+     "currency_code": "EUR"
+    }
+   },
+   "product_exists": true,
+   "product_id": 15154792005962,
+   "properties": [],
+   "quantity": 1,
+   "requires_shipping": true,
+   "sku": "0727",
+   "tax_lines": [
+    {
+     "channel_liable": false,
+     "price": "18.92",
+     "price_set": {
+      "presentment_money": {
+       "amount": "18.92",
+       "currency_code": "EUR"
+      },
+      "shop_money": {
+       "amount": "18.92",
+       "currency_code": "EUR"
+      }
+     },
+     "rate": 0.21,
+     "title": "NL btw"
+    }
+   ],
+   "taxable": true,
+   "title": "knit striped hoodie green/burgundy",
+   "total_discount": "0.00",
+   "total_discount_set": {
+    "presentment_money": {
+     "amount": "0.00",
+     "currency_code": "EUR"
+    },
+    "shop_money": {
+     "amount": "0.00",
+     "currency_code": "EUR"
+    }
+   },
+   "variant_id": 52859850391882,
+   "variant_inventory_management": "shopify",
+   "variant_title": "L",
+   "vendor": "La Fam"
+  }
+ ],
+ "merchant_business_entity_id": "MTY0MjUwMTUxMTUy",
+ "merchant_of_record_app_id": null,
+ "name": "#27347",
+ "note_attributes": [
+  {
+   "name": "_mrOrderID",
+   "value": "redacted"
+  }
+ ],
+ "number": 26347,
+ "order_number": 27347,
+ "original_total_additional_fees_set": null,
+ "original_total_duties_set": null,
+ "payment_gateway_names": [
+  "shopify_payments"
+ ],
+ "po_number": null,
+ "presentment_currency": "EUR",
+ "processed_at": "2026-12-01T23:34:06+01:00",
+ "refunds": [],
+ "shipping_address": {
+  "city": "Testcity",
+  "country": "Netherlands",
+  "country_code": "NL"
+ },
+ "shipping_lines": [
+  {
+   "carrier_identifier": null,
+   "code": "Free Shipping",
+   "discount_allocations": [],
+   "discounted_price": "0.00",
+   "discounted_price_set": {
+    "presentment_money": {
+     "amount": "0.00",
+     "currency_code": "EUR"
+    },
+    "shop_money": {
+     "amount": "0.00",
+     "currency_code": "EUR"
+    }
+   },
+   "id": 17038903509322,
+   "is_removed": false,
+   "price": "0.00",
+   "price_set": {
+    "presentment_money": {
+     "amount": "0.00",
+     "currency_code": "EUR"
+    },
+    "shop_money": {
+     "amount": "0.00",
+     "currency_code": "EUR"
+    }
+   },
+   "requested_fulfillment_service_id": null,
+   "source": "shopify",
+   "tax_lines": [
+    {
+     "channel_liable": false,
+     "price": "0.00",
+     "price_set": {
+      "presentment_money": {
+       "amount": "0.00",
+       "currency_code": "EUR"
+      },
+      "shop_money": {
+       "amount": "0.00",
+       "currency_code": "EUR"
+      }
+     },
+     "rate": 0.21,
+     "title": "NL btw"
+    }
+   ],
+   "title": "Free Shipping"
+  }
+ ],
+ "source_name": "web",
+ "subtotal_price": "218.00",
+ "subtotal_price_set": {
+  "presentment_money": {
+   "amount": "218.00",
+   "currency_code": "EUR"
+  },
+  "shop_money": {
+   "amount": "218.00",
+   "currency_code": "EUR"
+  }
+ },
+ "tags": "",
+ "tax_exempt": false,
+ "tax_lines": [
+  {
+   "channel_liable": false,
+   "price": "37.84",
+   "price_set": {
+    "presentment_money": {
+     "amount": "37.84",
+     "currency_code": "EUR"
+    },
+    "shop_money": {
+     "amount": "37.84",
+     "currency_code": "EUR"
+    }
+   },
+   "rate": 0.21,
+   "title": "NL btw"
+  }
+ ],
+ "taxes_included": true,
+ "test": false,
+ "total_cash_rounding_payment_adjustment_set": {
+  "presentment_money": {
+   "amount": "0.00",
+   "currency_code": "EUR"
+  },
+  "shop_money": {
+   "amount": "0.00",
+   "currency_code": "EUR"
+  }
+ },
+ "total_cash_rounding_refund_adjustment_set": {
+  "presentment_money": {
+   "amount": "0.00",
+   "currency_code": "EUR"
+  },
+  "shop_money": {
+   "amount": "0.00",
+   "currency_code": "EUR"
+  }
+ },
+ "total_discounts": "0.00",
+ "total_discounts_set": {
+  "presentment_money": {
+   "amount": "0.00",
+   "currency_code": "EUR"
+  },
+  "shop_money": {
+   "amount": "0.00",
+   "currency_code": "EUR"
+  }
+ },
+ "total_line_items_price": "218.00",
+ "total_line_items_price_set": {
+  "presentment_money": {
+   "amount": "218.00",
+   "currency_code": "EUR"
+  },
+  "shop_money": {
+   "amount": "218.00",
+   "currency_code": "EUR"
+  }
+ },
+ "total_outstanding": "0.00",
+ "total_price": "218.00",
+ "total_price_set": {
+  "presentment_money": {
+   "amount": "218.00",
+   "currency_code": "EUR"
+  },
+  "shop_money": {
+   "amount": "218.00",
+   "currency_code": "EUR"
+  }
+ },
+ "total_shipping_price_set": {
+  "presentment_money": {
+   "amount": "0.00",
+   "currency_code": "EUR"
+  },
+  "shop_money": {
+   "amount": "0.00",
+   "currency_code": "EUR"
+  }
+ },
+ "total_tax": "37.84",
+ "total_tax_set": {
+  "presentment_money": {
+   "amount": "37.84",
+   "currency_code": "EUR"
+  },
+  "shop_money": {
+   "amount": "37.84",
+   "currency_code": "EUR"
+  }
+ },
+ "total_tip_received": "0.00",
+ "total_weight": 1400,
+ "updated_at": "2026-12-01T23:34:11+01:00"
+}

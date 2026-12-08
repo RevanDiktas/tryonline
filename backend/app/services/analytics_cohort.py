@@ -99,6 +99,9 @@ class Cohort:
     session_products: dict[str, list[str]] = field(default_factory=dict)
     session_user: dict[str, str] = field(default_factory=dict)
     session_user_agent: dict[str, str] = field(default_factory=dict)
+    # From 2026-12-05 widget events store no raw user agent (review #7): the server puts the
+    # parsed device_class in event_data instead. device-metrics prefers it.
+    session_device: dict[str, str] = field(default_factory=dict)
     # widget session -> first widget_opened in [start, end]
     opens: dict[str, datetime] = field(default_factory=dict)
     # every widget session with any widget event in [start, end]
@@ -255,6 +258,9 @@ def build_cohort(
             c.session_user[sid] = str(e["user_id"])
         if e.get("user_agent") and sid not in c.session_user_agent:
             c.session_user_agent[sid] = e["user_agent"]
+        _dc = (e.get("event_data") or {}).get("device_class") if isinstance(e.get("event_data"), dict) else None
+        if _dc in ("mobile", "tablet", "desktop") and sid not in c.session_device:
+            c.session_device[sid] = _dc
         if etype == "widget_opened":
             if sid not in c.opens or t < c.opens[sid]:
                 c.opens[sid] = t

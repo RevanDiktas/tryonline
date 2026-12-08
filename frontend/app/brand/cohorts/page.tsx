@@ -508,6 +508,7 @@ export default function CohortsPage() {
 
   const links = [
     { label: 'Overview', onClick: () => router.push('/brand') },
+    { label: 'Actions', onClick: () => router.push('/brand/intelligence') },
     { label: 'Cohorts', onClick: () => router.push('/brand/cohorts'), active: true },
     { label: 'Garments', onClick: () => router.push('/brand/garments') },
   ];

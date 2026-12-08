@@ -28,7 +28,7 @@
   elsif localization.country.iso_code != blank
     assign country_code = localization.country.iso_code
   endif
-  assign widget_url = widget_base | append: '/test-viewer.html?shop=' | append: shop_domain | append: '&product_id=' | append: product_id | append: '&variant_id=' | append: variant_id | append: '&product_name=' | append: product_name_enc | append: '&product_image=' | append: product_image_enc | append: '&product_price=' | append: product_price_enc | append: '&brand_name=' | append: brand_name_enc | append: '&country=' | append: country_code | append: '&return_url=' | append: return_url_enc | append: '&open=1&v=31'
+  assign widget_url = widget_base | append: '/test-viewer.html?shop=' | append: shop_domain | append: '&product_id=' | append: product_id | append: '&shopify_product_id=' | append: product.id | append: '&variant_id=' | append: variant_id | append: '&product_name=' | append: product_name_enc | append: '&product_image=' | append: product_image_enc | append: '&product_price=' | append: product_price_enc | append: '&brand_name=' | append: brand_name_enc | append: '&country=' | append: country_code | append: '&return_url=' | append: return_url_enc | append: '&open=1&v=31'
 
   # Which product option is the size? Don't assume option1: colour often comes first.
   assign size_pos = -1
@@ -137,6 +137,7 @@
         "widgetBase": "https://tryon.global",
         "shop": {{ shop.permanent_domain | json }},
         "productId": {{ product.handle | json }},
+        "shopifyProductId": {{ product.id | json }},
         "productName": {{ product.title | json }},
         "productType": {{ product.type | json }},
         "productImage": {{ product.featured_image | image_url: width: 400 | json }},
@@ -191,6 +192,9 @@
       var closeBtn = document.getElementById('tryon-close-{{ block.id }}');
       if (!btn || !iframe) return;
       var src = iframe.getAttribute('data-tryon-src');
+      // The widget's origin, fixed at render: messages (the shopper's answers among them) go there only.
+      var WIDGET_ORIGIN = 'https://tryon.global';
+      try { WIDGET_ORIGIN = new URL(src).origin; } catch (e) {}
 
       // ---- Try On or Find my size: does this product have a 3D garment? ----
       var HANDLE = {{ product.handle | downcase | json }};
@@ -254,6 +258,7 @@
             mode = 'tryon';
             btn.setAttribute('data-tryon-open', '');
             btn.style.visibility = '';
+            traffic('count', 'widget_shown', true);   // without consent: a count, no id
           } else {
             showSizeButton();
           }
@@ -316,18 +321,48 @@
         return (window.Shopify && window.Shopify.routes && window.Shopify.routes.root) || '/';
       }
 
+      // tryon-traffic.js may be missing (an older theme asset) or fail: never let that stop the widget.
+      function traffic(fn, a, b, c, d) {
+        try { var T = window.TryonTraffic; if (T && T[fn]) return T[fn](a, b, c, d); } catch (e) {}
+      }
+
+      // The shopper's answers last past this visit only with preferences consent (tryon-traffic.js
+      // decides); without that script, only for this visit.
+      function prefGet(k) {
+        var v = traffic('prefGet', k);
+        if (v !== undefined) return v;
+        try { return sessionStorage.getItem(k) || localStorage.getItem(k); } catch (e) { return null; }
+      }
+      function prefSet(k, v) {
+        if (window.TryonTraffic && window.TryonTraffic.prefSet) { traffic('prefSet', k, v); return; }
+        try { sessionStorage.setItem(k, v); } catch (e) {}
+      }
+      // The store's answer to the widget's Add to cart (the one record of it: store-beacon
+      // cart_ok / cart_fail with the variant really added), then the cart's session list.
+      function cartResult(ok, sid, variantId, size) {
+        traffic('cart', ok, sid, variantId, size);
+        traffic('used', sid);
+      }
+
       function tryonAddToCart(payload) {
         var size = (payload.size || '').toLowerCase().trim();
         syncStock();
         var vid = resolveVariant(size);
         if (!vid || isNaN(vid)) {
           console.warn('[TryOn] No variant for size "' + size + '" — map keys:', Object.keys(sizeMap).join(', '));
+          cartResult(false, payload.session_id, null, size);
           return;
         }
 
         var sizeUp = size === 'xs' ? 'XS' : size === 'xl' ? 'XL' : size.length ? size.charAt(0).toUpperCase() + size.slice(1) : '';
         var props = { _tryon_size: size, Size: sizeUp };
-        if (payload.session_id) props._tryon_session_id = payload.session_id;
+        // The session id on the line only with analytics consent, marked _tryon_c=1 (the server
+        // treats an unmarked id, as older extensions wrote, as no consent evidence); the size
+        // carries no id.
+        if (payload.session_id && traffic('allowed')) {
+          props._tryon_session_id = payload.session_id;
+          props._tryon_c = '1';
+        }
 
         var body = { items: [{ id: Number(vid), quantity: 1, properties: props }] };
 
@@ -341,6 +376,7 @@
         }
 
         console.log('[TryOn] Adding to cart:', sizeUp, '→ variant', vid);
+        var added = false;
 
         fetch(cartRoot() + 'cart/add.js', {
           method: 'POST',
@@ -351,13 +387,19 @@
         .then(function(r) { return r.json(); })
         .then(function(data) {
           if (data.items) {
+            added = true;
+            cartResult(true, payload.session_id, vid, size);
             console.log('[TryOn] ✅ Added to cart:', sizeUp, '— variant', vid);
             refreshCartAfterAdd(data);
           } else {
             console.warn('[TryOn] Cart rejected (variant ' + vid + '):', data.message || data.description || JSON.stringify(data));
+            cartResult(false, payload.session_id, vid, size);
           }
         })
-        .catch(function(err) { console.error('[TryOn] Cart add failed:', err); });
+        .catch(function(err) {
+          console.error('[TryOn] Cart add failed:', err);
+          if (!added) cartResult(false, payload.session_id, vid, size);
+        });
       }
 
       function refreshCartAfterAdd(addResp) {
@@ -410,17 +452,19 @@
 
       function postToWidget(msg) {
         if (typeof msg === 'string') msg = { type: msg };
-        try { iframe.contentWindow.postMessage(msg, '*'); } catch (e) {}
+        try { iframe.contentWindow.postMessage(msg, WIDGET_ORIGIN); } catch (e) {}
       }
       function sendStock() {
         postToWidget({ type: 'TRYON_STOCK', soldOut: syncStock() });
       }
 
       btn.addEventListener('click', function() {
-        // Counted as a shopper who used the widget (conversion comparison), cart tagged.
-        try { if (window.TryonTraffic) window.TryonTraffic.used(); } catch (e) {}
+        // Counted as a shopper who used the widget (conversion comparison), cart tagged. The
+        // try-on's session joins the cart once the widget has one (TRYON_SESSION below).
+        traffic('used');
         if (isOpen || mode !== 'tryon') return;
         isOpen = true;
+        traffic('count', 'widget_opened');
         // Re-parent iframe + close button to <body> so position:fixed escapes any ancestor
         // with transform/filter/will-change/contain (some Shopify themes apply these on the
         // product info column, which traps fixed-position children inside the column box).
@@ -484,6 +528,7 @@
         var fromWidget = e.source === iframe.contentWindow;
         if (e.data.type === 'TRYON_READY' && fromWidget) {
           widgetReady = true;
+          traffic('tell', iframe);   // consent first: the widget collects nothing new until told
           clearTimeout(fallbackTimer);
           if (closeBtn) closeBtn.style.display = 'none';
           if (spinner) spinner.style.display = 'none';
@@ -492,7 +537,7 @@
           sendStock();
           // The size quiz answers live on the store's own site too (Safari can drop framed storage).
           try {
-            var prof = JSON.parse(localStorage.getItem('tryon_size_profile') || 'null');
+            var prof = JSON.parse(prefGet('tryon_size_profile') || 'null');
             if (prof) postToWidget({ type: 'TRYON_PROFILE', profile: prof });
           } catch (e) {}
           postToWidget(isOpen ? 'TRYON_OPEN' : 'TRYON_HIDE');
@@ -503,7 +548,13 @@
           if (isOpen) armFallback();
         }
         if (e.data.type === 'TRYON_PROFILE' && e.data.profile && fromWidget) {
-          try { localStorage.setItem('tryon_size_profile', JSON.stringify(e.data.profile)); } catch (err) {}
+          try { prefSet('tryon_size_profile', JSON.stringify(e.data.profile)); } catch (err) {}
+        }
+        // Try-on started (TRYON_SESSION) or the widget showed a size (TRYON_SIZE_RESULT): the
+        // session goes on the cart, so the order links whichever Add to cart is used.
+        if ((e.data.type === 'TRYON_SESSION' || e.data.type === 'TRYON_SIZE_RESULT') && fromWidget && e.data.payload) {
+          traffic('used', e.data.payload.session_id);
+          if (e.data.type === 'TRYON_SIZE_RESULT') traffic('count', 'size_shown', true);
         }
         if (e.data.type === 'TRYON_CLOSE' && fromWidget) {
           close(true);

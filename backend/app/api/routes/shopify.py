@@ -217,10 +217,19 @@ async def shopify_auth_callback(
             status_code=302,
         )
     print(f"[Shopify callback] brand created: shop={shop!r} brand_id={brand_id}")
+    await _activate_pixel(shop, access_token)
     app_url = f"{_frontend_app_url_for_shop(shop)}/app?shop={shop}"
     resp = RedirectResponse(url=app_url, status_code=302)
     resp.delete_cookie(STATE_COOKIE, samesite="none", secure=True)
     return resp
+
+
+async def _activate_pixel(shop: str, access_token: str) -> None:
+    """Turn on the checkout pixel (attribution for buy-it-now / Shop Pay). Best effort: an
+    install never fails on it; scripts/activate_pixel.py retries later."""
+    from app.services.collection.pixel import ensure_pixel
+    result = await ensure_pixel(shop, access_token)
+    print(f"[Shopify install] checkout pixel shop={shop!r} {result['action']}: {str(result['detail'])[:200]}")
 
 
 class CompleteInstallBody(BaseModel):
@@ -271,6 +280,7 @@ async def shopify_complete_install(body: CompleteInstallBody):
         print(f"[Shopify complete-install] db_failed: shop={shop!r}")
         return JSONResponse(content={"ok": False, "error": "db_failed"}, status_code=500)
     print(f"[Shopify complete-install] brand created: shop={shop!r} brand_id={brand_id}")
+    await _activate_pixel(shop, access_token)
     return {"ok": True, "shop": shop}
 
 
@@ -293,58 +303,43 @@ async def shopify_session(shop: str = Query(..., description="Shop myshopify dom
 # Shopify requires these for App Store submission.
 # ============================================
 
-@router.post("/webhooks/customers/data_request")
-async def gdpr_customers_data_request(request: Request):
-    """Shopify sends this when a customer requests their data. We log it for manual processing."""
-    from app.api.deps import verify_shopify_webhook
+# Older per-topic URLs. No app subscribes to them any more (every toml points compliance
+# topics at /api/webhooks/shopify/compliance), but they stay reachable, so they run the same
+# handler: the full cascade, a compliance record, and never a raw email in the logs.
+# (Until 2026-12-05 they printed the customer's email and deleted by a column that does not
+# exist, metadata->>customer_email.)
+
+async def _legacy_compliance(request: Request, topic: str):
     import json
+    from app.api.deps import verify_shopify_webhook
+    from app.api.routes.webhooks import _handle_compliance, _shop_of
     body_bytes = await request.body()
     if not verify_shopify_webhook(body_bytes, request.headers.get("X-Shopify-Hmac-Sha256")):
         raise HTTPException(status_code=401, detail="Invalid HMAC")
-    body = json.loads(body_bytes)
-    shop = body.get("shop_domain", "unknown")
-    customer_email = body.get("customer", {}).get("email", "unknown")
-    print(f"[GDPR] Data request: shop={shop} customer={customer_email}")
-    return {"ok": True}
+    try:
+        payload = json.loads(body_bytes) if body_bytes else {}
+    except json.JSONDecodeError:
+        raise HTTPException(status_code=400, detail="Invalid JSON")
+    shop = _shop_of(request, payload)
+    task = _handle_compliance(topic, payload, shop)  # recorded now, processed after the response
+    if topic == "shop/redact" and shop:
+        try:
+            supabase.clear_shopify_tokens_matching_shop_domain(shop)
+        except Exception as e:
+            print(f"[GDPR] shop/redact token clear error shop={shop}: {e}")
+    return JSONResponse({"ok": True}, background=task)
+
+
+@router.post("/webhooks/customers/data_request")
+async def gdpr_customers_data_request(request: Request):
+    return await _legacy_compliance(request, "customers/data_request")
 
 
 @router.post("/webhooks/customers/redact")
 async def gdpr_customers_redact(request: Request):
-    """Shopify sends this when a customer requests deletion. Delete their analytics events."""
-    from app.api.deps import verify_shopify_webhook
-    import json
-    body_bytes = await request.body()
-    if not verify_shopify_webhook(body_bytes, request.headers.get("X-Shopify-Hmac-Sha256")):
-        raise HTTPException(status_code=401, detail="Invalid HMAC")
-    body = json.loads(body_bytes)
-    shop = body.get("shop_domain", "unknown")
-    customer = body.get("customer", {})
-    customer_email = customer.get("email", "")
-    print(f"[GDPR] Customer redact: shop={shop} customer={customer_email}")
-    try:
-        if customer_email:
-            supabase.client.table("analytics_events").delete().eq(
-                "shop_domain", shop
-            ).eq("metadata->>customer_email", customer_email).execute()
-    except Exception as e:
-        print(f"[GDPR] Redact error: {e}")
-    return {"ok": True}
+    return await _legacy_compliance(request, "customers/redact")
 
 
 @router.post("/webhooks/shop/redact")
 async def gdpr_shop_redact(request: Request):
-    """Shopify sends this 48h after app uninstall. Delete all shop data."""
-    from app.api.deps import verify_shopify_webhook
-    import json
-    body_bytes = await request.body()
-    if not verify_shopify_webhook(body_bytes, request.headers.get("X-Shopify-Hmac-Sha256")):
-        raise HTTPException(status_code=401, detail="Invalid HMAC")
-    body = json.loads(body_bytes)
-    shop = body.get("shop_domain", "unknown")
-    print(f"[GDPR] Shop redact: shop={shop}")
-    try:
-        supabase.client.table("analytics_events").delete().eq("shop_domain", shop).execute()
-        supabase.clear_shopify_tokens_matching_shop_domain(shop)
-    except Exception as e:
-        print(f"[GDPR] Shop redact error: {e}")
-    return {"ok": True}
+    return await _legacy_compliance(request, "shop/redact")

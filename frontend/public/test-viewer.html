@@ -945,6 +945,7 @@
   </div>
 
   <!-- Three.js -->
+  <script src="tryon-collect.js"></script>
   <script type="importmap">
     {
       "imports": {
@@ -1108,6 +1109,20 @@
     let tryonStartTime = null;
     let hasTrackedTryonStarted = false;
 
+    // Consent-gated collection (tryon-collect.js). A stand-in when it failed to load: collects nothing.
+    const TC = window.TryonCollect || { init() {}, session: () => ({}), event: (b) => b, point() {}, clicks() {}, setSession() {},
+      postUp(m) {   // collector missing: never ids or answers to '*'
+        try {
+          if (/PROFILE$/.test(m.type)) return;
+          const c = JSON.parse(JSON.stringify(m));
+          if (c.payload) { delete c.payload.session_id; delete c.payload.profile; }
+          delete c.profile;
+          window.parent.postMessage(c, '*');
+        } catch (e) {}
+      } };
+    TC.init({ api: config.apiUrl, shop: config.shopDomain, handle: config.productId, surface: 'viewer' });
+    let hostConsent = null;   // the store page's TRYON_CONSENT, passed on to the onboarding card
+
     // ============================================
     // ANALYTICS API
     // ============================================
@@ -1120,13 +1135,19 @@
             user_id: config.userId || undefined,
             shop_domain: config.shopDomain,
             product_id: config.productId,
-            product_name: 'NPC Oversized T-Shirt',
-            variant_id: config.variantId
+            product_name: config.productName || undefined,
+            variant_id: config.variantId,
+            // Join keys, plus visit context when the store page has said analytics are allowed
+            // (it says so on TRYON_READY, well before the viewer opens).
+            ...TC.session('tryon')
           })
         });
         const data = await res.json();
         if (data.session_id) {
           sessionId = data.session_id;
+          TC.setSession(sessionId);
+          // Try-on started: the store puts this session on the cart.
+          postToParent({ type: 'TRYON_SESSION', payload: { session_id: sessionId } });
           return sessionId;
         }
       } catch (e) {
@@ -1159,7 +1180,7 @@
       fetch(config.apiUrl + '/api/events/track', {
         method: 'POST',
         headers: widgetHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify(payload)
+        body: JSON.stringify(TC.event(payload))
       }).catch(e => console.warn('[TryOn] Track failed:', e));
     }
 
@@ -2055,7 +2076,8 @@
 
     function postToParent(msg) {
       if (!inIframe) return;
-      try { window.parent.postMessage(msg, '*'); } catch (e) {}
+      // To the store page's origin only: session ids and quiz answers travel this way.
+      TC.postUp(msg);
     }
 
     function buildSiteUrl(path, extra) {
@@ -2126,6 +2148,7 @@
       var p = new URLSearchParams({
         flow: 'tryon', api_url: config.apiUrl || '', shop: config.shopDomain || '',
         product_id: config.productId || '', product_name: config.productName || '',
+        shopify_product_id: new URLSearchParams(location.search).get('shopify_product_id') || '',
         variant_id: config.variantId || '', brand_name: config.brandName || '',
         country: config.country || '', product_image: config.productImageUrl || '',
         return_url: config.returnUrl || '',
@@ -2187,6 +2210,8 @@
       var d = event.data;
       if (d.type === 'TRYON_SIZE_READY') {
         onboardReady = true;
+        // Consent first: the card collects nothing new until told.
+        if (hostConsent) { try { onboardFrame.contentWindow.postMessage(hostConsent, window.location.origin); } catch (e) {} }
         sendOnboardProduct();
         // Also after the card reloads itself (sign-in fallback) while it is showing.
         if (uiState === 'onboard') postOnboard('TRYON_SIZE_OPEN');
@@ -2196,6 +2221,8 @@
         config.displayName = tryonStored('tryon_user_name') || config.displayName;
       }
       if (d.type === 'TRYON_SIZE_OPEN_TRYON') finishOnboarding();
+      // The card showed a size: the store puts its session on the cart.
+      if (d.type === 'TRYON_SIZE_RESULT' && d.payload) postToParent({ type: 'TRYON_SIZE_RESULT', payload: d.payload });
       if (d.type === 'TRYON_SIZE_PROFILE' && d.payload && d.payload.profile) {
         hostProfile = d.payload.profile;
         postToParent({ type: 'TRYON_PROFILE', profile: d.payload.profile });
@@ -2505,6 +2532,12 @@
           soldOutSizes = new Set(event.data.soldOut.map(normSizeKey));
           if (uiState === 'viewer') refreshSizeUi();
         }
+        if (event.data.type === 'TRYON_CONSENT') {
+          // Three states kept as sent: true, false (explicit refusal), null (unknown).
+          var a = event.data.analytics;
+          hostConsent = { type: 'TRYON_CONSENT', analytics: a === true ? true : a === false ? false : null, preferences: event.data.preferences === true, context: event.data.context };
+          if (onboardFrame && onboardReady) { try { onboardFrame.contentWindow.postMessage(hostConsent, window.location.origin); } catch (e) {} }
+        }
         if (event.data.type === 'TRYON_OPEN') reopenWidget();
         if (event.data.type === 'TRYON_HIDE') closeWidget({ fromHost: true });
         // The store's copy of the size quiz answers, for the onboarding card.
@@ -2537,6 +2570,7 @@
       refreshSizeUi();
       sessionId = await createTryonSession();
       track('widget_opened');
+      TC.point('open', 'viewer');
       tryonStartTime = Date.now();
       requestAnimationFrame(() => {
         initScene(() => tryPresentTryonModel());
@@ -2604,6 +2638,7 @@
     function closeWidget(opts) {
       if (uiState === 'closed') return;
       if (uiState === 'viewer') {
+        TC.point('close', 'viewer');
         track('tryon_ended', { dwell_seconds: tryonStartTime ? Math.round((Date.now() - tryonStartTime) / 1000) : 0 });
       }
       setUiState('closed');
@@ -2644,7 +2679,7 @@
       track('add_to_cart', { size: currentSize });
       if (window.parent !== window) {
         try {
-          window.parent.postMessage({
+          TC.postUp({
             type: 'TRYON_ADD_TO_CART',
             payload: {
               productId: config.productId,
@@ -2653,7 +2688,7 @@
               shop: config.shopDomain,
               session_id: sessionId
             }
-          }, '*');
+          });
         } catch (e) {
           console.warn('[TryOn] postMessage failed:', e);
         }
@@ -2665,6 +2700,13 @@
     });
 
     closeBtn.addEventListener('click', () => closeWidget());
+
+    // Taps on the viewer's controls, with the position inside the control.
+    TC.clicks(document, (t) => {
+      const n = t.closest('.size-btn, #add-to-cart, #wishlist-btn, #close-tryon');
+      if (!n) return null;
+      return { el: n.classList.contains('size-btn') ? 'size_' + (n.dataset.size || '') : n.id, node: n };
+    });
 
     // --- Wishlist heart button ---
     function getSupabaseAccessToken() {
@@ -2895,6 +2937,23 @@
       controls.dampingFactor = 0.08;
       controls.update();
 
+      // How far the shopper turns and zooms the avatar, per drag / pinch (consent-gated points).
+      let gesture = null;
+      controls.addEventListener('start', () => {
+        try { gesture = { a: controls.getAzimuthalAngle(), d: camera.position.distanceTo(controls.target) }; } catch (e) { gesture = null; }
+      });
+      controls.addEventListener('end', () => {
+        try {
+          if (!gesture) return;
+          let turn = (controls.getAzimuthalAngle() - gesture.a) * 180 / Math.PI;
+          if (turn > 180) turn -= 360; else if (turn < -180) turn += 360;
+          const zoom = camera.position.distanceTo(controls.target) / (gesture.d || 1);
+          if (Math.abs(turn) >= 2) TC.point('rotate', 'avatar', null, null, turn);
+          if (Math.abs(zoom - 1) >= 0.02) TC.point('zoom', 'avatar', null, null, zoom);
+          gesture = null;
+        } catch (e) {}
+      });
+
       scene.add(new THREE.AmbientLight(0xffffff, 0.45));
       const keyLight = new THREE.DirectionalLight(0xffffff, 1.6);
       keyLight.position.set(5, 5, 5);
@@ -3040,6 +3099,7 @@
         hasTrackedTryonStarted = true;
         track('tryon_started');
         track('size_recommended', { size: size });
+        postToParent({ type: 'TRYON_SIZE_RESULT', payload: { size: size, session_id: sessionId || undefined } });
       }
 
       console.log(`✓ Showing ${size.toUpperCase()}`);

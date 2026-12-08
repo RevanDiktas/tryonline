@@ -39,3 +39,7 @@ slowapi>=0.1.9
 
 # Logging
 structlog>=23.2.0
+
+# Intelligence layer (signals, models)
+numpy>=1.26
+scikit-learn>=1.5

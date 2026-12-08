@@ -11,6 +11,7 @@ import { api, getMyBrand, type ConversionLift, type AnalyticsMetrics, type FitMe
 import { useEnsureShopifyAdminOAuth } from '@/lib/useEnsureShopifyAdminOAuth';
 import { useResolvedShopifyShop } from '@/lib/useResolvedShopifyShop';
 import { formatBucket } from '@/lib/dateBuckets';
+import { TopActions } from '@/components/intelligence/Board';
 
 const CHART_HEIGHT = 200;
 
@@ -424,6 +425,7 @@ export default function BrandDashboardPage() {
                 {label}
               </button>
             ))}
+            <Link href="/brand/intelligence" className={`px-2.5 py-1.5 text-xs font-medium transition-all whitespace-nowrap shrink-0 ${dark ? 'text-white/35 hover:text-white/60' : 'text-black/35 hover:text-black/60'}`}>Actions</Link>
             <Link
               href="/brand/garments"
               className={`px-2.5 py-1.5 text-xs font-medium transition-all whitespace-nowrap shrink-0 ${dark ? 'text-white/35 hover:text-white/60' : 'text-black/35 hover:text-black/60'}`}
@@ -495,6 +497,7 @@ export default function BrandDashboardPage() {
       </header>
 
       <main className="max-w-7xl mx-auto px-5 py-6 dashboard-fade-in">
+        {(metricsShop || brandShop) && <TopActions dark={dark} shop={(metricsShop || brandShop) as string} />}
         {brandLoaded && !guideDismissed && (!brandShop || !hasGarments) && (
           <div className={`mb-6 rounded-xl border p-5 relative ${dark ? 'bg-white/[0.03] border-white/10' : 'bg-gradient-to-r from-blue-50 to-purple-50 border-blue-100'}`}>
             <button onClick={() => setGuideDismissed(true)} className={`absolute top-3 right-3 p-1 rounded transition ${dark ? 'text-white/30 hover:text-white/60' : 'text-gray-400 hover:text-gray-600'}`} aria-label="Dismiss">

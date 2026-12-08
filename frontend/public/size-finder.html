@@ -519,6 +519,7 @@
   </div>
 </div>
 
+<script src="tryon-collect.js"></script>
 <script type="module">
 import { recommendSize } from './sizing-engine.js';
 import { quickSize, estimateBody, validateInput, inferCategory, toMetric, SHAPE_QUESTIONS, ACCURACY, normalizeGender, INPUT_LIMITS } from './size-estimator.js';
@@ -555,7 +556,24 @@ if (q.get('look') === 'store') {
 
 // ---- storage (this origin; partitioned per store when framed) ----
 const read = (k) => { try { return localStorage.getItem(k) || sessionStorage.getItem(k); } catch { return null; } };
-const write = (k, v) => { try { localStorage.setItem(k, v); } catch { /* blocked */ } try { sessionStorage.setItem(k, v); } catch { /* blocked */ } };
+// The quiz answers outlast this visit (localStorage) only with the store's preferences consent;
+// otherwise they live in sessionStorage. Sign-in keys are strictly necessary and always kept.
+const PREF_KEYS = ['tryon_size_profile_v1', 'tryon_size_fit', 'tryon_size_profile_dirty'];
+const prefsOk = () => { try { return !!(window.TryonCollect && window.TryonCollect.prefs()); } catch { return false; } };
+const write = (k, v) => {
+  if (!PREF_KEYS.includes(k) || prefsOk()) { try { localStorage.setItem(k, v); } catch { /* blocked */ } }
+  try { sessionStorage.setItem(k, v); } catch { /* blocked */ }
+};
+// Preferences answered or changed: keep the answers for later visits, or only for this one.
+function syncPrefKeys(keep) {
+  PREF_KEYS.forEach((k) => {
+    try {
+      if (keep) { const v = sessionStorage.getItem(k); if (v !== null) localStorage.setItem(k, v); }
+      else { const v = localStorage.getItem(k); if (v !== null) { sessionStorage.setItem(k, v); localStorage.removeItem(k); } }
+    } catch { /* blocked */ }
+  });
+}
+if (window.TryonCollect) window.TryonCollect.onPrefs(syncPrefKeys);
 const drop = (k) => { try { localStorage.removeItem(k); } catch { /* blocked */ } try { sessionStorage.removeItem(k); } catch { /* blocked */ } };
 const readJson = (k) => { try { return JSON.parse(read(k) || 'null'); } catch { return null; } };
 const httpsUrl = (v) => { try { const u = new URL(v); return u.protocol === 'https:' ? u.toString() : null; } catch { return null; } };
@@ -572,6 +590,19 @@ const cfg = {
   returnUrl: httpsUrl(q.get('return_url')) || httpsUrl(document.referrer),
   country: (q.get('country') || '').toUpperCase() || null,
 };
+// Consent-gated collection (tryon-collect.js). A stand-in when it failed to load: collects nothing.
+const TC = window.TryonCollect || { init() {}, consent: () => false, whenKnown: () => Promise.resolve(false), session: () => ({}), event: (b) => b,
+  point() {}, clicks() {}, setSession() {}, bodyInputs: () => Promise.resolve(false), suppress() {}, suppressed: () => true,
+  postUp(m) {   // collector missing: never ids or answers to '*'
+    try {
+      if (/PROFILE$/.test(m.type)) return;
+      const c = JSON.parse(JSON.stringify(m));
+      if (c.payload) { delete c.payload.session_id; delete c.payload.profile; }
+      delete c.profile;
+      window.parent.postMessage(c, '*');
+    } catch (e) {}
+  } };
+TC.init({ api: cfg.api, shop: cfg.shop, handle: cfg.productId, surface: 'size_finder' });
 let session = readJson(SESSION_KEY);             // { access_token, refresh_token, expires_at, user_id, email }
 // Signed-in shopper: this card's session, else the sign-in redirect (?user_id=), else the id
 // the Try On widget remembered. Only a session can upload a photo; an id alone can read a size.
@@ -648,7 +679,8 @@ if (flow === 'tryon') {
 }
 
 // ---- host messaging ----
-const post = (type, payload) => { if (inFrame) window.parent.postMessage(payload ? { type, payload } : { type }, '*'); };
+// To the store page's origin only (tryon-collect.js): results carry the session, the profile the answers.
+const post = (type, payload) => { if (inFrame) TC.postUp(payload ? { type, payload } : { type }); };
 window.addEventListener('message', (e) => {
   if (e.source !== window.parent || !e.data) return;
   const d = e.data;
@@ -666,6 +698,7 @@ function adoptProfile(p) {
   if (!p || typeof p !== 'object' || guest || readJson(GUEST_KEY)) return;
   if (!['female', 'male'].includes(p.gender) || validateInput(p)) return;
   guest = p;
+  if (mayBeMinor(p.ageBand)) TC.suppress();
   write(GUEST_KEY, JSON.stringify(p));
   if (p.fit && !read(FIT_KEY)) fit = p.fit;
 }
@@ -758,6 +791,14 @@ async function token() {
   } catch { /* fall through */ }
   session = null; drop(SESSION_KEY);
   return null;
+}
+// Proof of the signed-in shopper for analytics calls: the backend keeps user_id only with the
+// widget token. A card signed in by password has a Supabase session instead; it goes along too.
+function idHeaders(extra) {
+  const h = { ...(extra || {}) };
+  if (widgetToken) h['X-Widget-Token'] = widgetToken;
+  if (session && session.access_token && session.expires_at - Date.now() / 1000 > 30) h.Authorization = `Bearer ${session.access_token}`;
+  return h;
 }
 async function authHeaders() {
   const t = await token();
@@ -1132,12 +1173,15 @@ $('keep-shopping').addEventListener('click', () => hide(true));
 document.addEventListener('visibilitychange', () => { if (!document.hidden && bodyState === 'building') { stopBuildWatch(); watchBuild(); } });
 
 // ---- analytics. Account mode carries the shopper's id; nothing typed into the estimate form is ever sent. ----
+// The session waits (at most 0.4 s: older store blocks never answer) for the store page's consent answer, so its visit context
+// goes with it when the shopper allows analytics.
 function ensureSession() {
   if (!sessionPromise) {
-    sessionPromise = fetch(cfg.api + '/api/events/tryon-session', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ user_id: userId || undefined, shop_domain: cfg.shop, product_id: cfg.productId, product_name: cfg.productName || undefined, variant_id: cfg.variantId || undefined }),
-    }).then((r) => r.json()).then((d) => { sessionId = d.session_id || null; }).catch(() => {});
+    sessionPromise = TC.whenKnown(400).then(() => fetch(cfg.api + '/api/events/tryon-session', {
+      method: 'POST', headers: idHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ user_id: userId || undefined, shop_domain: cfg.shop, product_id: cfg.productId, product_name: cfg.productName || undefined, variant_id: cfg.variantId || undefined,
+        ...TC.session(flow === 'tryon' ? 'tryon' : 'size_finder') }),
+    })).then((r) => r.json()).then((d) => { sessionId = d.session_id || null; TC.setSession(sessionId); }).catch(() => {});
   }
   return sessionPromise;
 }
@@ -1146,12 +1190,67 @@ async function track(eventType, metadata) {
   await ensureSession();
   await geoReady;
   fetch(cfg.api + '/api/events/track', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
-    body: JSON.stringify({ event_type: eventType, session_id: sessionId || undefined, user_id: userId || undefined, shop_domain: cfg.shop,
+    method: 'POST', headers: idHeaders({ 'Content-Type': 'application/json' }), keepalive: true,
+    body: JSON.stringify(TC.event({ event_type: eventType, session_id: sessionId || undefined, user_id: userId || undefined, shop_domain: cfg.shop,
       country: geo.country || undefined, city: geo.city || undefined,
       product_id: cfg.productId, variant_id: cfg.variantId || undefined, preferred_fit: fit,
-      metadata: { source: flow === 'tryon' ? 'tryon_onboarding' : 'size_finder', basis: mode === 'guest' ? 'estimate' : 'measured', ...(metadata || {}) } }),
+      metadata: { source: flow === 'tryon' ? 'tryon_onboarding' : 'size_finder', basis: mode === 'guest' ? 'estimate' : 'measured', ...(metadata || {}) } })),
   }).catch(() => {});
+}
+
+// The size shown, to the store page, with the session it belongs to (the store puts the session on
+// the cart). A card that is showing has a session first; a hidden card sends one if it has it.
+async function postResult() {
+  const size = last.recommendedSize, score = scoreOf(size);
+  if (!silent && !document.body.classList.contains('closed')) await ensureSession();
+  post('TRYON_SIZE_RESULT', { size, score, session_id: sessionId || undefined });
+}
+
+// ---- what the quiz collects, with analytics consent only ----
+// Under 18 (and the old 15-24 band, which cannot rule it out): nothing is sent for them, not
+// the answers, not the body inputs, not their taps (contract amendment 3). They still get a size.
+const AGE_BAND_OUT = { '18-24': '18-24', '25-34': '25-34', '35-44': '35-44', '45-54': '45-54', '55-64': '55-64', '65+': '65+' };
+const FIT_OUT = { slim: 'tight', regular: 'regular', loose: 'loose' };
+const mayBeMinor = (band) => !!band && !AGE_BAND_OUT[band];
+let answerQueue = [];   // answers given before the age question, held until it is answered
+function quizAnswer(step, value) {
+  if (value == null || TC.suppressed() || !TC.consent()) return;
+  const send = () => track('quiz_answer', { step, value });
+  const band = draft && draft.ageBand;
+  if (!band) { answerQueue.push(send); return; }
+  if (mayBeMinor(band)) { answerQueue = []; return; }
+  answerQueue.splice(0).forEach((f) => f());
+  send();
+}
+async function sendBodyInputs(g) {
+  try {
+    if (!g || mayBeMinor(g.ageBand) || !AGE_BAND_OUT[g.ageBand]) return;
+    if (!(await TC.whenKnown(1200)) || TC.suppressed()) return;
+    await ensureSession();
+    if (!sessionId) return;
+    const inRange = (v, lo, hi) => (typeof v === 'number' && v >= lo && v <= hi ? Math.round(v * 10) / 10 : undefined);
+    const shape = {};
+    ['chest', 'belly', 'hips'].forEach((k) => { const v = g.shape && g.shape[k]; if (v === -1 || v === 0 || v === 1) shape[k] = v; });
+    // Quiz height and weight are kept in cm / kg whatever units the shopper picked (the ruler
+    // converts on answer), so no conversion here.
+    const est = estimateBody({ gender: g.gender, height: g.height, weight: g.weight, age: g.age, shape: g.shape });
+    const m = (est && est.measurements) || {};
+    const estimate = {};
+    if (m.chest) estimate.chest_cm = m.chest;
+    if (m.waist) estimate.waist_cm = m.waist;
+    if (m.hips) estimate.hips_cm = m.hips;
+    await TC.bodyInputs(idHeaders(), {
+      session_id: sessionId, shop_domain: cfg.shop,
+      user_id: /^[0-9a-f-]{36}$/i.test(userId || '') ? userId : undefined,
+      gender: ['female', 'male'].includes(g.gender) ? g.gender : 'other',
+      height_cm: inRange(g.height, 120, 230), weight_kg: inRange(g.weight, 30, 250),
+      age_band: AGE_BAND_OUT[g.ageBand],
+      shape: Object.keys(shape).length ? shape : undefined,
+      fit_preference: FIT_OUT[g.fit] || undefined,
+      estimate: Object.keys(estimate).length ? estimate : undefined,
+      source: 'quiz',
+    });
+  } catch { /* never in the shopper's way */ }
 }
 
 // ---- views ----
@@ -1333,7 +1432,7 @@ $('fit').addEventListener('change', (e) => {
   fit = e.target.value; write(FIT_KEY, fit);
   if (userId && profileSaved && mode === 'guest') saveProfile(true);
   haptic(5);
-  if (renderResult()) post('TRYON_SIZE_RESULT', { size: last.recommendedSize, score: scoreOf(last.recommendedSize) });
+  if (renderResult()) postResult();
 });
 $('add').addEventListener('click', () => {
   if (!picked || isOut(picked)) return;
@@ -1393,7 +1492,7 @@ async function route(fresh) {
     if (!guest) { if (visible) show('quiz'); return; }
   }
   if (!renderResult()) { if (visible) show(mode === 'guest' ? 'quiz' : 'gate'); return; }
-  post('TRYON_SIZE_RESULT', { size: last.recommendedSize, score: scoreOf(last.recommendedSize) });
+  postResult();
   if (!visible) return;
   show('result');
   // Replay the reveal (size, ring, tiles) each time the result is shown.
@@ -1412,7 +1511,11 @@ async function route(fresh) {
 // Who for, height, weight, age, two build questions, fit. Answered questions fold into rows
 // the shopper can reopen. The answers become `guest` (stored on this device, and a copy on the
 // store's own site via the host) and feed quickSize(); the fit passport is offered on the result.
-const AGE_BANDS = [['15-24', 20], ['25-34', 30], ['35-44', 40], ['45-54', 50], ['55-64', 60], ['65+', 70]];
+// [value, age the estimate uses, label]. The bands match the backend's (session_body_inputs);
+// '<18' still gets a size, only the data collection stops for it.
+const AGE_BANDS = [['<18', 16, 'Under 18'], ['18-24', 21, '18-24'], ['25-34', 30, '25-34'], ['35-44', 40, '35-44'], ['45-54', 50, '45-54'], ['55-64', 60, '55-64'], ['65+', 70, '65+']];
+// Profiles saved before 2026-12-05 used one 15-24 band: still sized (age 20), treated as possibly under 18.
+const LEGACY_AGE = { '15-24': 20 };
 const FITS = [['slim', 'Tighter'], ['regular', 'Regular'], ['loose', 'Looser']];
 const LB = 0.45359237;
 const PENCIL = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.5 3.5l4 4L8 20H4v-4z"/></svg>';
@@ -1440,7 +1543,7 @@ function quizSteps() {
     { id: 'gender', label: 'Shopping for', kind: 'choice', ask: 'Who are you shopping for?', options: [['female', 'Women'], ['male', 'Men']], get: () => draft.gender },
     { id: 'height', label: 'Height', kind: 'ruler', ask: 'How tall are you?', get: () => draft.height },
     { id: 'weight', label: 'Weight', kind: 'ruler', ask: 'What do you weigh?', get: () => draft.weight },
-    { id: 'age', label: 'Age', kind: 'choice', ask: 'How old are you?', options: AGE_BANDS.map(([b]) => [b, b]), get: () => draft.ageBand },
+    { id: 'age', label: 'Age', kind: 'choice', ask: 'How old are you?', options: AGE_BANDS.map(([b, , label]) => [b, label]), get: () => draft.ageBand },
     ...sqs.map((sq) => ({ id: 'shape-' + sq.id, label: sq.label, kind: 'shape', sq, ask: sq.label, sub: 'Compared with people of your height and weight.', get: () => draft.shape[sq.id] })),
     { id: 'fit', label: 'Fit', kind: 'fit', ask: 'How do you like your clothes to fit?', get: () => draft.fit },
   ];
@@ -1456,7 +1559,7 @@ function answerText(st) {
   if (st.id === 'gender') return v === 'male' ? 'Men' : 'Women';
   if (st.id === 'height') return fmtHeight(v);
   if (st.id === 'weight') return fmtWeight(v);
-  if (st.id === 'age') return v;
+  if (st.id === 'age') return (AGE_BANDS.find(([b]) => b === v) || [, , v])[2];
   if (st.kind === 'shape') return st.sq.options[v + 1];
   return (FITS.find((f) => f[0] === v) || FITS[1])[1];
 }
@@ -1473,6 +1576,7 @@ function renderQuiz() {
   if (!quizTracked) { quizTracked = true; track('size_finder_quiz_started'); }
   const steps = quizSteps();
   quizAt = Math.min(Math.max(quizAt, 0), steps.length - 1);
+  stepShown = { id: steps[quizAt].id, t: Date.now() };
   const list = $('answers');
   list.innerHTML = '';
   steps.forEach((st, i) => {
@@ -1503,12 +1607,18 @@ function renderQuiz() {
 }
 // Next: the first unanswered question after this one, else any unanswered one, else done.
 let answering = -1;   // a double tap during the step animation counts once
+let stepShown = null; // the open question and when it was shown, for its dwell time
 function answered(i) {
   if (answering === i) return;
   answering = i;
   setTimeout(() => { if (answering === i) answering = -1; }, 450);
   const steps = quizSteps();
-  track('size_finder_quiz_step', { step: steps[i].id, index: i, total: steps.length });
+  const st = steps[i];
+  if (st.id === 'age' && mayBeMinor(draft.ageBand)) { answerQueue = []; TC.suppress(); }
+  if (stepShown && stepShown.id === st.id) TC.point('dwell', 'quiz:' + st.id, null, null, Date.now() - stepShown.t);
+  const raw = st.get();
+  quizAnswer(st.id, st.kind === 'ruler' ? Math.round(raw) : raw);
+  track('size_finder_quiz_step', { step: st.id, index: i, total: steps.length });
   haptic(8);
   let next = steps.findIndex((st, j) => j > i && st.get() == null);
   if (next < 0) next = steps.findIndex((st) => st.get() == null);
@@ -1519,7 +1629,7 @@ function finishQuiz() {
   const band = AGE_BANDS.find(([b]) => b === draft.ageBand);
   guest = {
     gender: draft.gender, height: Math.round(draft.height), weight: Math.round(draft.weight),
-    age: band ? band[1] : null, ageBand: draft.ageBand, shape: { ...draft.shape }, units: draft.units, fit: draft.fit,
+    age: band ? band[1] : (LEGACY_AGE[draft.ageBand] || null), ageBand: draft.ageBand, shape: { ...draft.shape }, units: draft.units, fit: draft.fit,
   };
   write(GUEST_KEY, JSON.stringify(guest));
   write(PROFILE_DIRTY_KEY, '1'); profileSaved = false; profileSyncedFor = null;   // newer than the account's copy
@@ -1528,6 +1638,7 @@ function finishQuiz() {
   units = draft.units;
   draft = null;
   track('size_finder_quiz_completed');
+  sendBodyInputs(guest);
   // A short beat before the answer, so it lands instead of flickering in.
   show('thinking');
   setTimeout(() => route(true), reduceMotion ? 0 : 750);
@@ -1828,10 +1939,12 @@ async function open() {
   silent = false;
   document.body.classList.remove('silent', 'closed');
   track('size_finder_opened');
+  TC.point('open', 'card');
   await route(true);
   $('card').focus({ preventScroll: true });
 }
 function hide(tellHost) {
+  if (!document.body.classList.contains('closed')) TC.point('close', 'card');
   const done = () => {
     document.body.classList.remove('leaving');
     document.body.classList.add('closed');
@@ -1873,11 +1986,21 @@ async function onProduct() {
   // Closed or hidden: a measured shopper still gets their size for this product, which the
   // store shows by the size picker without a click. A build in flight is picked up too.
   if (document.body.classList.contains('closed') || silent) await route(false);
-  else if (!$('result').hidden && renderResult()) post('TRYON_SIZE_RESULT', { size: last.recommendedSize, score: scoreOf(last.recommendedSize) });
+  else if (!$('result').hidden && renderResult()) postResult();
 }
 $('close').addEventListener('click', () => hide(true));
 $('scrim').addEventListener('click', (e) => { if (e.target === $('scrim')) hide(true); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(true); });
+
+// Taps on the card's own controls, with the position inside the control.
+TC.clicks(document, (t) => {
+  const n = t.closest('#chips button, .chip, #add, #tryon, #passport, #save-size, #edit, #close, #back, .pick, .fig, .ok, .units-seg button, .answers .done button');
+  if (!n) return null;
+  const el = n.id || (n.closest('#chips') || n.classList.contains('chip') ? 'size_chip' : n.closest('.answers .done') ? 'quiz_edit' : n.className.split(' ')[0] || n.tagName.toLowerCase());
+  return { el, node: n };
+});
+// A saved profile from the youngest band: nothing is linked to this shopper.
+if (mayBeMinor((readJson(GUEST_KEY) || {}).ageBand)) TC.suppress();
 
 // ---- start ----
 setUnits(units);

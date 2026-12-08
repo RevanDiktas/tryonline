@@ -1,0 +1,115 @@
+<!doctype html>
+<!--
+  A fake Shopify product page (Dawn-like markup) for the collection tests. harness.mjs serves it
+  at https://shop.test/products/<handle> with the real blocks rendered in place of the BLOCKS marker.
+  ?consent= picks the Customer Privacy API behaviour:
+    granted | denied     Shopify.loadFeatures calls back after 50 ms with the API
+    loaded               the API is already there when our script runs
+    slow (&delay=ms)     the callback comes late (default 4 s, after our 3 s wait)
+    hang                 the callback never comes
+    error                the callback reports an error, no API
+    throwing             the API's analyticsProcessingAllowed() throws
+    nonshopify           no window.Shopify at all (not a Shopify store): allowed by default
+  &region=NLNH|USCA… and &decision=yes|no|'' shape getRegion() / currentVisitorConsent().
+  window.__setConsent(bool) changes the answer and fires visitorConsentCollected, like the banner.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Miss B T-shirt Black – Test Store</title>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search), mode = q.get('consent') || 'granted';
+  if (mode === 'nonshopify') return;
+  window.Shopify = { shop: 'test-store.myshopify.com', routes: { root: '/' }, theme: { schema_name: 'Dawn' } };
+  var state = { analytics: mode !== 'denied', marketing: false };
+  // &region= (default NLNH) and &decision= ('' = no recorded decision; default follows analytics)
+  var region = q.get('region') || 'NLNH';
+  var decision = q.has('decision') ? q.get('decision') : null;
+  // &prefs=yes|no|blank (default yes): preferences; blank = Shopify says allowed, no recorded decision
+  var prefsMode = q.get('prefs') || 'yes';
+  state.prefs = prefsMode !== 'no';
+  var prefDecision = prefsMode === 'blank' ? '' : null;
+  function api() {
+    return {
+      analyticsProcessingAllowed: function () { if (mode === 'throwing') throw new Error('boom'); return state.analytics; },
+      marketingAllowed: function () { return state.marketing; },
+      preferencesProcessingAllowed: function () { return state.prefs; },
+      saleOfDataAllowed: function () { return true; },
+      getRegion: function () { return region; },
+      currentVisitorConsent: function () {
+        var a = decision !== null ? decision : (state.analytics ? 'yes' : 'no');
+        var pr = prefDecision !== null ? prefDecision : (state.prefs ? 'yes' : 'no');
+        return { analytics: a, marketing: '', preferences: pr, sale_of_data: '' };
+      },
+      shouldShowBanner: function () { return false; }
+    };
+  }
+  if (mode === 'loaded') window.Shopify.customerPrivacy = api();
+  window.__loadFeaturesCalls = [];
+  window.Shopify.loadFeatures = function (features, cb) {
+    window.__loadFeaturesCalls.push(features);
+    if (mode === 'hang') return;
+    setTimeout(function () {
+      if (mode === 'error') { cb([new Error('feature failed')]); return; }
+      window.Shopify.customerPrivacy = window.Shopify.customerPrivacy || api();
+      cb();
+    }, mode === 'slow' ? +(q.get('delay') || 4000) : 50);
+  };
+  window.__setPrefs = function (p) {
+    state.prefs = p; prefDecision = null;
+    document.dispatchEvent(new CustomEvent('visitorConsentCollected', { detail: { preferencesAllowed: p } }));
+  };
+  window.__setConsent = function (a) {
+    state.analytics = a; decision = null;
+    if (!window.Shopify.customerPrivacy) window.Shopify.customerPrivacy = api();
+    document.dispatchEvent(new CustomEvent('visitorConsentCollected', { detail: { analyticsAllowed: a, marketingAllowed: false } }));
+  };
+})();
+</script>
+<style>
+  body { margin: 0; font-family: sans-serif; }
+  header { height: 70px; padding: 10px; }
+  main { display: flex; gap: 20px; padding: 10px; flex-wrap: wrap; }
+  media-gallery { display: block; width: 340px; }
+  .media { width: 340px; height: 420px; background: #ddd; }
+  .product__info { width: 340px; }
+  fieldset { border: 0; padding: 0; display: flex; gap: 6px; }
+  fieldset label { display: inline-block; width: 44px; height: 36px; border: 1px solid #333; text-align: center; line-height: 36px; }
+  fieldset input { position: absolute; opacity: 0; }
+  .atc { width: 100%; height: 44px; margin: 10px 0; background: #111; color: #fff; border: 0; }
+  .long { height: 2600px; background: linear-gradient(#fff, #eee); }
+</style>
+</head>
+<body>
+<header>Test Store</header>
+<main>
+  <media-gallery>
+    <ul class="product__media-list" style="list-style:none;margin:0;padding:0">
+      <li data-media-id="1"><div class="media" id="gallery-img">photo</div></li>
+    </ul>
+  </media-gallery>
+  <div class="product__info">
+    <h1>Miss B T-shirt Black</h1>
+    <p>€49,00</p>
+    <a href="#size-chart" id="size-chart-link">Size chart</a>
+    <form action="/cart/add" method="post" id="product-form" onsubmit="event.preventDefault()">
+      <variant-radios>
+        <fieldset>
+          <legend>Size</legend>
+          <input type="radio" id="opt-S" name="Size" value="S" checked><label for="opt-S" id="size-S">S</label>
+          <input type="radio" id="opt-M" name="Size" value="M"><label for="opt-M" id="size-M">M</label>
+          <input type="radio" id="opt-L" name="Size" value="L"><label for="opt-L" id="size-L">L</label>
+          <input type="radio" id="opt-XL" name="Size" value="XL"><label for="opt-XL" id="size-XL">XL</label>
+        </fieldset>
+      </variant-radios>
+      <input type="hidden" name="id" value="41000000000001">
+      <button type="submit" name="add" class="atc" id="theme-atc">Add to cart</button>
+    </form>
+    {{BLOCKS}}
+  </div>
+</main>
+<div class="long">Description</div>
+</body>
+</html>

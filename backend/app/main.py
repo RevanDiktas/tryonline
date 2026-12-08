@@ -14,6 +14,8 @@ from slowapi.errors import RateLimitExceeded
 
 from app.config import get_settings
 from app.api.routes import auth, avatar, measurements, events, health, webhooks, analytics, products, addresses, checkout_profile, shopify, brand, garments, wishlist, draping, size_app, size_charts, measure
+from app.api.routes import intelligence
+from app.api.routes import compliance as compliance_routes
 
 
 settings = get_settings()
@@ -35,10 +37,15 @@ async def lifespan(app: FastAPI):
     else:
         print("[main] Drape dispatcher not started (disabled or RunPod not configured)")
 
+    # Data pipeline: compliance sweeper + daily retention purge + startup warnings.
+    from app.services.collection import jobs as pipeline_jobs
+    pipeline_task, pipeline_stop = pipeline_jobs.start()
+
     try:
         yield
     finally:
         print(f"Shutting down {settings.app_name}...")
+        await pipeline_jobs.stop(pipeline_task, pipeline_stop)
         if stop_event is not None:
             stop_event.set()
         if dispatcher_task is not None:
@@ -105,6 +112,9 @@ app.include_router(wishlist.router, prefix="/api/wishlist", tags=["Wishlist"])
 app.include_router(draping.router, prefix="/api/draping", tags=["Draping"])
 app.include_router(size_app.router, prefix="/api/size-app", tags=["TryOn Size"])
 app.include_router(measure.router, prefix="/api/measure", tags=["Measure"])
+app.include_router(intelligence.router, prefix="/api/intelligence", tags=["Intelligence"])
+app.include_router(compliance_routes.router, prefix="/api/brand", tags=["Compliance"])
+app.include_router(compliance_routes.health_router, tags=["Health"])
 
 
 @app.get("/")

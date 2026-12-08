@@ -41,8 +41,14 @@ uri = "https://heroic-celebration-production-9f72.up.railway.app/api/webhooks/sh
 topics = ["refunds/create"]
 uri = "https://heroic-celebration-production-9f72.up.railway.app/api/webhooks/shopify/refunds-created"
 
+# Line-level return reasons (SIZE_TOO_SMALL, ...) for order_lines. Needs read_returns:
+# adding it to scopes means each merchant must re-approve the app before these deliver.
+[[webhooks.subscriptions]]
+topics = ["returns/request", "returns/approve", "returns/close", "returns/decline"]
+uri = "https://heroic-celebration-production-9f72.up.railway.app/api/webhooks/shopify/returns"
+
 [access_scopes]
-scopes = "read_orders"
+scopes = "read_orders,read_returns,write_pixels,read_customer_events"
 optional_scopes = []
 use_legacy_install_flow = false
 

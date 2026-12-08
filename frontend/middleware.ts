@@ -28,7 +28,38 @@ function isAllowed(path: string): boolean {
   );
 }
 
+/**
+ * tryon.global/api/* is rewritten to Railway (next.config.js), so Railway sees Vercel's egress
+ * address, not the shopper's, and per-client rate limits would put every shopper in one
+ * bucket. Pass the real client IP with a shared secret: the backend trusts X-TryOn-Client-IP
+ * only when X-TryOn-Proxy-Secret == TRYON_PROXY_SECRET (backend/app/api/rate_limit.py).
+ * Client-sent copies are removed first; the secret is server-only (not NEXT_PUBLIC_).
+ * On Vercel, x-real-ip / x-forwarded-for come from Vercel's edge, which overwrites client
+ * values. Without TRYON_PROXY_SECRET this adds nothing.
+ */
+function withClientIp(req: NextRequest): NextResponse {
+  const headers = new Headers(req.headers);
+  headers.delete('x-tryon-client-ip');
+  headers.delete('x-tryon-proxy-secret');
+  const secret = process.env.TRYON_PROXY_SECRET;
+  const ip =
+    req.headers.get('x-real-ip')?.trim() ||
+    req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+    '';
+  if (secret && ip) {
+    headers.set('x-tryon-client-ip', ip);
+    headers.set('x-tryon-proxy-secret', secret);
+  }
+  return NextResponse.next({ request: { headers } });
+}
+
 export function middleware(req: NextRequest) {
+  // API calls are allowed on both hosts (see ALLOWED_PATH_PREFIXES); they only gain the
+  // client-IP headers.
+  if (req.nextUrl.pathname.startsWith('/api/')) {
+    return withClientIp(req);
+  }
+
   const host = (req.headers.get('host') || '').toLowerCase().split(':')[0];
   if (host !== SHOPIFY_HOST) {
     return NextResponse.next();

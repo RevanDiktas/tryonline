@@ -11,9 +11,19 @@
   if (window.__tryonCartMessageBound) return;
   window.__tryonCartMessageBound = true;
   var ATTR_KEY = '_tryon_session_id';
+  var CONSENT_MARK = '_tryon_c';
   var lastAddKey = '';
   var lastAddTime = 0;
   var DEBOUNCE_MS = 2000;
+
+  /* The store's answer: store-beacon cart_ok / cart_fail with the variant really added (the one
+     record of the outcome), then the cart's session list. Never throws. */
+  function report(ok, sid, variantId, size) {
+    try {
+      var T = window.TryonTraffic;
+      if (T) { T.cart(ok, sid, variantId, size); T.used(sid); }
+    } catch (e) {}
+  }
 
   window.addEventListener('message', function (e) {
     if (!e.data || e.data.type !== 'TRYON_ADD_TO_CART' || !e.data.payload) return;
@@ -33,6 +43,7 @@
 
     if (!variantId || Number.isNaN(Number(variantId))) {
       console.warn('[TryOn] Add to cart skipped: no variant for size', size);
+      report(false, payload.session_id, null, size);
       return;
     }
 
@@ -49,7 +60,14 @@
     /* Line item properties: _tryon_size (lowercase for logic), Size (display in cart: XS, S, M, L, XL) */
     var sizeDisplay = (size === 'xs' ? 'XS' : size === 'xl' ? 'XL' : size.length ? size.charAt(0).toUpperCase() + size.slice(1) : size);
     var properties = { _tryon_size: size, Size: sizeDisplay };
-    if (payload.session_id) properties[ATTR_KEY] = payload.session_id;
+    /* The session id on the line only with analytics consent (fails closed without tryon-traffic.js),
+       with _tryon_c=1 saying so: older extensions wrote the id without asking, so the server
+       treats an unmarked id as no consent evidence. The size carries no id. */
+    var T = window.TryonTraffic;
+    if (payload.session_id && T && T.allowed && T.allowed()) {
+      properties[ATTR_KEY] = payload.session_id;
+      properties[CONSENT_MARK] = '1';
+    }
 
     /* Request same sections the theme would (Dawn: cart-drawer getSectionsToRender().map(s => s.id)) so renderContents(response) can update */
     var themeCart = document.querySelector('cart-drawer') || document.querySelector('cart-notification');
@@ -64,6 +82,7 @@
     };
     var cartAddUrl = (typeof window.Shopify !== 'undefined' && window.Shopify.routes && window.Shopify.routes.root) ? window.Shopify.routes.root + 'cart/add.js' : '/cart/add.js';
 
+    var added = false;
     fetch(cartAddUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -73,6 +92,8 @@
       .then(function (r) { return r.json(); })
       .then(function (data) {
         if (data.items) {
+          added = true;
+          report(true, payload.session_id, variantId, size);
           console.log('[TryOn] Added to cart:', size.toUpperCase(), '— variant', variantId);
           if (data.sections) {
             var keys = Object.keys(data.sections).filter(function (k) { return data.sections[k]; });
@@ -81,11 +102,14 @@
           refreshCartUI(data);
         } else {
           console.warn('[TryOn] Cart add rejected (variant ' + variantId + '):', data.message || data.description || data);
+          report(false, payload.session_id, variantId, size);
           if (window.__tryonSizeVariantMap) console.warn('[TryOn] Size map keys:', Object.keys(window.__tryonSizeVariantMap).join(', '));
         }
       })
       .catch(function (err) {
         console.error('[TryOn] Cart add failed:', err);
+        /* A failure while refreshing the theme's cart after an accepted add is not a failed add. */
+        if (!added) report(false, payload.session_id, variantId, size);
       });
   });
 

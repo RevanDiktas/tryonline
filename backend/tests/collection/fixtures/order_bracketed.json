@@ -1,0 +1,377 @@
+{
+ "_fixture_note": "real bracketed order",
+ "admin_graphql_api_id": "gid://shopify/Order/18727934951754",
+ "app_id": 580111,
+ "cancel_reason": null,
+ "cancelled_at": null,
+ "checkout_id": 68918354772298,
+ "client_details": {
+  "accept_language": "en-GB",
+  "user_agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1"
+ },
+ "closed_at": null,
+ "confirmed": true,
+ "contact_email": "shopper6@example.test",
+ "created_at": "2026-12-04T23:36:29+01:00",
+ "currency": "EUR",
+ "current_subtotal_price": "120.92",
+ "current_subtotal_price_set": {
+  "presentment_money": {
+   "amount": "100.80",
+   "currency_code": "GBP"
+  },
+  "shop_money": {
+   "amount": "120.92",
+   "currency_code": "EUR"
+  }
+ },
+ "current_total_additional_fees_set": null,
+ "current_total_discounts": "13.44",
+ "current_total_discounts_set": {
+  "presentment_money": {
+   "amount": "11.20",
+   "currency_code": "GBP"
+  },
+  "shop_money": {
+   "amount": "13.44",
+   "currency_code": "EUR"
+  }
+ },
+ "current_total_duties_set": null,
+ "current_total_price": "129.32",
+ "current_total_price_set": {
+  "presentment_money": {
+   "amount": "107.80",
+   "currency_code": "GBP"
+  },
+  "shop_money": {
+   "amount": "129.32",
+   "currency_code": "EUR"
+  }
+ },
+ "current_total_tax": "0.00",
+ "current_total_tax_set": {
+  "presentment_money": {
+   "amount": "0.00",
+   "currency_code": "GBP"
+  },
+  "shop_money": {
+   "amount": "0.00",
+   "currency_code": "EUR"
+  }
+ },
+ "customer": {
+  "email": "shopper6@example.test",
+  "id": 7000000000006
+ },
+ "customer_locale": "en-GB",
+ "discount_applications": [
+  {
+   "allocation_method": "across",
+   "code": "WELCOME10%",
+   "target_selection": "all",
+   "target_type": "line_item",
+   "type": "discount_code",
+   "value": "10.0",
+   "value_type": "percentage"
+  }
+ ],
+ "discount_codes": [
+  {
+   "amount": "13.44",
+   "code": "WELCOME10%",
+   "type": "percentage"
+  }
+ ],
+ "duties_included": false,
+ "email": "shopper6@example.test",
+ "estimated_taxes": false,
+ "financial_status": "paid",
+ "fulfillment_status": null,
+ "id": 18727934951754,
+ "line_items": [
+  {
+   "admin_graphql_api_id": "gid://shopify/LineItem/49677891699018",
+   "attributed_staffs": [],
+   "current_quantity": 1,
+   "discount_allocations": [
+    {
+     "amount": "6.72",
+     "amount_set": {
+      "presentment_money": {
+       "amount": "5.60",
+       "currency_code": "GBP"
+      },
+      "shop_money": {
+       "amount": "6.72",
+       "currency_code": "EUR"
+      }
+     },
+     "discount_application_index": 0
+    }
+   ],
+   "duties": [],
+   "fulfillable_quantity": 1,
+   "fulfillment_service": "manual",
+   "fulfillment_status": null,
+   "gift_card": false,
+   "grams": 250,
+   "id": 49677891699018,
+   "name": "Miss B t-shirt pink (tiny) - L",
+   "price": "67.18",
+   "price_set": {
+    "presentment_money": {
+     "amount": "56.00",
+     "currency_code": "GBP"
+    },
+    "shop_money": {
+     "amount": "67.18",
+     "currency_code": "EUR"
+    }
+   },
+   "product_exists": true,
+   "product_id": 16228905386314,
+   "properties": [],
+   "quantity": 1,
+   "requires_shipping": true,
+   "sku": "1098",
+   "tax_lines": [],
+   "taxable": true,
+   "title": "Miss B t-shirt pink (tiny)",
+   "total_discount": "0.00",
+   "total_discount_set": {
+    "presentment_money": {
+     "amount": "0.00",
+     "currency_code": "GBP"
+    },
+    "shop_money": {
+     "amount": "0.00",
+     "currency_code": "EUR"
+    }
+   },
+   "variant_id": 64440860508490,
+   "variant_inventory_management": "shopify",
+   "variant_title": "L",
+   "vendor": "La Fam"
+  },
+  {
+   "admin_graphql_api_id": "gid://shopify/LineItem/49677891731786",
+   "attributed_staffs": [],
+   "current_quantity": 1,
+   "discount_allocations": [
+    {
+     "amount": "6.72",
+     "amount_set": {
+      "presentment_money": {
+       "amount": "5.60",
+       "currency_code": "GBP"
+      },
+      "shop_money": {
+       "amount": "6.72",
+       "currency_code": "EUR"
+      }
+     },
+     "discount_application_index": 0
+    }
+   ],
+   "duties": [],
+   "fulfillable_quantity": 1,
+   "fulfillment_service": "manual",
+   "fulfillment_status": null,
+   "gift_card": false,
+   "grams": 250,
+   "id": 49677891731786,
+   "name": "Miss B t-shirt pink (tiny) - M",
+   "price": "67.18",
+   "price_set": {
+    "presentment_money": {
+     "amount": "56.00",
+     "currency_code": "GBP"
+    },
+    "shop_money": {
+     "amount": "67.18",
+     "currency_code": "EUR"
+    }
+   },
+   "product_exists": true,
+   "product_id": 16228905386314,
+   "properties": [],
+   "quantity": 1,
+   "requires_shipping": true,
+   "sku": "1097",
+   "tax_lines": [],
+   "taxable": true,
+   "title": "Miss B t-shirt pink (tiny)",
+   "total_discount": "0.00",
+   "total_discount_set": {
+    "presentment_money": {
+     "amount": "0.00",
+     "currency_code": "GBP"
+    },
+    "shop_money": {
+     "amount": "0.00",
+     "currency_code": "EUR"
+    }
+   },
+   "variant_id": 64440860475722,
+   "variant_inventory_management": "shopify",
+   "variant_title": "M",
+   "vendor": "La Fam"
+  }
+ ],
+ "merchant_business_entity_id": "MTY0MjUwMTUxMTUy",
+ "merchant_of_record_app_id": null,
+ "name": "#27447",
+ "note_attributes": [
+  {
+   "name": "_mrOrderID",
+   "value": "redacted"
+  }
+ ],
+ "number": 26447,
+ "order_number": 27447,
+ "original_total_additional_fees_set": null,
+ "original_total_duties_set": null,
+ "payment_gateway_names": [
+  "shopify_payments"
+ ],
+ "po_number": null,
+ "presentment_currency": "GBP",
+ "processed_at": "2026-12-04T23:36:22+01:00",
+ "refunds": [],
+ "shipping_address": {
+  "city": "Testcity",
+  "country": "United Kingdom",
+  "country_code": "GB"
+ },
+ "shipping_lines": [
+  {
+   "carrier_identifier": null,
+   "code": "medium weight",
+   "discount_allocations": [],
+   "discounted_price": "8.40",
+   "discounted_price_set": {
+    "presentment_money": {
+     "amount": "7.00",
+     "currency_code": "GBP"
+    },
+    "shop_money": {
+     "amount": "8.40",
+     "currency_code": "EUR"
+    }
+   },
+   "id": 17049302860106,
+   "is_removed": false,
+   "price": "8.40",
+   "price_set": {
+    "presentment_money": {
+     "amount": "7.00",
+     "currency_code": "GBP"
+    },
+    "shop_money": {
+     "amount": "8.40",
+     "currency_code": "EUR"
+    }
+   },
+   "requested_fulfillment_service_id": null,
+   "source": "shopify",
+   "tax_lines": [],
+   "title": "medium weight"
+  }
+ ],
+ "source_name": "web",
+ "subtotal_price": "120.92",
+ "subtotal_price_set": {
+  "presentment_money": {
+   "amount": "100.80",
+   "currency_code": "GBP"
+  },
+  "shop_money": {
+   "amount": "120.92",
+   "currency_code": "EUR"
+  }
+ },
+ "tags": "",
+ "tax_exempt": false,
+ "tax_lines": [],
+ "taxes_included": true,
+ "test": false,
+ "total_cash_rounding_payment_adjustment_set": {
+  "presentment_money": {
+   "amount": "0.00",
+   "currency_code": "GBP"
+  },
+  "shop_money": {
+   "amount": "0.00",
+   "currency_code": "EUR"
+  }
+ },
+ "total_cash_rounding_refund_adjustment_set": {
+  "presentment_money": {
+   "amount": "0.00",
+   "currency_code": "GBP"
+  },
+  "shop_money": {
+   "amount": "0.00",
+   "currency_code": "EUR"
+  }
+ },
+ "total_discounts": "13.44",
+ "total_discounts_set": {
+  "presentment_money": {
+   "amount": "11.20",
+   "currency_code": "GBP"
+  },
+  "shop_money": {
+   "amount": "13.44",
+   "currency_code": "EUR"
+  }
+ },
+ "total_line_items_price": "134.36",
+ "total_line_items_price_set": {
+  "presentment_money": {
+   "amount": "112.00",
+   "currency_code": "GBP"
+  },
+  "shop_money": {
+   "amount": "134.36",
+   "currency_code": "EUR"
+  }
+ },
+ "total_outstanding": "0.00",
+ "total_price": "129.32",
+ "total_price_set": {
+  "presentment_money": {
+   "amount": "107.80",
+   "currency_code": "GBP"
+  },
+  "shop_money": {
+   "amount": "129.32",
+   "currency_code": "EUR"
+  }
+ },
+ "total_shipping_price_set": {
+  "presentment_money": {
+   "amount": "7.00",
+   "currency_code": "GBP"
+  },
+  "shop_money": {
+   "amount": "8.40",
+   "currency_code": "EUR"
+  }
+ },
+ "total_tax": "0.00",
+ "total_tax_set": {
+  "presentment_money": {
+   "amount": "0.00",
+   "currency_code": "GBP"
+  },
+  "shop_money": {
+   "amount": "0.00",
+   "currency_code": "EUR"
+  }
+ },
+ "total_tip_received": "0.00",
+ "total_weight": 500,
+ "updated_at": "2026-12-04T23:36:33+01:00"
+}

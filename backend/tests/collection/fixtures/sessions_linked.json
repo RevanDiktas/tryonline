@@ -1,0 +1,134 @@
+{
+ "b4394803-a1ec-483e-b6a4-c15de657d9a5": {
+  "events": [
+   {
+    "created_at": "2026-10-20T18:14:59.096133+00:00",
+    "event_data": {
+     "basis": "measured",
+     "size": "l",
+     "source": "tryon_onboarding"
+    },
+    "event_type": "size_recommended"
+   },
+   {
+    "created_at": "2026-10-20T18:14:59.799283+00:00",
+    "event_data": {
+     "basis": "measured",
+     "confidence": 95,
+     "scores": {
+      "l": 93,
+      "m": 37,
+      "s": 0,
+      "xl": 16,
+      "xs": 0,
+      "xxl": 0
+     },
+     "size": "l",
+     "source": "tryon_onboarding"
+    },
+    "event_type": "size_finder_completed"
+   },
+   {
+    "created_at": "2026-10-20T18:15:19.482976+00:00",
+    "event_data": {
+     "basis": "measured",
+     "confidence": 95,
+     "scores": {
+      "l": 93,
+      "m": 37,
+      "s": 0,
+      "xl": 16,
+      "xs": 0,
+      "xxl": 0
+     },
+     "size": "l",
+     "source": "tryon_onboarding"
+    },
+    "event_type": "size_finder_completed"
+   },
+   {
+    "created_at": "2026-10-20T18:15:22.58402+00:00",
+    "event_data": {
+     "basis": "measured",
+     "size": "l",
+     "source": "tryon_onboarding"
+    },
+    "event_type": "size_recommended"
+   }
+  ],
+  "session": {
+   "action": "added_to_cart",
+   "created_at": "2026-10-20T18:09:55.978381+00:00",
+   "id": "b4394803-a1ec-483e-b6a4-c15de657d9a5",
+   "product_id": "striped-la-fam-longsleeve-copy",
+   "product_name": "STRIPED LA FAM LONGSLEEVE pink/yellow",
+   "shop_domain": "la-fam-ams.myshopify.com",
+   "size_recommended": "l",
+   "size_selected": "m",
+   "variant_id": "51149377700170"
+  }
+ },
+ "d76f89db-7f78-49c2-bb8d-62d92622f67d": {
+  "events": [
+   {
+    "created_at": "2026-12-01T22:32:26.542415+00:00",
+    "event_data": {
+     "alternative": "XL",
+     "basis": "estimate",
+     "confidence": 63,
+     "scores": {
+      "L": 81,
+      "M": 9,
+      "S": 0,
+      "XL": 59,
+      "XS": 0,
+      "XXL": 2
+     },
+     "size": "l",
+     "sold_out": false,
+     "source": "size_finder"
+    },
+    "event_type": "size_finder_estimate_shown"
+   },
+   {
+    "created_at": "2026-12-01T22:32:26.930527+00:00",
+    "event_data": {
+     "alternative": "XL",
+     "basis": "estimate",
+     "confidence": 63,
+     "scores": {
+      "L": 81,
+      "M": 9,
+      "S": 0,
+      "XL": 59,
+      "XS": 0,
+      "XXL": 2
+     },
+     "size": "l",
+     "source": "size_finder"
+    },
+    "event_type": "size_finder_completed"
+   },
+   {
+    "created_at": "2026-12-01T22:32:27.536486+00:00",
+    "event_data": {
+     "basis": "estimate",
+     "size": "l",
+     "source": "size_finder"
+    },
+    "event_type": "size_recommended"
+   }
+  ],
+  "session": {
+   "action": "added_to_cart",
+   "created_at": "2026-12-01T22:32:24.651537+00:00",
+   "id": "d76f89db-7f78-49c2-bb8d-62d92622f67d",
+   "product_id": "knit-striped-hoodie-baby-blue-purple",
+   "product_name": "knit striped hoodie baby blue/purple",
+   "shop_domain": "la-fam-ams.myshopify.com",
+   "size_recommended": "l",
+   "size_selected": "l",
+   "variant_id": "52859780694346"
+  }
+ }
+}

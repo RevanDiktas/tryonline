@@ -1,0 +1,287 @@
+{
+ "_fixture_note": "unlinked",
+ "admin_graphql_api_id": "gid://shopify/Order/18701940949322",
+ "app_id": 580111,
+ "cancel_reason": null,
+ "cancelled_at": null,
+ "checkout_id": 68844783599946,
+ "client_details": {
+  "accept_language": "fr-FR",
+  "user_agent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/31.0 Chrome/148.0.0.0 Mobile Safari/537.36"
+ },
+ "closed_at": "2026-12-02T17:13:34+01:00",
+ "confirmed": true,
+ "contact_email": "shopper4@example.test",
+ "created_at": "2026-11-29T17:42:46+01:00",
+ "currency": "EUR",
+ "current_subtotal_price": "65.00",
+ "current_subtotal_price_set": {
+  "presentment_money": {
+   "amount": "65.00",
+   "currency_code": "EUR"
+  },
+  "shop_money": {
+   "amount": "65.00",
+   "currency_code": "EUR"
+  }
+ },
+ "current_total_additional_fees_set": null,
+ "current_total_discounts": "0.00",
+ "current_total_discounts_set": {
+  "presentment_money": {
+   "amount": "0.00",
+   "currency_code": "EUR"
+  },
+  "shop_money": {
+   "amount": "0.00",
+   "currency_code": "EUR"
+  }
+ },
+ "current_total_duties_set": null,
+ "current_total_price": "72.90",
+ "current_total_price_set": {
+  "presentment_money": {
+   "amount": "72.90",
+   "currency_code": "EUR"
+  },
+  "shop_money": {
+   "amount": "72.90",
+   "currency_code": "EUR"
+  }
+ },
+ "current_total_tax": "0.00",
+ "current_total_tax_set": {
+  "presentment_money": {
+   "amount": "0.00",
+   "currency_code": "EUR"
+  },
+  "shop_money": {
+   "amount": "0.00",
+   "currency_code": "EUR"
+  }
+ },
+ "customer": {
+  "email": "shopper4@example.test",
+  "id": 7000000000004
+ },
+ "customer_locale": "fr-FR",
+ "discount_applications": [],
+ "discount_codes": [],
+ "duties_included": false,
+ "email": "shopper4@example.test",
+ "estimated_taxes": false,
+ "financial_status": "paid",
+ "fulfillment_status": "fulfilled",
+ "id": 18701940949322,
+ "line_items": [
+  {
+   "admin_graphql_api_id": "gid://shopify/LineItem/49622823469386",
+   "attributed_staffs": [],
+   "current_quantity": 1,
+   "discount_allocations": [],
+   "duties": [],
+   "fulfillable_quantity": 0,
+   "fulfillment_service": "manual",
+   "fulfillment_status": "fulfilled",
+   "gift_card": false,
+   "grams": 450,
+   "id": 49622823469386,
+   "name": "striped wsaewtf longsleeve green on green - M",
+   "price": "65.00",
+   "price_set": {
+    "presentment_money": {
+     "amount": "65.00",
+     "currency_code": "EUR"
+    },
+    "shop_money": {
+     "amount": "65.00",
+     "currency_code": "EUR"
+    }
+   },
+   "product_exists": true,
+   "product_id": 16037296963914,
+   "properties": [
+    {
+     "name": "_mr",
+     "value": "redacted"
+    }
+   ],
+   "quantity": 1,
+   "requires_shipping": true,
+   "sku": "1050",
+   "tax_lines": [],
+   "taxable": true,
+   "title": "striped wsaewtf longsleeve green on green",
+   "total_discount": "0.00",
+   "total_discount_set": {
+    "presentment_money": {
+     "amount": "0.00",
+     "currency_code": "EUR"
+    },
+    "shop_money": {
+     "amount": "0.00",
+     "currency_code": "EUR"
+    }
+   },
+   "variant_id": 63531612668234,
+   "variant_inventory_management": "shopify",
+   "variant_title": "M",
+   "vendor": "La Fam"
+  }
+ ],
+ "merchant_business_entity_id": "MTY0MjUwMTUxMTUy",
+ "merchant_of_record_app_id": null,
+ "name": "#27251",
+ "note_attributes": [
+  {
+   "name": "_mrOrderID",
+   "value": "redacted"
+  }
+ ],
+ "number": 26251,
+ "order_number": 27251,
+ "original_total_additional_fees_set": null,
+ "original_total_duties_set": null,
+ "payment_gateway_names": [
+  "shopify_payments"
+ ],
+ "po_number": null,
+ "presentment_currency": "EUR",
+ "processed_at": "2026-11-29T17:42:41+01:00",
+ "refunds": [],
+ "shipping_address": {
+  "city": "Testcity",
+  "country": "France",
+  "country_code": "FR"
+ },
+ "shipping_lines": [
+  {
+   "carrier_identifier": null,
+   "code": "light weight",
+   "discount_allocations": [],
+   "discounted_price": "7.90",
+   "discounted_price_set": {
+    "presentment_money": {
+     "amount": "7.90",
+     "currency_code": "EUR"
+    },
+    "shop_money": {
+     "amount": "7.90",
+     "currency_code": "EUR"
+    }
+   },
+   "id": 17027373826378,
+   "is_removed": false,
+   "price": "7.90",
+   "price_set": {
+    "presentment_money": {
+     "amount": "7.90",
+     "currency_code": "EUR"
+    },
+    "shop_money": {
+     "amount": "7.90",
+     "currency_code": "EUR"
+    }
+   },
+   "requested_fulfillment_service_id": null,
+   "source": "shopify",
+   "tax_lines": [],
+   "title": "light weight"
+  }
+ ],
+ "source_name": "web",
+ "subtotal_price": "65.00",
+ "subtotal_price_set": {
+  "presentment_money": {
+   "amount": "65.00",
+   "currency_code": "EUR"
+  },
+  "shop_money": {
+   "amount": "65.00",
+   "currency_code": "EUR"
+  }
+ },
+ "tags": "",
+ "tax_exempt": false,
+ "tax_lines": [],
+ "taxes_included": true,
+ "test": false,
+ "total_cash_rounding_payment_adjustment_set": {
+  "presentment_money": {
+   "amount": "0.00",
+   "currency_code": "EUR"
+  },
+  "shop_money": {
+   "amount": "0.00",
+   "currency_code": "EUR"
+  }
+ },
+ "total_cash_rounding_refund_adjustment_set": {
+  "presentment_money": {
+   "amount": "0.00",
+   "currency_code": "EUR"
+  },
+  "shop_money": {
+   "amount": "0.00",
+   "currency_code": "EUR"
+  }
+ },
+ "total_discounts": "0.00",
+ "total_discounts_set": {
+  "presentment_money": {
+   "amount": "0.00",
+   "currency_code": "EUR"
+  },
+  "shop_money": {
+   "amount": "0.00",
+   "currency_code": "EUR"
+  }
+ },
+ "total_line_items_price": "65.00",
+ "total_line_items_price_set": {
+  "presentment_money": {
+   "amount": "65.00",
+   "currency_code": "EUR"
+  },
+  "shop_money": {
+   "amount": "65.00",
+   "currency_code": "EUR"
+  }
+ },
+ "total_outstanding": "0.00",
+ "total_price": "72.90",
+ "total_price_set": {
+  "presentment_money": {
+   "amount": "72.90",
+   "currency_code": "EUR"
+  },
+  "shop_money": {
+   "amount": "72.90",
+   "currency_code": "EUR"
+  }
+ },
+ "total_shipping_price_set": {
+  "presentment_money": {
+   "amount": "7.90",
+   "currency_code": "EUR"
+  },
+  "shop_money": {
+   "amount": "7.90",
+   "currency_code": "EUR"
+  }
+ },
+ "total_tax": "0.00",
+ "total_tax_set": {
+  "presentment_money": {
+   "amount": "0.00",
+   "currency_code": "EUR"
+  },
+  "shop_money": {
+   "amount": "0.00",
+   "currency_code": "EUR"
+  }
+ },
+ "total_tip_received": "0.00",
+ "total_weight": 450,
+ "updated_at": "2026-12-02T17:13:34+01:00"
+}

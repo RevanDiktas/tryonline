@@ -761,8 +761,12 @@ class SupabaseService:
         event_data: Optional[Dict[str, Any]] = None,
         user_agent: Optional[str] = None,
         ip_address: Optional[str] = None,
+        visitor_id: Optional[str] = None,
+        product_handle: Optional[str] = None,
     ) -> Optional[str]:
-        """Track analytics event — aligned to analytics_events schema. Enriches preferred_fit, country/city (user profile), brand_id (shop_domain)."""
+        """Track analytics event — aligned to analytics_events schema. Enriches preferred_fit, country/city (user profile), brand_id (shop_domain).
+        visitor_id / product_handle are columns from migration 013; until it is applied the
+        insert is retried without them, so events keep flowing during the rollout."""
         # Enrich preferred_fit from fit_passports when user_id present
         if user_id:
             db_preferred_fit = await self._get_preferred_fit(user_id)
@@ -793,10 +797,12 @@ class SupabaseService:
             "event_data": event_data or {},
             "user_agent": user_agent,
             "ip_address": ip_address,
+            "visitor_id": visitor_id,
+            "product_handle": product_handle,
         }
         # Drop None values so DB uses defaults
         row = {k: v for k, v in row.items() if v is not None}
-        response = self.client.table("analytics_events").insert(row).execute()
+        response = self._insert_with_column_fallback("analytics_events", row, ("visitor_id", "product_handle"))
         event_id = str(response.data[0]["id"]) if response.data else None
 
         # Update tryon_sessions row with lifecycle data
@@ -1043,6 +1049,513 @@ class SupabaseService:
                 ).execute()
             except Exception as e:
                 print(f"[Supabase] _save_purchased_items_to_closet error for product {item.get('product_id')}: {e}")
+
+
+    # ==========================================
+    # DATA PIPELINE (migration 013; contract docs/plans/2026-12-05_PIPELINE_CONTRACTS.md)
+    # Every table here is service-role only. Reads return [] / None on error so a missing
+    # table (migration not yet applied) never breaks the request that called them.
+    # ==========================================
+
+    @staticmethod
+    def _is_missing_column_error(e: Exception) -> bool:
+        msg = str(e)
+        return "PGRST204" in msg or ("column" in msg.lower() and ("does not exist" in msg or "Could not find" in msg))
+
+    def _insert_with_column_fallback(self, table: str, row: Dict[str, Any], new_columns: tuple):
+        """Insert; when the 013 columns are not there yet, insert again without them."""
+        try:
+            return self.client.table(table).insert(row).execute()
+        except Exception as e:
+            stripped = {k: v for k, v in row.items() if k not in new_columns}
+            if stripped != row and self._is_missing_column_error(e):
+                print(f"[Supabase] {table}: 013 columns missing, inserted without {list(new_columns)}")
+                return self.client.table(table).insert(stripped).execute()
+            raise
+
+    def insert_tryon_session_row(self, row: Dict[str, Any], new_columns: tuple = ()) -> Optional[Dict[str, Any]]:
+        """Insert a tryon_sessions row built by the route (session_token included)."""
+        response = self._insert_with_column_fallback("tryon_sessions", row, new_columns)
+        if response.data:
+            return {"session_id": str(response.data[0]["id"]), "session_token": row.get("session_token")}
+        return None
+
+    def get_tryon_session_brief(self, session_id: str) -> Optional[Dict[str, Any]]:
+        """Shop, visitor, consent and minor flag of one session (None when unknown)."""
+        for cols in ("id,shop_domain,visitor_id,consent_analytics,is_minor", "id,shop_domain"):
+            try:
+                r = self.client.table("tryon_sessions").select(cols).eq("id", session_id).limit(1).execute()
+                return r.data[0] if r.data else None
+            except Exception as e:
+                if not self._is_missing_column_error(e):
+                    return None
+        return None
+
+    def set_session_consent(self, session_id: str, analytics: bool, current: Optional[bool]) -> bool:
+        """Compare-and-set on tryon_sessions.consent_analytics (review round 3, N1): only
+        null -> true|false, and true -> false (an explicit refusal). Never false -> true. A
+        refusal also clears the visitor link. True when this call changed the row."""
+        if current is False or (current is True and analytics is True):
+            return False
+        if current is True and analytics is False:
+            fields = {"consent_analytics": False, "visitor_id": None}
+            q = self.client.table("tryon_sessions").update(fields).eq("id", session_id).eq("consent_analytics", True)
+        else:
+            fields = {"consent_analytics": analytics}
+            if analytics is False:
+                fields["visitor_id"] = None
+            q = self.client.table("tryon_sessions").update(fields).eq("id", session_id).is_("consent_analytics", "null")
+        r = q.eq("is_minor", False).execute()
+        return bool(r.data)
+
+    def attach_visitor_to_session(self, session_id: str, visitor_id: str) -> None:
+        """A beacon tells us which visitor a session belongs to; fill it once, never overwrite."""
+        try:
+            self.client.table("tryon_sessions").update({"visitor_id": visitor_id}).eq(
+                "id", session_id).is_("visitor_id", "null").execute()
+        except Exception as e:
+            print(f"[Supabase] attach_visitor_to_session failed: {e}")
+
+    def store_beacon_seen_since(self, event_type: str, shop: str, visitor_id: str, since_iso: str) -> bool:
+        r = (
+            self.client.table("analytics_events").select("id")
+            .eq("event_type", event_type).eq("shop_domain", shop)
+            .eq("event_data->>visitor_id", visitor_id).gte("created_at", since_iso)
+            .limit(1).execute()
+        )
+        return bool(r.data)
+
+    def upsert_session_body_inputs(self, row: Dict[str, Any]) -> None:
+        self.client.table("session_body_inputs").upsert(row, on_conflict="session_id").execute()
+
+    def forget_session_data(self, session_id: str) -> None:
+        """Under-18 answer: nothing about this session may stay linked (amendment 3)."""
+        for table in ("session_body_inputs", "interaction_points"):
+            try:
+                self.client.table(table).delete().eq("session_id", session_id).execute()
+            except Exception as e:
+                print(f"[Supabase] forget_session_data {table}: {e}")
+        try:
+            # Persisted, so every replica, restart and later order sees it (review #9).
+            self._update_with_column_fallback(
+                "tryon_sessions", {"visitor_id": None, "consent_analytics": False, "is_minor": True},
+                ("visitor_id", "consent_analytics", "is_minor"), lambda q: q.eq("id", session_id))
+        except Exception as e:
+            print(f"[Supabase] forget_session_data tryon_sessions: {e}")
+
+    def insert_interaction_points(self, rows: list) -> None:
+        if rows:
+            self.client.table("interaction_points").insert(rows).execute()
+
+    def last_consent(self, shop: str, visitor_id: str) -> Optional[Dict[str, Any]]:
+        r = (
+            self.client.table("consent_log").select("analytics,marketing,preferences,sale_of_data,region")
+            .eq("shop_domain", shop).eq("visitor_id", visitor_id)
+            .order("created_at", desc=True).limit(1).execute()
+        )
+        return r.data[0] if r.data else None
+
+    def insert_consent(self, row: Dict[str, Any]) -> None:
+        self.client.table("consent_log").insert(row).execute()
+
+    def insert_checkout_link(self, row: Dict[str, Any]) -> None:
+        """Insert-only: the first pixel report for a checkout token wins (review #2)."""
+        self.client.table("checkout_links").insert(row).execute()
+
+    def get_checkout_link(self, shop: str, checkout_token: Optional[str]) -> Optional[Dict[str, Any]]:
+        """Joined ONLY on the paid order's own checkout_token, never on an order id the
+        browser reported (review #2)."""
+        if not checkout_token:
+            return None
+        try:
+            r = self.client.table("checkout_links").select("*").eq("shop_domain", shop).eq(
+                "checkout_token", checkout_token).limit(1).execute()
+            return r.data[0] if r.data else None
+        except Exception as e:
+            print(f"[Supabase] get_checkout_link: {e}")
+        return None
+
+    def consent_states(self, shop: str, visitor_ids: list, until_iso: str) -> Dict[str, Dict[str, Any]]:
+        """Latest consent_log row per visitor at or before `until_iso`. Raises when the lookup
+        fails: an empty answer would read as "nobody withdrew" (review 2026-12-08, R4-4)."""
+        out: Dict[str, Dict[str, Any]] = {}
+        if not visitor_ids:
+            return out
+        r = (self.client.table("consent_log").select("visitor_id,analytics,created_at")
+             .eq("shop_domain", shop).in_("visitor_id", list(visitor_ids)).lte("created_at", until_iso)
+             .order("created_at", desc=True).limit(500).execute())
+        for row in r.data or []:
+            out.setdefault(row["visitor_id"], row)
+        return out
+
+    _SESSION_COLUMNS = (
+        "id,shop_domain,user_id,product_id,product_name,variant_id,size_recommended,created_at,"
+        "visitor_id,product_handle,shopify_product_id,device_class,consent_analytics,is_minor"
+    )
+    _SESSION_COLUMNS_LEGACY = "id,shop_domain,user_id,product_id,product_name,variant_id,size_recommended,created_at"
+
+    def _select_sessions(self, build):
+        try:
+            return build(self._SESSION_COLUMNS).execute().data or []
+        except Exception as e:
+            if self._is_missing_column_error(e):
+                try:
+                    return build(self._SESSION_COLUMNS_LEGACY).execute().data or []
+                except Exception as e2:
+                    print(f"[Supabase] sessions lookup failed: {e2}")
+                    return []
+            print(f"[Supabase] sessions lookup failed: {e}")
+            return []
+
+    def get_tryon_sessions(self, session_ids: list, shop: str) -> list:
+        """Sessions by id, of this shop only (case-insensitive): a session id named in a cart
+        is a claim, and another store's session must never be found (review #1)."""
+        if not session_ids or not shop:
+            return []
+        return self._select_sessions(
+            lambda cols: self.client.table("tryon_sessions").select(cols).in_("id", list(session_ids))
+            .ilike("shop_domain", shop.strip().lower()))
+
+    def get_visitor_sessions(self, shop: str, visitor_id: str, since_iso: str, until_iso: str) -> list:
+        if not visitor_id:
+            return []
+        return self._select_sessions(
+            lambda cols: self.client.table("tryon_sessions").select(cols).ilike("shop_domain", shop.strip().lower())
+            .eq("visitor_id", visitor_id).gte("created_at", since_iso).lte("created_at", until_iso)
+            .order("created_at", desc=True).limit(50)
+        )
+
+    def get_recommendation_events(self, session_ids: list, shop: str) -> list:
+        """Recommendation events of these sessions, written for this shop only."""
+        if not session_ids or not shop:
+            return []
+        try:
+            r = (
+                self.client.table("analytics_events").select("session_id,shop_domain,event_type,event_data,created_at")
+                .in_("session_id", list(session_ids)).ilike("shop_domain", shop.strip().lower())
+                .in_("event_type", ["size_recommended", "size_finder_estimate_shown", "size_finder_completed"])
+                .order("created_at").limit(500).execute()
+            )
+            return r.data or []
+        except Exception as e:
+            print(f"[Supabase] recommendation events lookup failed: {e}")
+            return []
+
+    def get_product_lookup(self, shop: str, product_ids: list) -> list:
+        if not product_ids:
+            return []
+        try:
+            r = self.client.table("product_attributes").select("product_id,handle,sizes").eq(
+                "shop_domain", shop).in_("product_id", list(product_ids)).execute()
+            return r.data or []
+        except Exception as e:
+            print(f"[Supabase] product_attributes lookup failed: {e}")
+            return []
+
+    def upsert_order_lines(self, rows: list) -> None:
+        if rows:
+            self.client.table("order_lines").upsert(rows, on_conflict="shop_domain,order_id,line_id").execute()
+
+    def get_order_lines(self, shop: str, order_id: Optional[str] = None, checkout_token: Optional[str] = None) -> list:
+        q = self.client.table("order_lines").select("*").eq("shop_domain", shop)
+        if order_id:
+            q = q.eq("order_id", order_id)
+        elif checkout_token:
+            q = q.eq("checkout_token", checkout_token)
+        else:
+            return []
+        return q.execute().data or []
+
+    def update_order_line(self, shop: str, order_id: str, line_id: str, fields: Dict[str, Any]) -> None:
+        self.client.table("order_lines").update(fields).eq("shop_domain", shop).eq(
+            "order_id", order_id).eq("line_id", line_id).execute()
+
+    def update_order_lines_by_return(self, shop: str, return_id: str, fields: Dict[str, Any]) -> int:
+        r = self.client.table("order_lines").update(fields).eq("shop_domain", shop).eq("return_id", return_id).execute()
+        return len(r.data or [])
+
+    def list_return_events(self, shop: Optional[str], order_id: str) -> list:
+        """Return events of one order. The shop is compared case-insensitively: return
+        events keep the shop header exactly as Shopify sent it, order_lines lower-case it."""
+        r = self.client.table("analytics_events").select("shop_domain,event_data,created_at").eq(
+            "event_type", "return").eq("event_data->>order_id", order_id).limit(100).execute()
+        want = (shop or "").strip().lower()
+        return [e for e in r.data or [] if not want or (e.get("shop_domain") or "").strip().lower() == want]
+
+    # --- compliance (amendment 8) ---
+
+    _CUSTOMER_TABLES = ("session_body_inputs", "interaction_points", "consent_log", "checkout_links")
+
+    def find_customer_order_lines(self, shop: str, customer_id: Optional[str], order_ids: list,
+                                  email_hash: Optional[str]) -> list:
+        rows: dict = {}
+        qs = []
+        if customer_id:
+            qs.append(lambda: self.client.table("order_lines").select("*").eq("shop_domain", shop).eq("customer_id", customer_id))
+        if order_ids:
+            qs.append(lambda: self.client.table("order_lines").select("*").eq("shop_domain", shop).in_("order_id", list(order_ids)))
+        if email_hash:
+            qs.append(lambda: self.client.table("order_lines").select("*").eq("shop_domain", shop).eq("customer_email_hash", email_hash))
+        for q in qs:
+            for r in q().execute().data or []:
+                rows[r.get("id") or (r.get("order_id"), r.get("line_id"))] = r
+        return list(rows.values())
+
+    def find_user_id_by_email(self, email: Optional[str]) -> Optional[str]:
+        """Our own account for a customer email, matched case-insensitively and exactly (one
+        row, or none). Read through the service client; the email is never stored."""
+        e = (email or "").strip().lower()
+        if not e or "@" not in e or "%" in e or "_" in e:
+            # ilike would treat % and _ as wildcards; compare those exactly instead
+            if not e or "@" not in e:
+                return None
+            try:
+                r = self.client.table("users").select("id,email").eq("email", e).limit(2).execute()
+                return str(r.data[0]["id"]) if len(r.data or []) == 1 else None
+            except Exception as ex:
+                print(f"[Supabase] find_user_id_by_email failed: {ex}")
+                return None
+        try:
+            r = self.client.table("users").select("id,email").ilike("email", e).limit(2).execute()
+            rows = [x for x in r.data or [] if str(x.get("email") or "").strip().lower() == e]
+            return str(rows[0]["id"]) if len(rows) == 1 else None
+        except Exception as ex:
+            print(f"[Supabase] find_user_id_by_email failed: {ex}")
+            return None
+
+    def collect_customer_data(self, shop: str, customer_id: Optional[str], order_ids: list,
+                              email_hash: Optional[str], user_id: Optional[str] = None) -> Dict[str, Any]:
+        """Every row tied to a customer in this shop: their order lines (customer id, orders
+        named, email hash), the sessions of their TryOn account in THIS shop (user_id from the
+        email; another merchant's sessions are not this merchant's to export or erase), then
+        everything keyed by those sessions and visitors. Customers without order lines are
+        found through the account and the email hash."""
+        lines = self.find_customer_order_lines(shop, customer_id, order_ids, email_hash)
+        account_sessions = []
+        if user_id:
+            account_sessions = self.client.table("tryon_sessions").select("id,visitor_id").eq(
+                "user_id", user_id).ilike("shop_domain", shop).execute().data or []
+        sessions = sorted({str(r["session_id"]) for r in lines if r.get("session_id")}
+                          | {str(x["id"]) for x in account_sessions})
+        visitors = sorted({str(r["visitor_id"]) for r in lines if r.get("visitor_id")}
+                          | {str(x["visitor_id"]) for x in account_sessions if x.get("visitor_id")})
+        orders = sorted({str(r["order_id"]) for r in lines if r.get("order_id")} | {str(o) for o in order_ids or []})
+        out: Dict[str, Any] = {"order_lines": lines, "session_ids": sessions, "visitor_ids": visitors, "order_ids": orders}
+        def sel(table, col, values):
+            if not values:
+                return []
+            return self.client.table(table).select("*").eq("shop_domain", shop).in_(col, values).execute().data or []
+        out["session_body_inputs"] = (sel("session_body_inputs", "session_id", sessions)
+                                      + sel("session_body_inputs", "visitor_id", visitors)
+                                      + sel("session_body_inputs", "user_id", [user_id] if user_id else []))
+        out["interaction_points"] = sel("interaction_points", "session_id", sessions) + sel("interaction_points", "visitor_id", visitors)
+        out["consent_log"] = sel("consent_log", "visitor_id", visitors)
+        out["checkout_links"] = sel("checkout_links", "visitor_id", visitors) + sel("checkout_links", "order_id", orders)
+        keys = visitors + ([f"e:{email_hash}"] if email_hash else []) + ([f"u:{user_id}"] if user_id else [])
+        out["shopper_brand_stats"] = sel("shopper_brand_stats", "shopper_key", keys)
+        out["user_id"] = user_id
+        # Older tables: the widget events and sessions of the same sessions / visitors, and
+        # the purchase / return events of the same orders.
+        out["tryon_sessions"] = sel("tryon_sessions", "id", sessions) + sel("tryon_sessions", "visitor_id", visitors)
+        out["analytics_events"] = self._customer_events(shop, sessions, visitors, orders, user_id)
+        return out
+
+    def _customer_events(self, shop: str, sessions: list, visitors: list, orders: list,
+                         user_id: Optional[str] = None) -> list:
+        """analytics_events of a customer. Shop compared case-insensitively: events keep the
+        shop header as Shopify sent it."""
+        rows: dict = {}
+        def add(q):
+            for r in q.execute().data or []:
+                rows[r.get("id")] = r
+        if sessions:
+            add(self.client.table("analytics_events").select("*").ilike("shop_domain", shop).in_("session_id", sessions))
+        if visitors:
+            add(self.client.table("analytics_events").select("*").ilike("shop_domain", shop).in_("visitor_id", visitors))
+        if user_id:
+            add(self.client.table("analytics_events").select("*").ilike("shop_domain", shop).eq("user_id", user_id))
+        for oid in orders:
+            add(self.client.table("analytics_events").select("*").ilike("shop_domain", shop)
+                .in_("event_type", ["purchase", "return"]).eq("event_data->>order_id", oid))
+        return list(rows.values())
+
+    def redact_customer(self, shop: str, customer_id: Optional[str], order_ids: list,
+                        email_hash: Optional[str], user_id: Optional[str] = None) -> Dict[str, int]:
+        """quiz_profiles are NOT touched: an account's own saved profile is the account
+        holder's data with TryOn as controller, not the merchant's (review #13)."""
+        found = self.collect_customer_data(shop, customer_id, order_ids, email_hash, user_id)
+        counts: Dict[str, int] = {}
+        def delete(table, col, values):
+            if not values:
+                return
+            r = self.client.table(table).delete().eq("shop_domain", shop).in_(col, values).execute()
+            counts[table] = counts.get(table, 0) + len(r.data or [])
+        sessions, visitors, orders = found["session_ids"], found["visitor_ids"], found["order_ids"]
+        delete("session_body_inputs", "session_id", sessions)
+        delete("session_body_inputs", "visitor_id", visitors)
+        delete("interaction_points", "session_id", sessions)
+        delete("interaction_points", "visitor_id", visitors)
+        delete("consent_log", "visitor_id", visitors)
+        delete("checkout_links", "visitor_id", visitors)
+        delete("checkout_links", "order_id", orders)
+        delete("shopper_brand_stats", "shopper_key", visitors + ([f"e:{email_hash}"] if email_hash else [])
+               + ([f"u:{user_id}"] if user_id else []))
+        if user_id:
+            delete("session_body_inputs", "user_id", [user_id])
+        ids = [r["id"] for r in found["order_lines"] if r.get("id") is not None]
+        if ids:
+            r = self.client.table("order_lines").delete().in_("id", ids).execute()
+            counts["order_lines"] = len(r.data or [])
+        events = [r["id"] for r in found.get("analytics_events") or [] if r.get("id") is not None]
+        for i in range(0, len(events), 200):
+            r = self.client.table("analytics_events").delete().in_("id", events[i:i + 200]).execute()
+            counts["analytics_events"] = counts.get("analytics_events", 0) + len(r.data or [])
+        sess = sorted({str(r["id"]) for r in found.get("tryon_sessions") or [] if r.get("id")})
+        if sess:
+            r = self.client.table("tryon_sessions").delete().in_("id", sess).execute()
+            counts["tryon_sessions"] = len(r.data or [])
+        return counts
+
+    SHOP_TABLES = (
+        "order_lines", "session_body_inputs", "interaction_points", "consent_log", "checkout_links",
+        "product_attributes", "shopper_brand_stats", "brand_actions", "brand_signals", "model_runs",
+    )
+
+    def redact_shop(self, shop: str) -> Dict[str, Any]:
+        """shop/redact: every pipeline row of the shop, plus its widget events and sessions.
+        action_outcomes go with brand_actions (ON DELETE CASCADE). One table failing does not
+        stop the others. compliance_requests is deleted too; the caller writes the record of
+        this redact afterwards."""
+        counts: Dict[str, Any] = {}
+        for table in ("analytics_events", "tryon_sessions"):
+            try:
+                r = self.client.table(table).delete().ilike("shop_domain", shop).execute()
+                counts[table] = len(r.data or [])
+            except Exception as e:
+                counts[table] = f"error: {e}"[:200]
+        for table in self.SHOP_TABLES:
+            try:
+                r = self.client.table(table).delete().eq("shop_domain", shop).execute()
+                counts[table] = len(r.data or [])
+            except Exception as e:
+                counts[table] = f"error: {e}"[:200]
+        # compliance_requests: the exports go; redact records (counts only, no personal data)
+        # stay as proof, including the row this redact is being processed from.
+        try:
+            r = self.client.table("compliance_requests").delete().eq("shop_domain", shop).eq(
+                "topic", "customers/data_request").execute()
+            counts["compliance_requests"] = len(r.data or [])
+        except Exception as e:
+            counts["compliance_requests"] = f"error: {e}"[:200]
+        failed = {k: v for k, v in counts.items() if isinstance(v, str)}
+        if failed:
+            # Surface it: the request is retried instead of reported done (review #14).
+            raise RuntimeError(f"shop/redact incomplete: {failed}")
+        return counts
+
+    def _update_with_column_fallback(self, table: str, fields: Dict[str, Any], new_columns: tuple, where) -> None:
+        try:
+            where(self.client.table(table).update(fields)).execute()
+        except Exception as e:
+            stripped = {k: v for k, v in fields.items() if k not in new_columns}
+            if stripped != fields and self._is_missing_column_error(e):
+                if stripped:
+                    where(self.client.table(table).update(stripped)).execute()
+            else:
+                raise
+
+    def insert_compliance_request(self, row: Dict[str, Any]) -> Optional[int]:
+        r = self.client.table("compliance_requests").insert(row).execute()
+        return r.data[0]["id"] if r.data else None
+
+    def find_compliance_duplicate(self, shop: str, topic: str, request_id: Optional[str],
+                                  payload_hash: str, since_iso: str) -> Optional[int]:
+        """An earlier record of the same webhook (Shopify redelivers): same request id, or,
+        without one, the same payload hash in the last 24 h."""
+        q = self.client.table("compliance_requests").select("id").eq("shop_domain", shop).eq("topic", topic)
+        if request_id:
+            q = q.eq("request_id", request_id)
+        else:
+            q = q.eq("payload_hash", payload_hash).gte("created_at", since_iso)
+        r = q.limit(1).execute()
+        return r.data[0]["id"] if r.data else None
+
+    def claim_compliance_request(self, row_id, lease_until_iso: str, now_iso: str) -> bool:
+        """Take the row for processing: pending/failed, or 'processing' whose lease ran out
+        (a worker died). One conditional UPDATE each, so two workers cannot both win."""
+        fields = {"status": "processing", "processing_until": lease_until_iso}
+        r = self.client.table("compliance_requests").update(fields).eq("id", row_id).in_(
+            "status", ["pending", "failed"]).execute()
+        if r.data:
+            return True
+        r = self.client.table("compliance_requests").update(fields).eq("id", row_id).eq(
+            "status", "processing").lt("processing_until", now_iso).execute()
+        return bool(r.data)
+
+    def compliance_counts(self) -> Dict[str, int]:
+        out = {}
+        for status in ("pending", "processing", "failed", "gave_up"):
+            r = self.client.table("compliance_requests").select("id").eq("status", status).limit(1000).execute()
+            out[status] = len(r.data or [])
+        return out
+
+    def claim_daily_job(self, job: str, now_iso: str, not_since_iso: str) -> bool:
+        """Guard row in pipeline_job_runs so one replica runs a daily job once a day."""
+        r = self.client.table("pipeline_job_runs").update({"last_run_at": now_iso}).eq("job", job).lt(
+            "last_run_at", not_since_iso).execute()
+        if r.data:
+            return True
+        exists = self.client.table("pipeline_job_runs").select("job").eq("job", job).limit(1).execute()
+        if exists.data:
+            return False
+        try:
+            self.client.table("pipeline_job_runs").insert({"job": job, "last_run_at": now_iso}).execute()
+            return True
+        except Exception as e:
+            if "duplicate" in str(e).lower() or "unique" in str(e).lower():
+                return False  # another replica inserted it first
+            raise
+
+    def purge_expired_pipeline_data(self) -> Any:
+        return self.client.rpc("purge_expired_pipeline_data", {}).execute().data
+
+    def get_compliance_request(self, row_id) -> Optional[Dict[str, Any]]:
+        r = self.client.table("compliance_requests").select("*").eq("id", row_id).limit(1).execute()
+        return r.data[0] if r.data else None
+
+    def update_compliance_request(self, row_id, fields: Dict[str, Any]) -> None:
+        self.client.table("compliance_requests").update(fields).eq("id", row_id).execute()
+
+    def list_open_compliance_requests(self, limit: int = 50) -> list:
+        """pending rows, failed rows whose back-off ran out (processing_until holds the next
+        try), and 'processing' rows whose lease ran out. 'gave_up' rows are never listed, so
+        they cannot crowd out new requests (review 2026-12-08, R4-7)."""
+        now = datetime.utcnow().isoformat()
+        r = (self.client.table("compliance_requests").select("*").eq("status", "pending")
+             .order("created_at").limit(limit).execute())
+        rows = r.data or []
+        due = (self.client.table("compliance_requests").select("*").eq("status", "failed")
+               .lt("processing_until", now).order("created_at").limit(limit).execute())
+        rows += due.data or []
+        # failed with no retry time (reset by hand, or left by older code): due now
+        unset = (self.client.table("compliance_requests").select("*").eq("status", "failed")
+                 .is_("processing_until", "null").order("created_at").limit(limit).execute())
+        rows += unset.data or []
+        stale = (self.client.table("compliance_requests").select("*").eq("status", "processing")
+                 .lt("processing_until", now).limit(limit).execute())
+        return rows + (stale.data or [])
+
+    def take_compliance_exports(self, shop: str) -> list:
+        """The shop's finished data_request exports not fetched yet; marks them fetched.
+        The retention function clears an export once fetched or after 30 days."""
+        r = (self.client.table("compliance_requests").select("id,request_id,customer_id,export,created_at,processed_at")
+             .eq("shop_domain", shop).eq("topic", "customers/data_request").eq("status", "done")
+             .is_("fetched_at", "null").order("created_at").execute())
+        rows = r.data or []
+        if rows:
+            self.client.table("compliance_requests").update({"fetched_at": datetime.utcnow().isoformat()}).in_(
+                "id", [x["id"] for x in rows]).execute()
+        return rows
 
 
 # Singleton instance

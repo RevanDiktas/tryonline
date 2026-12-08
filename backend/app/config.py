@@ -91,6 +91,15 @@ class Settings(BaseSettings):
     # when the worker did not return them). Lengths and neck are the mesh's either way.
     avatar_measurements_source: str = "mesh"
 
+    # Data pipeline: pepper for customer email hashes (sha256(pepper || lower(trim(email)))).
+    # Empty = no email hash is stored anywhere. Keep it secret and never rotate it casually:
+    # a new pepper breaks matching against hashes already stored.
+    data_hash_pepper: str = ""
+    # Shared secret our own Vercel rewrite sends as X-TryOn-Proxy-Secret together with
+    # X-TryOn-Client-IP, so shoppers behind tryon.global/api get their own rate-limit
+    # buckets (app/api/rate_limit.py). Empty = those headers are ignored.
+    tryon_proxy_secret: str = ""
+
     # Server (Railway/Render set PORT at runtime)
     port: int = 8000
 

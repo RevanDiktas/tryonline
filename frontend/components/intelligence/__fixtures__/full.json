@@ -1,0 +1,2427 @@
+{
+ "_generated": "engine scenario=all seed=3 chart=p12 decide=True",
+ "actions_all": {
+  "actions": [
+   {
+    "id": "cd6e7b7a-be6d-4c83-9ddf-f9450a829879",
+    "action_type": "fix_funnel",
+    "title": "Fix the cart accepting the item on mobile",
+    "rationale": "Mobile shoppers buy 14.8% of the time, against 19.7% for others looking at the same products; the drop is at the cart accepting the item.",
+    "payload": {
+     "device_class": "mobile",
+     "step": "cart_accepted",
+     "impact_low_eur": 3874.71,
+     "impact_high_eur": 4470.15,
+     "impact_label": "estimated",
+     "impact_human": "\u2248 71 extra orders a month",
+     "what_happens": "Nothing changes automatically: test the cart accepting the item on mobile (we can see where it stops).",
+     "evidence_label": "strong",
+     "evidence_text": "based on 17720 visits",
+     "evidence_n": 17720,
+     "evidence_unit": "visits",
+     "calc": {
+      "formula": "recovered_demand",
+      "lost_orders_per_30d": 142.64,
+      "efficacy": 0.5,
+      "unit_price_eur": 97.4,
+      "gross_margin_rate": 0.6,
+      "lost_orders_low": 132.6047,
+      "lost_orders_high": 152.9827
+     }
+    },
+    "impact_eur": 4167.94,
+    "impact_basis": "recovered demand: 142.64 lost orders/30d x efficacy 0.5 x \u20ac97.40 x margin 0.6 (estimated)",
+    "confidence": 1.0,
+    "priority": 4167.94,
+    "autonomy_level": "suggest",
+    "status": "proposed",
+    "created_at": "2026-12-05T14:16:08.493944+00:00",
+    "decided_at": null,
+    "executable": false,
+    "signal": {
+     "kind": "funnel_leak",
+     "subject_type": "device",
+     "subject_id": "device=mobile",
+     "metrics": {
+      "n": 17720,
+      "events": 2632,
+      "expected_events": 3488.339,
+      "baseline_rate": 0.1969,
+      "rate": 0.1485,
+      "rate_shrunk": 0.1486,
+      "ci95": [
+       0.1434,
+       0.1538
+      ],
+      "ci80": [
+       0.1451,
+       0.152
+      ],
+      "lift_abs": -0.0483,
+      "lift_rel": -0.2453,
+      "rho": 0.0001,
+      "prior_n": 10.0,
+      "p_value": 0.0,
+      "dimension": "device",
+      "value": "mobile",
+      "steps": {
+       "sessions": 17720,
+       "add_to_cart_rate": 0.310553,
+       "cart_fail_rate": 0.245502,
+       "purchase_after_cart": 0.633911,
+       "conversion": 0.148533
+      },
+      "rest_steps": {
+       "sessions": 9123,
+       "add_to_cart_rate": 0.321605,
+       "cart_fail_rate": 0.016701,
+       "purchase_after_cart": 0.622184,
+       "conversion": 0.196755
+      },
+      "step_ratios": {
+       "add_to_cart": 0.9656,
+       "cart_accepted": 0.7673,
+       "checkout": 1.0188
+      },
+      "worst_step": "cart_accepted",
+      "lost_orders": 855.86,
+      "lost_orders_per_30d": 142.64,
+      "avg_unit_price_eur": 97.4,
+      "fdr_family": "funnel_leak:device:low:device",
+      "q_value": 0.0,
+      "direction": "low"
+     },
+     "evidence_n": 17720,
+     "confidence": 1.0
+    },
+    "outcomes": []
+   },
+   {
+    "id": "1e3c0493-b0a3-400b-8fa8-d197c3620223",
+    "action_type": "review_product",
+    "title": "Buy more green items next season",
+    "rationale": "Green went from 17% to 26% of what shoppers look at.",
+    "payload": {
+     "product_id": null,
+     "attribute": "colour_family",
+     "value": "green",
+     "direction": "rising",
+     "product_ids": [
+      "p09",
+      "p13",
+      "p21"
+     ],
+     "impact_low_eur": 2062.94,
+     "impact_high_eur": 6188.81,
+     "impact_label": "estimated",
+     "impact_human": "\u2248 255 units a month under-bought otherwise",
+     "what_happens": "Nothing changes automatically: adjust the next buy for this colour / pattern.",
+     "evidence_label": "good",
+     "evidence_text": "based on 26843 visits",
+     "evidence_n": 26843,
+     "evidence_unit": "visits",
+     "calc": {
+      "formula": "overproduction",
+      "units_per_30d": 477.83,
+      "tv_distance": 0.533,
+      "unit_cost_eur": 54.0,
+      "efficacy": 0.3
+     }
+    },
+    "impact_eur": 4125.87,
+    "impact_basis": "avoided overproduction: 477.83 units/30d x 0.533 share change x unit cost \u20ac54.00 x efficacy 0.3 (estimated)",
+    "confidence": 1.0,
+    "priority": 4125.87,
+    "autonomy_level": "suggest",
+    "status": "proposed",
+    "created_at": "2026-12-05T14:16:08.493944+00:00",
+    "decided_at": null,
+    "executable": false,
+    "signal": {
+     "kind": "style_shift",
+     "subject_type": "brand",
+     "subject_id": "colour_family=green",
+     "metrics": {
+      "attribute": "colour_family",
+      "value": "green",
+      "share_before": 0.168,
+      "share_after": 0.2575,
+      "change": 0.0895,
+      "change_rel": 0.533,
+      "products": 3,
+      "products_moving_same_way": 3,
+      "basis": "sessions",
+      "n_before": 13393,
+      "n_after": 13450,
+      "split_at": "2026-09-02",
+      "product_ids": [
+       "p09",
+       "p13",
+       "p21"
+      ],
+      "units_per_30d": 477.83,
+      "p_value": 0.0,
+      "fdr_family": "style_shift:brand:rising:colour_family",
+      "q_value": 0.0,
+      "direction": "rising"
+     },
+     "evidence_n": 26843,
+     "confidence": 1.0
+    },
+    "outcomes": []
+   },
+   {
+    "id": "48318c93-de5f-4b97-828c-14b31ed39f1a",
+    "action_type": "adjust_size_curve",
+    "title": "Shift the size mix for DE: more XL, XXL",
+    "rationale": "17% of units are in the wrong sizes for who is shopping.",
+    "payload": {
+     "region": "DE",
+     "curve": {
+      "XS": 0.0341,
+      "S": 0.1003,
+      "M": 0.2041,
+      "L": 0.2261,
+      "XL": 0.2022,
+      "XXL": 0.2332
+     },
+     "per_product_curves": {
+      "p00": {
+       "XS": 0.0242,
+       "S": 0.096,
+       "M": 0.1989,
+       "L": 0.2188,
+       "XL": 0.2078,
+       "XXL": 0.2543
+      },
+      "p01": {
+       "XS": 0.0279,
+       "S": 0.091,
+       "M": 0.1892,
+       "L": 0.2136,
+       "XL": 0.2123,
+       "XXL": 0.2659
+      },
+      "p02": {
+       "XS": 0.0323,
+       "S": 0.0992,
+       "M": 0.2094,
+       "L": 0.2006,
+       "XL": 0.1982,
+       "XXL": 0.2602
+      },
+      "p03": {
+       "XS": 0.0389,
+       "S": 0.0971,
+       "M": 0.1482,
+       "L": 0.2381,
+       "XL": 0.2296,
+       "XXL": 0.248
+      },
+      "p04": {
+       "XS": 0.0265,
+       "S": 0.098,
+       "M": 0.1803,
+       "L": 0.1983,
+       "XL": 0.2298,
+       "XXL": 0.2671
+      },
+      "p05": {
+       "XS": 0.0291,
+       "S": 0.1015,
+       "M": 0.1749,
+       "L": 0.2381,
+       "XL": 0.2246,
+       "XXL": 0.2318
+      },
+      "p06": {
+       "XS": 0.0268,
+       "S": 0.0748,
+       "M": 0.1993,
+       "L": 0.2034,
+       "XL": 0.2054,
+       "XXL": 0.2903
+      },
+      "p07": {
+       "XS": 0.0312,
+       "S": 0.0791,
+       "M": 0.1788,
+       "L": 0.2065,
+       "XL": 0.2105,
+       "XXL": 0.2939
+      },
+      "p08": {
+       "XS": 0.0261,
+       "S": 0.0813,
+       "M": 0.176,
+       "L": 0.2324,
+       "XL": 0.2016,
+       "XXL": 0.2826
+      },
+      "p09": {
+       "XS": 0.0258,
+       "S": 0.0811,
+       "M": 0.2108,
+       "L": 0.215,
+       "XL": 0.2024,
+       "XXL": 0.2648
+      },
+      "p10": {
+       "XS": 0.0183,
+       "S": 0.0891,
+       "M": 0.2234,
+       "L": 0.2156,
+       "XL": 0.2274,
+       "XXL": 0.2261
+      },
+      "p11": {
+       "XS": 0.027,
+       "S": 0.0845,
+       "M": 0.1871,
+       "L": 0.2094,
+       "XL": 0.2159,
+       "XXL": 0.2762
+      },
+      "p12": {
+       "XS": 0.027,
+       "S": 0.083,
+       "M": 0.1823,
+       "L": 0.252,
+       "XL": 0.207,
+       "XXL": 0.2487
+      },
+      "p13": {
+       "XS": 0.0296,
+       "S": 0.0996,
+       "M": 0.1822,
+       "L": 0.2266,
+       "XL": 0.2103,
+       "XXL": 0.2517
+      },
+      "p14": {
+       "XS": 0.024,
+       "S": 0.0838,
+       "M": 0.1955,
+       "L": 0.2093,
+       "XL": 0.2623,
+       "XXL": 0.2251
+      },
+      "p15": {
+       "XS": 0.0265,
+       "S": 0.0819,
+       "M": 0.2048,
+       "L": 0.2054,
+       "XL": 0.2106,
+       "XXL": 0.2709
+      },
+      "p16": {
+       "XS": 0.0233,
+       "S": 0.0983,
+       "M": 0.1928,
+       "L": 0.2503,
+       "XL": 0.2244,
+       "XXL": 0.2108
+      },
+      "p17": {
+       "XS": 0.0298,
+       "S": 0.0823,
+       "M": 0.1884,
+       "L": 0.2065,
+       "XL": 0.2301,
+       "XXL": 0.2628
+      },
+      "p18": {
+       "XS": 0.0249,
+       "S": 0.083,
+       "M": 0.1778,
+       "L": 0.2128,
+       "XL": 0.243,
+       "XXL": 0.2585
+      },
+      "p19": {
+       "XS": 0.031,
+       "S": 0.0818,
+       "M": 0.1867,
+       "L": 0.2258,
+       "XL": 0.2164,
+       "XXL": 0.2583
+      },
+      "p20": {
+       "XS": 0.0246,
+       "S": 0.0696,
+       "M": 0.1732,
+       "L": 0.234,
+       "XL": 0.1967,
+       "XXL": 0.3018
+      },
+      "p21": {
+       "XS": 0.0244,
+       "S": 0.0901,
+       "M": 0.1946,
+       "L": 0.2187,
+       "XL": 0.2014,
+       "XXL": 0.2708
+      },
+      "p22": {
+       "XS": 0.0211,
+       "S": 0.0835,
+       "M": 0.1754,
+       "L": 0.2241,
+       "XL": 0.1884,
+       "XXL": 0.3075
+      },
+      "p23": {
+       "XS": 0.0303,
+       "S": 0.1015,
+       "M": 0.1848,
+       "L": 0.2403,
+       "XL": 0.1605,
+       "XXL": 0.2826
+      }
+     },
+     "current": {
+      "XS": 0.1095,
+      "S": 0.1636,
+      "M": 0.2316,
+      "L": 0.2163,
+      "XL": 0.1464,
+      "XXL": 0.1324
+     },
+     "impact_low_eur": 3429.38,
+     "impact_high_eur": 3794.25,
+     "impact_label": "estimated",
+     "impact_human": "\u2248 93 units a month in the right size",
+     "what_happens": "Nothing changes automatically: use these shares for the next production order.",
+     "evidence_label": "strong",
+     "evidence_text": "based on 5085 size checks",
+     "evidence_n": 5085,
+     "evidence_unit": "size_checks",
+     "calc": {
+      "formula": "overproduction",
+      "units_per_30d": 561.67,
+      "tv_distance": 0.1658,
+      "unit_cost_eur": 38.668,
+      "efficacy": 1.0,
+      "tv_low": 0.1579,
+      "tv_high": 0.1747
+     }
+    },
+    "impact_eur": 3600.95,
+    "impact_basis": "avoided overproduction: 561.67 units/30d x 0.166 misallocated x unit cost \u20ac38.67 x efficacy 1.0 (estimated)",
+    "confidence": 1.0,
+    "priority": 3600.95,
+    "autonomy_level": "suggest",
+    "status": "proposed",
+    "created_at": "2026-12-05T14:16:08.493944+00:00",
+    "decided_at": null,
+    "executable": false,
+    "signal": {
+     "kind": "size_curve",
+     "subject_type": "region",
+     "subject_id": "DE",
+     "metrics": {
+      "region": "DE",
+      "sizes": [
+       "XS",
+       "S",
+       "M",
+       "L",
+       "XL",
+       "XXL"
+      ],
+      "expected_shares": [
+       0.1095,
+       0.1636,
+       0.2316,
+       0.2163,
+       0.1464,
+       0.1324
+      ],
+      "demand_shares": [
+       0.0336,
+       0.0999,
+       0.2039,
+       0.2262,
+       0.2026,
+       0.2338
+      ],
+      "recommended_buy_share": [
+       0.0341,
+       0.1003,
+       0.2041,
+       0.2261,
+       0.2022,
+       0.2332
+      ],
+      "size_ratio": [
+       0.3111,
+       0.6128,
+       0.8811,
+       1.0451,
+       1.381,
+       1.761
+      ],
+      "tv_distance": 0.1658,
+      "tv_q10": 0.1579,
+      "tv_q90": 0.1747,
+      "units_per_30d": 561.67,
+      "unit_price_eur": 96.67,
+      "per_product_curves": {
+       "p00": {
+        "XS": 0.0242,
+        "S": 0.096,
+        "M": 0.1989,
+        "L": 0.2188,
+        "XL": 0.2078,
+        "XXL": 0.2543
+       },
+       "p01": {
+        "XS": 0.0279,
+        "S": 0.091,
+        "M": 0.1892,
+        "L": 0.2136,
+        "XL": 0.2123,
+        "XXL": 0.2659
+       },
+       "p02": {
+        "XS": 0.0323,
+        "S": 0.0992,
+        "M": 0.2094,
+        "L": 0.2006,
+        "XL": 0.1982,
+        "XXL": 0.2602
+       },
+       "p03": {
+        "XS": 0.0389,
+        "S": 0.0971,
+        "M": 0.1482,
+        "L": 0.2381,
+        "XL": 0.2296,
+        "XXL": 0.248
+       },
+       "p04": {
+        "XS": 0.0265,
+        "S": 0.098,
+        "M": 0.1803,
+        "L": 0.1983,
+        "XL": 0.2298,
+        "XXL": 0.2671
+       },
+       "p05": {
+        "XS": 0.0291,
+        "S": 0.1015,
+        "M": 0.1749,
+        "L": 0.2381,
+        "XL": 0.2246,
+        "XXL": 0.2318
+       },
+       "p06": {
+        "XS": 0.0268,
+        "S": 0.0748,
+        "M": 0.1993,
+        "L": 0.2034,
+        "XL": 0.2054,
+        "XXL": 0.2903
+       },
+       "p07": {
+        "XS": 0.0312,
+        "S": 0.0791,
+        "M": 0.1788,
+        "L": 0.2065,
+        "XL": 0.2105,
+        "XXL": 0.2939
+       },
+       "p08": {
+        "XS": 0.0261,
+        "S": 0.0813,
+        "M": 0.176,
+        "L": 0.2324,
+        "XL": 0.2016,
+        "XXL": 0.2826
+       },
+       "p09": {
+        "XS": 0.0258,
+        "S": 0.0811,
+        "M": 0.2108,
+        "L": 0.215,
+        "XL": 0.2024,
+        "XXL": 0.2648
+       },
+       "p10": {
+        "XS": 0.0183,
+        "S": 0.0891,
+        "M": 0.2234,
+        "L": 0.2156,
+        "XL": 0.2274,
+        "XXL": 0.2261
+       },
+       "p11": {
+        "XS": 0.027,
+        "S": 0.0845,
+        "M": 0.1871,
+        "L": 0.2094,
+        "XL": 0.2159,
+        "XXL": 0.2762
+       },
+       "p12": {
+        "XS": 0.027,
+        "S": 0.083,
+        "M": 0.1823,
+        "L": 0.252,
+        "XL": 0.207,
+        "XXL": 0.2487
+       },
+       "p13": {
+        "XS": 0.0296,
+        "S": 0.0996,
+        "M": 0.1822,
+        "L": 0.2266,
+        "XL": 0.2103,
+        "XXL": 0.2517
+       },
+       "p14": {
+        "XS": 0.024,
+        "S": 0.0838,
+        "M": 0.1955,
+        "L": 0.2093,
+        "XL": 0.2623,
+        "XXL": 0.2251
+       },
+       "p15": {
+        "XS": 0.0265,
+        "S": 0.0819,
+        "M": 0.2048,
+        "L": 0.2054,
+        "XL": 0.2106,
+        "XXL": 0.2709
+       },
+       "p16": {
+        "XS": 0.0233,
+        "S": 0.0983,
+        "M": 0.1928,
+        "L": 0.2503,
+        "XL": 0.2244,
+        "XXL": 0.2108
+       },
+       "p17": {
+        "XS": 0.0298,
+        "S": 0.0823,
+        "M": 0.1884,
+        "L": 0.2065,
+        "XL": 0.2301,
+        "XXL": 0.2628
+       },
+       "p18": {
+        "XS": 0.0249,
+        "S": 0.083,
+        "M": 0.1778,
+        "L": 0.2128,
+        "XL": 0.243,
+        "XXL": 0.2585
+       },
+       "p19": {
+        "XS": 0.031,
+        "S": 0.0818,
+        "M": 0.1867,
+        "L": 0.2258,
+        "XL": 0.2164,
+        "XXL": 0.2583
+       },
+       "p20": {
+        "XS": 0.0246,
+        "S": 0.0696,
+        "M": 0.1732,
+        "L": 0.234,
+        "XL": 0.1967,
+        "XXL": 0.3018
+       },
+       "p21": {
+        "XS": 0.0244,
+        "S": 0.0901,
+        "M": 0.1946,
+        "L": 0.2187,
+        "XL": 0.2014,
+        "XXL": 0.2708
+       },
+       "p22": {
+        "XS": 0.0211,
+        "S": 0.0835,
+        "M": 0.1754,
+        "L": 0.2241,
+        "XL": 0.1884,
+        "XXL": 0.3075
+       },
+       "p23": {
+        "XS": 0.0303,
+        "S": 0.1015,
+        "M": 0.1848,
+        "L": 0.2403,
+        "XL": 0.1605,
+        "XXL": 0.2826
+       }
+      },
+      "basis": "body_inputs, pooled over products",
+      "prior_sessions": 30.0,
+      "fdr_family": "size_curve:region:reallocate:",
+      "p_value": 0.0,
+      "q_value": 0.0,
+      "direction": "reallocate"
+     },
+     "evidence_n": 5085,
+     "confidence": 1.0
+    },
+    "outcomes": []
+   },
+   {
+    "id": "7d3b6fd9-1eee-468a-b5c1-a43bc37ce4b2",
+    "action_type": "bracketing_nudge",
+    "title": "Ask shoppers aged 18-24 to order one size, not two",
+    "rationale": "30% of their orders hold the same item in two sizes, against 3% for everyone else.",
+    "payload": {
+     "product_ids": null,
+     "segment": "age_band=18-24",
+     "impact_low_eur": 299.3,
+     "impact_high_eur": 358.7,
+     "impact_label": "estimated",
+     "impact_human": "\u2248 8 fewer returns a month",
+     "what_happens": "Shows 'our size advice for you' with how many similar shoppers kept that size, when this group adds a second size of the same item.",
+     "evidence_label": "strong",
+     "evidence_text": "based on 612 orders placed after the size finder",
+     "evidence_n": 612,
+     "evidence_unit": "orders_via_size_finder",
+     "calc": {
+      "formula": "avoided_returns",
+      "excess_rate": 0.2585,
+      "lines_per_30d": 102.0,
+      "efficacy": 0.3,
+      "unit_price_eur": 98.56,
+      "cost_per_return_eur": 41.568,
+      "excess_rate_low": 0.2353,
+      "excess_rate_high": 0.282,
+      "note": "lines_per_30d = orders per 30 days; each avoided bracketed order avoids one returned line"
+     },
+     "returns_avoided_30d": 7.91
+    },
+    "impact_eur": 328.81,
+    "impact_basis": "avoided returns: 0.2585 excess return rate x 102.00 lines/30d x efficacy 0.3 x \u20ac41.57 per return (handling + margin lost on refunds) (estimated)",
+    "confidence": 1.0,
+    "priority": 328.81,
+    "autonomy_level": "suggest",
+    "status": "proposed",
+    "created_at": "2026-12-05T14:16:08.493944+00:00",
+    "decided_at": null,
+    "executable": false,
+    "signal": {
+     "kind": "bracketing",
+     "subject_type": "segment",
+     "subject_id": "age_band=18-24",
+     "metrics": {
+      "n": 612,
+      "events": 181,
+      "expected_events": 20.188,
+      "baseline_rate": 0.033,
+      "rate": 0.2958,
+      "rate_shrunk": 0.2915,
+      "ci95": [
+       0.2565,
+       0.3278
+      ],
+      "ci80": [
+       0.2683,
+       0.315
+      ],
+      "lift_abs": 0.2585,
+      "lift_rel": 7.8378,
+      "rho": 0.00043,
+      "prior_n": 10.0,
+      "p_value": 0.0,
+      "dimension": "age_band",
+      "bracketed_orders": 181,
+      "returned_lines_in_bracketed_orders": 202,
+      "orders_per_30d": 102.0,
+      "avg_line_price_eur": 98.56,
+      "fdr_family": "bracketing:segment:high:age_band",
+      "q_value": 0.0,
+      "direction": "high"
+     },
+     "evidence_n": 612,
+     "confidence": 1.0
+    },
+    "outcomes": []
+   },
+   {
+    "id": "d5aeafe8-3775-48b5-9e67-16b2df987342",
+    "action_type": "fix_size_chart",
+    "title": "Fix the size chart for Grey jacket 12: it runs small",
+    "rationale": "26% of orders come back too small across 5 of 5 sizes, against 6% on comparable products.",
+    "payload": {
+     "product_id": "p12",
+     "chart_id": "chart-jackets",
+     "size": "L",
+     "field": "chest",
+     "from_cm": 106,
+     "to_cm": 103.0,
+     "changes": [
+      {
+       "size": "XS",
+       "field": "chest",
+       "from_cm": 88,
+       "to_cm": 85.0
+      },
+      {
+       "size": "S",
+       "field": "chest",
+       "from_cm": 94,
+       "to_cm": 91.0
+      },
+      {
+       "size": "M",
+       "field": "chest",
+       "from_cm": 100,
+       "to_cm": 97.0
+      },
+      {
+       "size": "L",
+       "field": "chest",
+       "from_cm": 106,
+       "to_cm": 103.0
+      },
+      {
+       "size": "XL",
+       "field": "chest",
+       "from_cm": 112,
+       "to_cm": 109.0
+      },
+      {
+       "size": "XXL",
+       "field": "chest",
+       "from_cm": 118,
+       "to_cm": 115.0
+      }
+     ],
+     "shift_sizes": 1,
+     "direction": "small",
+     "impact_low_eur": 253.4,
+     "impact_high_eur": 342.35,
+     "impact_label": "estimated",
+     "impact_human": "\u2248 6 fewer returns a month",
+     "what_happens": "Moves every size of this product's chart by one step so the size finder recommends the size that actually fits.",
+     "evidence_label": "strong",
+     "evidence_text": "based on 407 orders old enough to know if they came back",
+     "evidence_n": 407,
+     "evidence_unit": "orders_with_return_outcome",
+     "calc": {
+      "formula": "avoided_returns",
+      "excess_rate": 0.1572,
+      "lines_per_30d": 67.83,
+      "efficacy": 0.6,
+      "unit_price_eur": 115.0,
+      "cost_per_return_eur": 46.5,
+      "excess_rate_low": 0.1339,
+      "excess_rate_high": 0.1809
+     },
+     "returns_avoided_30d": 6.4
+    },
+    "impact_eur": 297.49,
+    "impact_basis": "avoided returns: 0.1572 excess return rate x 67.83 lines/30d x efficacy 0.6 x \u20ac46.50 per return (handling + margin lost on refunds) (estimated)",
+    "confidence": 1.0,
+    "priority": 297.49,
+    "autonomy_level": "suggest",
+    "status": "proposed",
+    "created_at": "2026-12-05T14:16:08.493944+00:00",
+    "decided_at": null,
+    "executable": true,
+    "signal": {
+     "kind": "chart_mismatch",
+     "subject_type": "product",
+     "subject_id": "p12",
+     "metrics": {
+      "n": 407,
+      "events": 105,
+      "expected_events": 25.298,
+      "baseline_rate": 0.0622,
+      "rate": 0.258,
+      "rate_shrunk": 0.2194,
+      "ci95": [
+       0.1845,
+       0.2564
+      ],
+      "ci80": [
+       0.1961,
+       0.2431
+      ],
+      "lift_abs": 0.1572,
+      "lift_rel": 2.5292,
+      "rho": 0.00084,
+      "prior_n": 100.0,
+      "p_value": 0.0,
+      "direction": "small",
+      "reason": "SIZE_TOO_SMALL",
+      "worst_size": "M",
+      "without_worst_size": {
+       "n": 334,
+       "events": 71,
+       "expected_events": 18.562,
+       "baseline_rate": 0.0556,
+       "rate": 0.2126,
+       "rate_shrunk": 0.1764,
+       "ci95": [
+        0.142,
+        0.2136
+       ],
+       "ci80": [
+        0.1533,
+        0.2001
+       ],
+       "lift_abs": 0.1208,
+       "lift_rel": 2.1741,
+       "rho": 0.00047,
+       "prior_n": 100.0,
+       "p_value": 0.0
+      },
+      "sizes_same_direction": 5,
+      "sizes_tested": 5,
+      "shoppers_sized_away": 18,
+      "shoppers_with_recommendation": 106,
+      "lines_per_30d": 67.83,
+      "unit_price_eur": 115.0,
+      "fdr_family": "chart_mismatch:product:small:",
+      "q_value": 0.0,
+      "product_id": "p12"
+     },
+     "evidence_n": 407,
+     "confidence": 1.0
+    },
+    "outcomes": []
+   },
+   {
+    "id": "b6f221a7-c221-491f-b7c5-b35c3152711f",
+    "action_type": "restock_size",
+    "title": "Restock Beige jacket 19 in M",
+    "rationale": "138 shoppers whose size was M found it sold out; they bought 10% of the time, against 17% when in stock.",
+    "payload": {
+     "product_id": "p19",
+     "variant_id": "p19-M",
+     "size": "M",
+     "units": 8,
+     "impact_low_eur": 85.55,
+     "impact_high_eur": 246.64,
+     "impact_label": "estimated",
+     "impact_human": "\u2248 3 extra orders a month",
+     "what_happens": "Nothing changes automatically: reorder this size (suggested units cover two months).",
+     "evidence_label": "early",
+     "evidence_text": "based on 138 size checks",
+     "evidence_n": 138,
+     "evidence_unit": "size_checks",
+     "calc": {
+      "formula": "recovered_demand",
+      "lost_orders_per_30d": 3.91,
+      "efficacy": 0.8,
+      "unit_price_eur": 90.0,
+      "gross_margin_rate": 0.6,
+      "lost_orders_low": 1.9803,
+      "lost_orders_high": 5.7091
+     }
+    },
+    "impact_eur": 168.91,
+    "impact_basis": "recovered demand: 3.91 lost orders/30d x efficacy 0.8 x \u20ac90.00 x margin 0.6 (estimated)",
+    "confidence": 0.9546,
+    "priority": 161.2415,
+    "autonomy_level": "suggest",
+    "status": "accepted",
+    "created_at": "2026-12-05T14:16:08.493944+00:00",
+    "decided_at": "2026-12-05T14:16:08.541031+00:00",
+    "executable": false,
+    "signal": {
+     "kind": "lost_demand",
+     "subject_type": "variant",
+     "subject_id": "p19:M",
+     "metrics": {
+      "n": 138,
+      "events": 14,
+      "expected_events": 23.995,
+      "baseline_rate": 0.1739,
+      "rate": 0.1014,
+      "rate_shrunk": 0.1063,
+      "ci95": [
+       0.0621,
+       0.1606
+      ],
+      "ci80": [
+       0.0753,
+       0.1397
+      ],
+      "lift_abs": -0.0675,
+      "lift_rel": -0.3884,
+      "rho": 0.00081,
+      "prior_n": 10.0,
+      "p_value": 0.016415,
+      "mode": "sold_out",
+      "size": "M",
+      "sessions_hit": 138,
+      "purchase_rate_in_stock": 0.1739,
+      "lost_orders": 9.32,
+      "sold_out_days": 71.5,
+      "lost_orders_per_30d": 3.91,
+      "current_stock": 0,
+      "unit_price_eur": 90.0,
+      "fdr_family": "lost_demand:variant:low:sold_out",
+      "q_value": 0.035565,
+      "direction": "low",
+      "product_id": "p19"
+     },
+     "evidence_n": 138,
+     "confidence": 0.9546
+    },
+    "outcomes": []
+   },
+   {
+    "id": "f556c377-e6db-4a90-9f25-0ec3e742ef28",
+    "action_type": "target_segment",
+    "title": "Show fit photos and size advice to shoppers up to 163 cm (shorter len\u2026",
+    "rationale": "Shoppers up to 163 cm (shorter lengths), who wear M or larger send back 29% for reasons other than size, against 9% for others who bought the same item and size.",
+    "payload": {
+     "segment_id": "seg:shoppers up to 163 cm (shorter lengths), who wear M or larger",
+     "label": "shoppers up to 163 cm (shorter lengths), who wear M or larger",
+     "rule": [
+      [
+       "height_cm",
+       "<=",
+       163.45
+      ],
+      [
+       "size_rec",
+       ">",
+       3.5
+      ]
+     ],
+     "impact_low_eur": 49.69,
+     "impact_high_eur": 94.46,
+     "impact_label": "estimated",
+     "impact_human": "\u2248 2 fewer returns a month",
+     "what_happens": "Shows this group the fit photos / model measurements first in the widget.",
+     "evidence_label": "early",
+     "evidence_text": "based on 93 orders placed after the size finder",
+     "evidence_n": 93,
+     "evidence_unit": "orders_via_size_finder",
+     "calc": {
+      "formula": "avoided_returns",
+      "excess_rate": 0.1792,
+      "lines_per_30d": 31.83,
+      "efficacy": 0.3,
+      "unit_price_eur": 99.66,
+      "cost_per_return_eur": 41.898,
+      "excess_rate_low": 0.1242,
+      "excess_rate_high": 0.2361
+     },
+     "returns_avoided_30d": 1.71
+    },
+    "impact_eur": 71.7,
+    "impact_basis": "avoided returns: 0.1792 excess return rate x 31.83 lines/30d x efficacy 0.3 x \u20ac41.90 per return (handling + margin lost on refunds) (estimated)",
+    "confidence": 1.0,
+    "priority": 71.7,
+    "autonomy_level": "suggest",
+    "status": "proposed",
+    "created_at": "2026-12-05T14:16:08.493944+00:00",
+    "decided_at": null,
+    "executable": false,
+    "signal": {
+     "kind": "segment",
+     "subject_type": "segment",
+     "subject_id": "seg:shoppers up to 163 cm (shorter lengths), who wear M or larger",
+     "metrics": {
+      "n": 93,
+      "events": 27,
+      "expected_events": 8.544,
+      "baseline_rate": 0.0919,
+      "rate": 0.2903,
+      "rate_shrunk": 0.2711,
+      "ci95": [
+       0.1901,
+       0.3604
+      ],
+      "ci80": [
+       0.2161,
+       0.328
+      ],
+      "lift_abs": 0.1792,
+      "lift_rel": 1.9505,
+      "rho": 0.00075,
+      "prior_n": 10.0,
+      "p_value": 0.0,
+      "label": "shoppers up to 163 cm (shorter lengths), who wear M or larger",
+      "rule": [
+       [
+        "height_cm",
+        "<=",
+        163.45
+       ],
+       [
+        "size_rec",
+        ">",
+        3.5
+       ]
+      ],
+      "share_of_shoppers": 0.0725,
+      "tested_on": "held-out half",
+      "fit": {
+       "height_cm": 159.9,
+       "typical_size": "M",
+       "female_share": 0.963
+      },
+      "lines_per_30d": 31.83,
+      "avg_unit_price_eur": 99.66,
+      "fdr_family": "segment:segment:high:",
+      "q_value": 2e-06,
+      "direction": "high"
+     },
+     "evidence_n": 93,
+     "confidence": 1.0
+    },
+    "outcomes": []
+   },
+   {
+    "id": "1ff903ff-9d37-4920-961e-adc26abf3d1d",
+    "action_type": "add_fit_note",
+    "title": "Tell shoppers Blue jacket 0 runs small in M",
+    "rationale": "50% of M orders come back too small, against 9% for M on your other products.",
+    "payload": {
+     "product_id": "p00",
+     "size": "M",
+     "note": "Size M runs small. If you are between sizes, take L.",
+     "direction": "small",
+     "impact_low_eur": 25.25,
+     "impact_high_eur": 41.3,
+     "impact_label": "estimated",
+     "impact_human": "\u2248 1 fewer return a month",
+     "what_happens": "Adds this note to the product page next to the size picker (needs product write access; otherwise copy it into the description).",
+     "evidence_label": "good",
+     "evidence_text": "based on 60 orders old enough to know if they came back",
+     "evidence_n": 60,
+     "evidence_unit": "orders_with_return_outcome",
+     "calc": {
+      "formula": "avoided_returns",
+      "excess_rate": 0.2634,
+      "lines_per_30d": 10.0,
+      "efficacy": 0.4,
+      "unit_price_eur": 65.0,
+      "cost_per_return_eur": 31.5,
+      "excess_rate_low": 0.2004,
+      "excess_rate_high": 0.3278
+     },
+     "returns_avoided_30d": 1.05
+    },
+    "impact_eur": 33.19,
+    "impact_basis": "avoided returns: 0.2634 excess return rate x 10.00 lines/30d x efficacy 0.4 x \u20ac31.50 per return (handling + margin lost on refunds) (estimated)",
+    "confidence": 1.0,
+    "priority": 33.19,
+    "autonomy_level": "suggest",
+    "status": "proposed",
+    "created_at": "2026-12-05T14:16:08.493944+00:00",
+    "decided_at": null,
+    "executable": false,
+    "signal": {
+     "kind": "fit_drift",
+     "subject_type": "variant",
+     "subject_id": "p00:M",
+     "metrics": {
+      "n": 60,
+      "events": 30,
+      "expected_events": 5.633,
+      "baseline_rate": 0.0939,
+      "rate": 0.5,
+      "rate_shrunk": 0.3573,
+      "ci95": [
+       0.2634,
+       0.4571
+      ],
+      "ci80": [
+       0.2943,
+       0.4217
+      ],
+      "lift_abs": 0.2634,
+      "lift_rel": 2.8058,
+      "rho": 0.02986,
+      "prior_n": 32.5,
+      "p_value": 1.5e-05,
+      "direction": "small",
+      "reason": "SIZE_TOO_SMALL",
+      "size": "M",
+      "shoppers_sized_away": 1,
+      "shoppers_with_recommendation": 20,
+      "lines_per_30d": 10.0,
+      "unit_price_eur": 65.0,
+      "fdr_family": "fit_drift:variant:small:",
+      "q_value": 0.002353,
+      "product_id": "p00"
+     },
+     "evidence_n": 60,
+     "confidence": 1.0
+    },
+    "outcomes": []
+   },
+   {
+    "id": "c915c7fb-d7e6-4171-93a1-e9d613ebd110",
+    "action_type": "add_fit_note",
+    "title": "Tell shoppers Blue jacket 0 runs large in L",
+    "rationale": "23% of L orders come back too large, against 9% for L on your other products.",
+    "payload": {
+     "product_id": "p00",
+     "size": "L",
+     "note": "Size L runs large. If you are between sizes, take M.",
+     "direction": "large",
+     "impact_low_eur": 12.02,
+     "impact_high_eur": 28.22,
+     "impact_label": "estimated",
+     "impact_human": "\u2248 1 fewer return a month",
+     "what_happens": "Adds this note to the product page next to the size picker (needs product write access; otherwise copy it into the description).",
+     "evidence_label": "strong",
+     "evidence_text": "based on 120 orders old enough to know if they came back",
+     "evidence_n": 120,
+     "evidence_unit": "orders_with_return_outcome",
+     "calc": {
+      "formula": "avoided_returns",
+      "excess_rate": 0.0792,
+      "lines_per_30d": 20.0,
+      "efficacy": 0.4,
+      "unit_price_eur": 65.0,
+      "cost_per_return_eur": 31.5,
+      "excess_rate_low": 0.0477,
+      "excess_rate_high": 0.112
+     },
+     "returns_avoided_30d": 0.63
+    },
+    "impact_eur": 19.96,
+    "impact_basis": "avoided returns: 0.0792 excess return rate x 20.00 lines/30d x efficacy 0.4 x \u20ac31.50 per return (handling + margin lost on refunds) (estimated)",
+    "confidence": 0.9953,
+    "priority": 19.8662,
+    "autonomy_level": "suggest",
+    "status": "dismissed",
+    "created_at": "2026-12-05T14:16:08.493944+00:00",
+    "decided_at": "2026-12-05T14:16:08.546453+00:00",
+    "executable": false,
+    "signal": {
+     "kind": "fit_drift",
+     "subject_type": "variant",
+     "subject_id": "p00:L",
+     "metrics": {
+      "n": 120,
+      "events": 28,
+      "expected_events": 10.589,
+      "baseline_rate": 0.0882,
+      "rate": 0.2333,
+      "rate_shrunk": 0.1674,
+      "ci95": [
+       0.1211,
+       0.2194
+      ],
+      "ci80": [
+       0.1359,
+       0.2002
+      ],
+      "lift_abs": 0.0791,
+      "lift_rel": 0.8969,
+      "rho": 0.00049,
+      "prior_n": 100.0,
+      "p_value": 4e-06,
+      "direction": "large",
+      "reason": "SIZE_TOO_LARGE",
+      "size": "L",
+      "shoppers_sized_away": 1,
+      "shoppers_with_recommendation": 34,
+      "lines_per_30d": 20.0,
+      "unit_price_eur": 65.0,
+      "fdr_family": "fit_drift:variant:large:",
+      "q_value": 0.001285,
+      "product_id": "p00"
+     },
+     "evidence_n": 120,
+     "confidence": 0.9953
+    },
+    "outcomes": []
+   }
+  ],
+  "summary": {
+   "open": 7,
+   "impact_eur_open": 12625.95,
+   "accepted_30d": 1,
+   "acted_on_30d": 1,
+   "dismissed_30d": 1,
+   "total_30d": 2,
+   "accept_rate": 0.5,
+   "realised_eur_30d": 0.0
+  }
+ },
+ "products": {
+  "products": [
+   {
+    "product_id": "p15",
+    "title": "White trousers 15",
+    "n_size_checks": 1919,
+    "n_orders": 1292
+   },
+   {
+    "product_id": "p21",
+    "title": "Green jacket 21",
+    "n_size_checks": 1958,
+    "n_orders": 1252
+   },
+   {
+    "product_id": "p09",
+    "title": "Green jacket 9",
+    "n_size_checks": 1434,
+    "n_orders": 1009
+   },
+   {
+    "product_id": "p17",
+    "title": "Black tee 17",
+    "n_size_checks": 1041,
+    "n_orders": 716
+   },
+   {
+    "product_id": "p19",
+    "title": "Beige jacket 19",
+    "n_size_checks": 1046,
+    "n_orders": 663
+   },
+   {
+    "product_id": "p01",
+    "title": "Blue tee 1",
+    "n_size_checks": 1046,
+    "n_orders": 659
+   },
+   {
+    "product_id": "p05",
+    "title": "Grey jacket 5",
+    "n_size_checks": 966,
+    "n_orders": 627
+   },
+   {
+    "product_id": "p18",
+    "title": "Black tee 18",
+    "n_size_checks": 927,
+    "n_orders": 562
+   },
+   {
+    "product_id": "p13",
+    "title": "Green tee 13",
+    "n_size_checks": 824,
+    "n_orders": 606
+   },
+   {
+    "product_id": "p11",
+    "title": "Black trousers 11",
+    "n_size_checks": 817,
+    "n_orders": 521
+   },
+   {
+    "product_id": "p08",
+    "title": "White jacket 8",
+    "n_size_checks": 817,
+    "n_orders": 519
+   },
+   {
+    "product_id": "p00",
+    "title": "Blue jacket 0",
+    "n_size_checks": 722,
+    "n_orders": 550
+   },
+   {
+    "product_id": "p12",
+    "title": "Grey jacket 12",
+    "n_size_checks": 716,
+    "n_orders": 524
+   },
+   {
+    "product_id": "p20",
+    "title": "Red trousers 20",
+    "n_size_checks": 696,
+    "n_orders": 443
+   },
+   {
+    "product_id": "p22",
+    "title": "Blue trousers 22",
+    "n_size_checks": 699,
+    "n_orders": 428
+   },
+   {
+    "product_id": "p06",
+    "title": "White jacket 6",
+    "n_size_checks": 674,
+    "n_orders": 433
+   },
+   {
+    "product_id": "p04",
+    "title": "Red tee 4",
+    "n_size_checks": 626,
+    "n_orders": 465
+   },
+   {
+    "product_id": "p02",
+    "title": "Red tee 2",
+    "n_size_checks": 563,
+    "n_orders": 367
+   },
+   {
+    "product_id": "p23",
+    "title": "White jumper 23",
+    "n_size_checks": 526,
+    "n_orders": 384
+   },
+   {
+    "product_id": "p07",
+    "title": "Grey trousers 7",
+    "n_size_checks": 539,
+    "n_orders": 344
+   },
+   {
+    "product_id": "p16",
+    "title": "Beige tee 16",
+    "n_size_checks": 457,
+    "n_orders": 361
+   },
+   {
+    "product_id": "p03",
+    "title": "Grey trousers 3",
+    "n_size_checks": 388,
+    "n_orders": 281
+   },
+   {
+    "product_id": "p14",
+    "title": "Black jacket 14",
+    "n_size_checks": 368,
+    "n_orders": 233
+   },
+   {
+    "product_id": "p10",
+    "title": "Beige trousers 10",
+    "n_size_checks": 282,
+    "n_orders": 204
+   }
+  ]
+ },
+ "size_curves": {
+  "p15": {
+   "product_id": "p15",
+   "title": "White trousers 15",
+   "n": 1919,
+   "basis": "body_inputs",
+   "sizes": [
+    {
+     "size": "XS",
+     "demand_share": 0.0891,
+     "sold_share": 0.1085,
+     "stock": 42,
+     "recommended_buy_share": 0.0892,
+     "return_rate": 0.2302,
+     "size_return_rate": 0.1984
+    },
+    {
+     "size": "S",
+     "demand_share": 0.1397,
+     "sold_share": 0.1602,
+     "stock": 103,
+     "recommended_buy_share": 0.1401,
+     "return_rate": 0.2473,
+     "size_return_rate": 0.2151
+    },
+    {
+     "size": "M",
+     "demand_share": 0.2439,
+     "sold_share": 0.2067,
+     "stock": 145,
+     "recommended_buy_share": 0.2436,
+     "return_rate": 0.2458,
+     "size_return_rate": 0.1833
+    },
+    {
+     "size": "L",
+     "demand_share": 0.2058,
+     "sold_share": 0.2067,
+     "stock": 115,
+     "recommended_buy_share": 0.206,
+     "return_rate": 0.2542,
+     "size_return_rate": 0.2125
+    },
+    {
+     "size": "XL",
+     "demand_share": 0.16,
+     "sold_share": 0.1731,
+     "stock": 40,
+     "recommended_buy_share": 0.1598,
+     "return_rate": 0.2687,
+     "size_return_rate": 0.2338
+    },
+    {
+     "size": "XXL",
+     "demand_share": 0.1615,
+     "sold_share": 0.1447,
+     "stock": 72,
+     "recommended_buy_share": 0.1612,
+     "return_rate": 0.2202,
+     "size_return_rate": 0.1786
+    }
+   ]
+  },
+  "p21": {
+   "product_id": "p21",
+   "title": "Green jacket 21",
+   "n": 1958,
+   "basis": "body_inputs",
+   "sizes": [
+    {
+     "size": "XS",
+     "demand_share": 0.0817,
+     "sold_share": 0.1054,
+     "stock": 68,
+     "recommended_buy_share": 0.0822,
+     "return_rate": 0.3571,
+     "size_return_rate": 0.2768
+    },
+    {
+     "size": "S",
+     "demand_share": 0.1537,
+     "sold_share": 0.1477,
+     "stock": 101,
+     "recommended_buy_share": 0.1539,
+     "return_rate": 0.2803,
+     "size_return_rate": 0.172
+    },
+    {
+     "size": "M",
+     "demand_share": 0.2314,
+     "sold_share": 0.2164,
+     "stock": 117,
+     "recommended_buy_share": 0.2312,
+     "return_rate": 0.2609,
+     "size_return_rate": 0.1565
+    },
+    {
+     "size": "L",
+     "demand_share": 0.2191,
+     "sold_share": 0.2173,
+     "stock": 94,
+     "recommended_buy_share": 0.2191,
+     "return_rate": 0.2814,
+     "size_return_rate": 0.1991
+    },
+    {
+     "size": "XL",
+     "demand_share": 0.1527,
+     "sold_share": 0.1609,
+     "stock": 66,
+     "recommended_buy_share": 0.1527,
+     "return_rate": 0.2807,
+     "size_return_rate": 0.1988
+    },
+    {
+     "size": "XXL",
+     "demand_share": 0.1614,
+     "sold_share": 0.1524,
+     "stock": 56,
+     "recommended_buy_share": 0.161,
+     "return_rate": 0.2531,
+     "size_return_rate": 0.1667
+    }
+   ]
+  },
+  "p09": {
+   "product_id": "p09",
+   "title": "Green jacket 9",
+   "n": 1434,
+   "basis": "body_inputs",
+   "sizes": [
+    {
+     "size": "XS",
+     "demand_share": 0.0865,
+     "sold_share": 0.107,
+     "stock": 38,
+     "recommended_buy_share": 0.0867,
+     "return_rate": 0.236,
+     "size_return_rate": 0.1348
+    },
+    {
+     "size": "S",
+     "demand_share": 0.1374,
+     "sold_share": 0.1382,
+     "stock": 105,
+     "recommended_buy_share": 0.1382,
+     "return_rate": 0.2174,
+     "size_return_rate": 0.1739
+    },
+    {
+     "size": "M",
+     "demand_share": 0.2503,
+     "sold_share": 0.2163,
+     "stock": 108,
+     "recommended_buy_share": 0.2499,
+     "return_rate": 0.2,
+     "size_return_rate": 0.1333
+    },
+    {
+     "size": "L",
+     "demand_share": 0.2148,
+     "sold_share": 0.2067,
+     "stock": 105,
+     "recommended_buy_share": 0.2149,
+     "return_rate": 0.2384,
+     "size_return_rate": 0.1919
+    },
+    {
+     "size": "XL",
+     "demand_share": 0.1534,
+     "sold_share": 0.1803,
+     "stock": 9,
+     "recommended_buy_share": 0.1531,
+     "return_rate": 0.2733,
+     "size_return_rate": 0.2133
+    },
+    {
+     "size": "XXL",
+     "demand_share": 0.1576,
+     "sold_share": 0.1514,
+     "stock": 38,
+     "recommended_buy_share": 0.1571,
+     "return_rate": 0.1667,
+     "size_return_rate": 0.1349
+    }
+   ]
+  },
+  "p17": {
+   "product_id": "p17",
+   "title": "Black tee 17",
+   "n": 1041,
+   "basis": "body_inputs",
+   "sizes": [
+    {
+     "size": "XS",
+     "demand_share": 0.0999,
+     "sold_share": 0.1142,
+     "stock": 27,
+     "recommended_buy_share": 0.1001,
+     "return_rate": 0.2162,
+     "size_return_rate": 0.1622
+    },
+    {
+     "size": "S",
+     "demand_share": 0.1393,
+     "sold_share": 0.1497,
+     "stock": 66,
+     "recommended_buy_share": 0.1403,
+     "return_rate": 0.3196,
+     "size_return_rate": 0.2165
+    },
+    {
+     "size": "M",
+     "demand_share": 0.2229,
+     "sold_share": 0.25,
+     "stock": 62,
+     "recommended_buy_share": 0.2233,
+     "return_rate": 0.2469,
+     "size_return_rate": 0.0988
+    },
+    {
+     "size": "L",
+     "demand_share": 0.2065,
+     "sold_share": 0.1898,
+     "stock": 64,
+     "recommended_buy_share": 0.2064,
+     "return_rate": 0.3252,
+     "size_return_rate": 0.2358
+    },
+    {
+     "size": "XL",
+     "demand_share": 0.1748,
+     "sold_share": 0.159,
+     "stock": 33,
+     "recommended_buy_share": 0.174,
+     "return_rate": 0.3301,
+     "size_return_rate": 0.2621
+    },
+    {
+     "size": "XXL",
+     "demand_share": 0.1566,
+     "sold_share": 0.1373,
+     "stock": 35,
+     "recommended_buy_share": 0.1559,
+     "return_rate": 0.191,
+     "size_return_rate": 0.0787
+    }
+   ]
+  },
+  "p19": {
+   "product_id": "p19",
+   "title": "Beige jacket 19",
+   "n": 1046,
+   "basis": "body_inputs",
+   "sizes": [
+    {
+     "size": "XS",
+     "demand_share": 0.1023,
+     "sold_share": 0.1002,
+     "stock": 39,
+     "recommended_buy_share": 0.1033,
+     "return_rate": 0.1167,
+     "size_return_rate": 0.0833
+    },
+    {
+     "size": "S",
+     "demand_share": 0.1367,
+     "sold_share": 0.177,
+     "stock": 39,
+     "recommended_buy_share": 0.1383,
+     "return_rate": 0.2736,
+     "size_return_rate": 0.1981
+    },
+    {
+     "size": "M",
+     "demand_share": 0.2228,
+     "sold_share": 0.1553,
+     "stock": 0,
+     "recommended_buy_share": 0.2198,
+     "return_rate": 0.2473,
+     "size_return_rate": 0.1828
+    },
+    {
+     "size": "L",
+     "demand_share": 0.2237,
+     "sold_share": 0.2437,
+     "stock": 27,
+     "recommended_buy_share": 0.224,
+     "return_rate": 0.2877,
+     "size_return_rate": 0.2192
+    },
+    {
+     "size": "XL",
+     "demand_share": 0.1625,
+     "sold_share": 0.1786,
+     "stock": 14,
+     "recommended_buy_share": 0.1625,
+     "return_rate": 0.3084,
+     "size_return_rate": 0.2804
+    },
+    {
+     "size": "XXL",
+     "demand_share": 0.152,
+     "sold_share": 0.1452,
+     "stock": 24,
+     "recommended_buy_share": 0.1521,
+     "return_rate": 0.2069,
+     "size_return_rate": 0.1839
+    }
+   ]
+  },
+  "p01": {
+   "product_id": "p01",
+   "title": "Blue tee 1",
+   "n": 1046,
+   "basis": "body_inputs",
+   "sizes": [
+    {
+     "size": "XS",
+     "demand_share": 0.0927,
+     "sold_share": 0.0985,
+     "stock": 38,
+     "recommended_buy_share": 0.0932,
+     "return_rate": 0.1552,
+     "size_return_rate": 0.1379
+    },
+    {
+     "size": "S",
+     "demand_share": 0.1539,
+     "sold_share": 0.1562,
+     "stock": 55,
+     "recommended_buy_share": 0.1543,
+     "return_rate": 0.2717,
+     "size_return_rate": 0.2065
+    },
+    {
+     "size": "M",
+     "demand_share": 0.2228,
+     "sold_share": 0.2411,
+     "stock": 65,
+     "recommended_buy_share": 0.2233,
+     "return_rate": 0.2746,
+     "size_return_rate": 0.1831
+    },
+    {
+     "size": "L",
+     "demand_share": 0.2122,
+     "sold_share": 0.2054,
+     "stock": 67,
+     "recommended_buy_share": 0.2124,
+     "return_rate": 0.2645,
+     "size_return_rate": 0.2314
+    },
+    {
+     "size": "XL",
+     "demand_share": 0.1606,
+     "sold_share": 0.1596,
+     "stock": 16,
+     "recommended_buy_share": 0.1598,
+     "return_rate": 0.3404,
+     "size_return_rate": 0.2766
+    },
+    {
+     "size": "XXL",
+     "demand_share": 0.1577,
+     "sold_share": 0.1392,
+     "stock": 22,
+     "recommended_buy_share": 0.157,
+     "return_rate": 0.1951,
+     "size_return_rate": 0.1585
+    }
+   ]
+  },
+  "p05": {
+   "product_id": "p05",
+   "title": "Grey jacket 5",
+   "n": 966,
+   "basis": "body_inputs",
+   "sizes": [
+    {
+     "size": "XS",
+     "demand_share": 0.0952,
+     "sold_share": 0.0853,
+     "stock": 33,
+     "recommended_buy_share": 0.0955,
+     "return_rate": 0.25,
+     "size_return_rate": 0.1667
+    },
+    {
+     "size": "S",
+     "demand_share": 0.1687,
+     "sold_share": 0.1563,
+     "stock": 53,
+     "recommended_buy_share": 0.169,
+     "return_rate": 0.2727,
+     "size_return_rate": 0.1932
+    },
+    {
+     "size": "M",
+     "demand_share": 0.2019,
+     "sold_share": 0.2007,
+     "stock": 78,
+     "recommended_buy_share": 0.2027,
+     "return_rate": 0.2212,
+     "size_return_rate": 0.1504
+    },
+    {
+     "size": "L",
+     "demand_share": 0.2329,
+     "sold_share": 0.2149,
+     "stock": 59,
+     "recommended_buy_share": 0.2325,
+     "return_rate": 0.3058,
+     "size_return_rate": 0.1901
+    },
+    {
+     "size": "XL",
+     "demand_share": 0.1667,
+     "sold_share": 0.1741,
+     "stock": 17,
+     "recommended_buy_share": 0.166,
+     "return_rate": 0.4286,
+     "size_return_rate": 0.3673
+    },
+    {
+     "size": "XXL",
+     "demand_share": 0.1346,
+     "sold_share": 0.1687,
+     "stock": 10,
+     "recommended_buy_share": 0.1344,
+     "return_rate": 0.2211,
+     "size_return_rate": 0.1368
+    }
+   ]
+  },
+  "p18": {
+   "product_id": "p18",
+   "title": "Black tee 18",
+   "n": 927,
+   "basis": "body_inputs",
+   "sizes": [
+    {
+     "size": "XS",
+     "demand_share": 0.0841,
+     "sold_share": 0.126,
+     "stock": 15,
+     "recommended_buy_share": 0.0849,
+     "return_rate": 0.2969,
+     "size_return_rate": 0.2188
+    },
+    {
+     "size": "S",
+     "demand_share": 0.1424,
+     "sold_share": 0.1634,
+     "stock": 48,
+     "recommended_buy_share": 0.1435,
+     "return_rate": 0.253,
+     "size_return_rate": 0.1928
+    },
+    {
+     "size": "M",
+     "demand_share": 0.2136,
+     "sold_share": 0.1594,
+     "stock": 84,
+     "recommended_buy_share": 0.2139,
+     "return_rate": 0.284,
+     "size_return_rate": 0.1975
+    },
+    {
+     "size": "L",
+     "demand_share": 0.2157,
+     "sold_share": 0.2185,
+     "stock": 47,
+     "recommended_buy_share": 0.2157,
+     "return_rate": 0.3153,
+     "size_return_rate": 0.2432
+    },
+    {
+     "size": "XL",
+     "demand_share": 0.1877,
+     "sold_share": 0.1634,
+     "stock": 27,
+     "recommended_buy_share": 0.1864,
+     "return_rate": 0.1807,
+     "size_return_rate": 0.1205
+    },
+    {
+     "size": "XXL",
+     "demand_share": 0.1564,
+     "sold_share": 0.1693,
+     "stock": 3,
+     "recommended_buy_share": 0.1556,
+     "return_rate": 0.2442,
+     "size_return_rate": 0.1977
+    }
+   ]
+  },
+  "p12": {
+   "product_id": "p12",
+   "title": "Grey jacket 12",
+   "n": 716,
+   "basis": "body_inputs",
+   "sizes": [
+    {
+     "size": "XS",
+     "demand_share": 0.0894,
+     "sold_share": 0.0824,
+     "stock": 39,
+     "recommended_buy_share": 0.0902,
+     "return_rate": 0.4211,
+     "size_return_rate": 0.4211
+    },
+    {
+     "size": "S",
+     "demand_share": 0.1397,
+     "sold_share": 0.1345,
+     "stock": 52,
+     "recommended_buy_share": 0.1409,
+     "return_rate": 0.5968,
+     "size_return_rate": 0.5484
+    },
+    {
+     "size": "M",
+     "demand_share": 0.2151,
+     "sold_share": 0.1909,
+     "stock": 64,
+     "recommended_buy_share": 0.2152,
+     "return_rate": 0.5341,
+     "size_return_rate": 0.4545
+    },
+    {
+     "size": "L",
+     "demand_share": 0.2528,
+     "sold_share": 0.1996,
+     "stock": 45,
+     "recommended_buy_share": 0.2508,
+     "return_rate": 0.4674,
+     "size_return_rate": 0.3696
+    },
+    {
+     "size": "XL",
+     "demand_share": 0.1564,
+     "sold_share": 0.1779,
+     "stock": 17,
+     "recommended_buy_share": 0.1559,
+     "return_rate": 0.3049,
+     "size_return_rate": 0.2195
+    },
+    {
+     "size": "XXL",
+     "demand_share": 0.1466,
+     "sold_share": 0.2148,
+     "stock": 0,
+     "recommended_buy_share": 0.1469,
+     "return_rate": 0.101,
+     "size_return_rate": 0.0808
+    }
+   ]
+  },
+  "p00": {
+   "product_id": "p00",
+   "title": "Blue jacket 0",
+   "n": 722,
+   "basis": "body_inputs",
+   "sizes": [
+    {
+     "size": "XS",
+     "demand_share": 0.0789,
+     "sold_share": 0.095,
+     "stock": 36,
+     "recommended_buy_share": 0.0806,
+     "return_rate": 0.2174,
+     "size_return_rate": 0.1957
+    },
+    {
+     "size": "S",
+     "demand_share": 0.162,
+     "sold_share": 0.1674,
+     "stock": 38,
+     "recommended_buy_share": 0.1625,
+     "return_rate": 0.1358,
+     "size_return_rate": 0.0988
+    },
+    {
+     "size": "M",
+     "demand_share": 0.2341,
+     "sold_share": 0.1529,
+     "stock": 97,
+     "recommended_buy_share": 0.2341,
+     "return_rate": 0.5946,
+     "size_return_rate": 0.5676
+    },
+    {
+     "size": "L",
+     "demand_share": 0.2175,
+     "sold_share": 0.2748,
+     "stock": 13,
+     "recommended_buy_share": 0.2171,
+     "return_rate": 0.3383,
+     "size_return_rate": 0.2632
+    },
+    {
+     "size": "XL",
+     "demand_share": 0.1565,
+     "sold_share": 0.1715,
+     "stock": 21,
+     "recommended_buy_share": 0.1561,
+     "return_rate": 0.241,
+     "size_return_rate": 0.2289
+    },
+    {
+     "size": "XXL",
+     "demand_share": 0.151,
+     "sold_share": 0.1384,
+     "stock": 15,
+     "recommended_buy_share": 0.1498,
+     "return_rate": 0.1045,
+     "size_return_rate": 0.0448
+    }
+   ]
+  }
+ },
+ "segments": {
+  "segments": [
+   {
+    "id": "k0",
+    "label": "Women 161-172 cm, wear S-M, mostly 25-34",
+    "share": 0.6089,
+    "n": 7940,
+    "body": {
+     "height_cm": 166.6,
+     "weight_kg": 66.2,
+     "age_band": "18-24",
+     "gender": "female"
+    },
+    "size_mix": {
+     "L": 0.2096,
+     "M": 0.2747,
+     "S": 0.2192,
+     "XL": 0.1067,
+     "XS": 0.1465,
+     "XXL": 0.0435
+    },
+    "return_rate": 0.2685,
+    "return_lines": 1939,
+    "top_styles": {
+     "colour_family": {
+      "green": 0.21,
+      "white": 0.195,
+      "black": 0.158
+     }
+    }
+   },
+   {
+    "id": "k1",
+    "label": "Men 175-186 cm, wear XL-XXL, mostly 25-34",
+    "share": 0.3911,
+    "n": 5100,
+    "body": {
+     "height_cm": 180.3,
+     "weight_kg": 82.6,
+     "age_band": "<18",
+     "gender": "male"
+    },
+    "size_mix": {
+     "L": 0.2337,
+     "M": 0.1484,
+     "S": 0.0381,
+     "XL": 0.2429,
+     "XS": 0.0036,
+     "XXL": 0.3332
+    },
+    "return_rate": 0.2086,
+    "return_lines": 1207,
+    "top_styles": {
+     "colour_family": {
+      "green": 0.21,
+      "white": 0.199,
+      "black": 0.156
+     }
+    }
+   }
+  ],
+  "stable": true,
+  "k": 2,
+  "measured_at": "2026-12-05T14:16:08.493944+00:00"
+ },
+ "models": {
+  "runs": [
+   {
+    "id": "0790d17d-1c2d-4d2c-b01b-1700e741897d",
+    "trained_at": "2026-12-05T14:16:08.493944+00:00",
+    "shop_domain": "la-fam.myshopify.com",
+    "model": "segments",
+    "feature_names": [
+     "height_cm",
+     "size_recommended",
+     "age",
+     "female"
+    ],
+    "n_train": 13040,
+    "n_valid": 13040,
+    "metrics": {
+     "k": 2,
+     "silhouette": 0.398,
+     "ari_mean": 0.9885,
+     "ari_min": 0.9756,
+     "stable": true,
+     "segments": [
+      {
+       "id": "k0",
+       "label": "Women 161-172 cm, wear S-M, mostly 25-34",
+       "share": 0.6089,
+       "n": 7940,
+       "body": {
+        "height_cm": 166.6,
+        "weight_kg": 66.2,
+        "age_band": "18-24",
+        "gender": "female"
+       },
+       "size_mix": {
+        "L": 0.2096,
+        "M": 0.2747,
+        "S": 0.2192,
+        "XL": 0.1067,
+        "XS": 0.1465,
+        "XXL": 0.0435
+       },
+       "return_rate": 0.2685,
+       "return_lines": 1939,
+       "top_styles": {
+        "colour_family": {
+         "green": 0.21,
+         "white": 0.195,
+         "black": 0.158
+        }
+       }
+      },
+      {
+       "id": "k1",
+       "label": "Men 175-186 cm, wear XL-XXL, mostly 25-34",
+       "share": 0.3911,
+       "n": 5100,
+       "body": {
+        "height_cm": 180.3,
+        "weight_kg": 82.6,
+        "age_band": "<18",
+        "gender": "male"
+       },
+       "size_mix": {
+        "L": 0.2337,
+        "M": 0.1484,
+        "S": 0.0381,
+        "XL": 0.2429,
+        "XS": 0.0036,
+        "XXL": 0.3332
+       },
+       "return_rate": 0.2086,
+       "return_lines": 1207,
+       "top_styles": {
+        "colour_family": {
+         "green": 0.21,
+         "white": 0.199,
+         "black": 0.156
+        }
+       }
+      }
+     ]
+    },
+    "beats_baseline": true,
+    "promoted": true,
+    "params": {
+     "k_range": [
+      2,
+      6
+     ],
+     "chosen_by": "silhouette",
+     "bootstraps": 10,
+     "stable_ari": 0.75
+    }
+   },
+   {
+    "id": "fc5e1d28-1994-4a1d-87ac-d9f58d91d265",
+    "trained_at": "2026-12-05T14:16:08.493944+00:00",
+    "shop_domain": "la-fam.myshopify.com",
+    "model": "size_demand",
+    "n_train": 8896,
+    "n_valid": 4547,
+    "params": {
+     "split": "time",
+     "train_until": "2026-10-02",
+     "naive": "last third of training",
+     "body_weight": 0.5,
+     "prior_units": 20.0
+    },
+    "feature_names": [],
+    "metrics": {
+     "mae": 0.02281,
+     "baseline_naive_mae": 0.03338,
+     "improvement": 0.3167,
+     "products_scored": 24
+    },
+    "beats_baseline": true,
+    "promoted": true
+   },
+   {
+    "id": "8e09c88d-4a7f-4e92-be44-67a6107906ed",
+    "trained_at": "2026-12-05T14:16:08.493944+00:00",
+    "shop_domain": "la-fam.myshopify.com",
+    "n_train": 8301,
+    "n_valid": 3558,
+    "params": {
+     "split": "time",
+     "train_frac": 0.7,
+     "include_inferred": false,
+     "label": "returned_qty > 0, lines older than the return window",
+     "hidden": [
+      32,
+      16
+     ],
+     "alpha": 0.001
+    },
+    "model": "return_risk_mlp",
+    "metrics": {
+     "brier": 0.17748,
+     "logloss": 0.54058,
+     "auc": 0.64878,
+     "ece": 0.04046,
+     "cal_slope": 0.74069,
+     "cal_intercept": -0.22711,
+     "logloss_gain_ci90": [
+      0.02434,
+      0.04231
+     ],
+     "baseline_brand_brier": 0.19252,
+     "baseline_brand_logloss": 0.57333,
+     "baseline_brand_auc": 0.5,
+     "baseline_brand_ece": 0.00067,
+     "baseline_product_size_brier": 0.19308,
+     "baseline_product_size_logloss": 0.57556,
+     "baseline_product_size_auc": 0.53035,
+     "baseline_product_size_ece": 0.02869,
+     "baseline_product_size_cal_slope": 0.4088,
+     "baseline_product_size_cal_intercept": -0.61274,
+     "best_baseline": "baseline_brand",
+     "calibrated": false,
+     "split_date": "2026-09-23",
+     "valid_return_rate": 0.2603
+    },
+    "beats_baseline": true,
+    "promoted": false,
+    "feature_names": [
+     "size_index",
+     "size_delta",
+     "has_rec",
+     "is_bracketed",
+     "price",
+     "height_cm",
+     "weight_kg",
+     "age",
+     "female",
+     "fit_pref",
+     "shape_sum",
+     "attributed",
+     "product",
+     "device",
+     "country",
+     "category",
+     "size"
+    ]
+   },
+   {
+    "id": "367dad78-362d-4a11-8779-40d2a281714e",
+    "trained_at": "2026-12-05T14:16:08.493944+00:00",
+    "shop_domain": "la-fam.myshopify.com",
+    "n_train": 8301,
+    "n_valid": 3558,
+    "params": {
+     "split": "time",
+     "train_frac": 0.7,
+     "include_inferred": false,
+     "label": "returned_qty > 0, lines older than the return window",
+     "max_iter": 300,
+     "learning_rate": 0.05,
+     "max_leaf_nodes": 15,
+     "min_samples_leaf": 40,
+     "l2": 1.0
+    },
+    "model": "return_risk_gbm",
+    "metrics": {
+     "brier": 0.17241,
+     "logloss": 0.52561,
+     "auc": 0.6677,
+     "ece": 0.01017,
+     "cal_slope": 1.08572,
+     "cal_intercept": 0.09337,
+     "logloss_gain_ci90": [
+      0.04076,
+      0.05507
+     ],
+     "baseline_brand_brier": 0.19252,
+     "baseline_brand_logloss": 0.57333,
+     "baseline_brand_auc": 0.5,
+     "baseline_brand_ece": 0.00067,
+     "baseline_product_size_brier": 0.19308,
+     "baseline_product_size_logloss": 0.57556,
+     "baseline_product_size_auc": 0.53035,
+     "baseline_product_size_ece": 0.02869,
+     "baseline_product_size_cal_slope": 0.4088,
+     "baseline_product_size_cal_intercept": -0.61274,
+     "best_baseline": "baseline_brand",
+     "calibrated": true,
+     "split_date": "2026-09-23",
+     "valid_return_rate": 0.2603
+    },
+    "beats_baseline": true,
+    "promoted": true,
+    "feature_names": [
+     "size_index",
+     "size_delta",
+     "has_rec",
+     "is_bracketed",
+     "price",
+     "height_cm",
+     "weight_kg",
+     "age",
+     "female",
+     "fit_pref",
+     "shape_sum",
+     "attributed",
+     "product",
+     "device",
+     "country",
+     "category",
+     "size"
+    ]
+   }
+  ]
+ },
+ "readiness": {
+  "signals": [
+   {
+    "kind": "size_curve",
+    "label": "Which sizes to make more of",
+    "have_n": 9030,
+    "need_n": 1350,
+    "unit": "size_checks",
+    "ready": true,
+    "unlock_text": "Ready: enough size checks to tell which sizes to make more of."
+   },
+   {
+    "kind": "fit_drift",
+    "label": "Sizes that run small or large",
+    "have_n": 217,
+    "need_n": 45,
+    "unit": "orders_with_return_outcome",
+    "ready": true,
+    "unlock_text": "Ready: enough orders with a known return outcome to tell sizes that run small or large."
+   },
+   {
+    "kind": "chart_mismatch",
+    "label": "Size charts that are off",
+    "have_n": 1013,
+    "need_n": 135,
+    "unit": "orders_with_return_outcome",
+    "ready": true,
+    "unlock_text": "Ready: enough orders with a known return outcome to tell size charts that are off."
+   },
+   {
+    "kind": "return_hotspot",
+    "label": "Products that come back too often",
+    "have_n": 1161,
+    "need_n": 160,
+    "unit": "orders_with_return_outcome",
+    "ready": true,
+    "unlock_text": "Ready: enough orders with a known return outcome to tell products that come back too often."
+   },
+   {
+    "kind": "bracketing",
+    "label": "Who orders two sizes",
+    "have_n": 2890,
+    "need_n": 210,
+    "unit": "orders_via_size_finder",
+    "ready": true,
+    "unlock_text": "Ready: enough orders placed after the size finder to tell who orders two sizes."
+   },
+   {
+    "kind": "lost_demand",
+    "label": "Demand lost to sold-out sizes",
+    "have_n": 138,
+    "need_n": 140,
+    "unit": "size_checks",
+    "ready": false,
+    "unlock_text": "about 2 more size checks until we can tell demand lost to sold-out sizes."
+   },
+   {
+    "kind": "segment",
+    "label": "Body groups that return more",
+    "have_n": 2634,
+    "need_n": 4000,
+    "unit": "orders_via_size_finder",
+    "ready": false,
+    "unlock_text": "about 1,400 more orders placed after the size finder until we can tell body groups that return more."
+   },
+   {
+    "kind": "funnel_leak",
+    "label": "Devices where shoppers get stuck",
+    "have_n": 7450,
+    "need_n": 2000,
+    "unit": "visits",
+    "ready": true,
+    "unlock_text": "Ready: enough visits with the widget to tell devices where shoppers get stuck."
+   },
+   {
+    "kind": "style_shift",
+    "label": "Colours and styles on the move",
+    "have_n": 13393,
+    "need_n": 7200,
+    "unit": "visits",
+    "ready": true,
+    "unlock_text": "Ready: enough visits with the widget to tell colours and styles on the move."
+   }
+  ]
+ }
+}

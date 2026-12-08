@@ -1,0 +1,409 @@
+{
+ "_fixture_note": "unlinked: widget line not the one bought",
+ "admin_graphql_api_id": "gid://shopify/Order/18723776725322",
+ "app_id": 580111,
+ "cancel_reason": null,
+ "cancelled_at": null,
+ "checkout_id": 68905710092618,
+ "client_details": {
+  "accept_language": "en-NL",
+  "user_agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6 Mobile/15E148 Safari/604.1"
+ },
+ "closed_at": null,
+ "confirmed": true,
+ "contact_email": "shopper3@example.test",
+ "created_at": "2026-12-04T00:53:42+01:00",
+ "currency": "EUR",
+ "current_subtotal_price": "119.00",
+ "current_subtotal_price_set": {
+  "presentment_money": {
+   "amount": "119.00",
+   "currency_code": "EUR"
+  },
+  "shop_money": {
+   "amount": "119.00",
+   "currency_code": "EUR"
+  }
+ },
+ "current_total_additional_fees_set": null,
+ "current_total_discounts": "0.00",
+ "current_total_discounts_set": {
+  "presentment_money": {
+   "amount": "0.00",
+   "currency_code": "EUR"
+  },
+  "shop_money": {
+   "amount": "0.00",
+   "currency_code": "EUR"
+  }
+ },
+ "current_total_duties_set": null,
+ "current_total_price": "125.90",
+ "current_total_price_set": {
+  "presentment_money": {
+   "amount": "125.90",
+   "currency_code": "EUR"
+  },
+  "shop_money": {
+   "amount": "125.90",
+   "currency_code": "EUR"
+  }
+ },
+ "current_total_tax": "21.85",
+ "current_total_tax_set": {
+  "presentment_money": {
+   "amount": "21.85",
+   "currency_code": "EUR"
+  },
+  "shop_money": {
+   "amount": "21.85",
+   "currency_code": "EUR"
+  }
+ },
+ "customer": {
+  "email": "shopper3@example.test",
+  "id": 7000000000003
+ },
+ "customer_locale": "en-NL",
+ "discount_applications": [],
+ "discount_codes": [],
+ "duties_included": false,
+ "email": "shopper3@example.test",
+ "estimated_taxes": false,
+ "financial_status": "paid",
+ "fulfillment_status": null,
+ "id": 18723776725322,
+ "line_items": [
+  {
+   "admin_graphql_api_id": "gid://shopify/LineItem/49669306417482",
+   "attributed_staffs": [],
+   "current_quantity": 1,
+   "discount_allocations": [],
+   "duties": [],
+   "fulfillable_quantity": 1,
+   "fulfillment_service": "manual",
+   "fulfillment_status": null,
+   "gift_card": false,
+   "grams": 200,
+   "id": 49669306417482,
+   "name": "Colored striped logo cap",
+   "price": "59.00",
+   "price_set": {
+    "presentment_money": {
+     "amount": "59.00",
+     "currency_code": "EUR"
+    },
+    "shop_money": {
+     "amount": "59.00",
+     "currency_code": "EUR"
+    }
+   },
+   "product_exists": true,
+   "product_id": 15714493530442,
+   "properties": [
+    {
+     "name": "_mr",
+     "value": "redacted"
+    }
+   ],
+   "quantity": 1,
+   "requires_shipping": true,
+   "sku": "1010",
+   "tax_lines": [
+    {
+     "channel_liable": false,
+     "price": "10.24",
+     "price_set": {
+      "presentment_money": {
+       "amount": "10.24",
+       "currency_code": "EUR"
+      },
+      "shop_money": {
+       "amount": "10.24",
+       "currency_code": "EUR"
+      }
+     },
+     "rate": 0.21,
+     "title": "NL btw"
+    }
+   ],
+   "taxable": true,
+   "title": "Colored striped logo cap",
+   "total_discount": "0.00",
+   "total_discount_set": {
+    "presentment_money": {
+     "amount": "0.00",
+     "currency_code": "EUR"
+    },
+    "shop_money": {
+     "amount": "0.00",
+     "currency_code": "EUR"
+    }
+   },
+   "variant_id": 62218016489802,
+   "variant_inventory_management": "shopify",
+   "variant_title": null,
+   "vendor": "La Fam"
+  },
+  {
+   "admin_graphql_api_id": "gid://shopify/LineItem/49669306450250",
+   "attributed_staffs": [],
+   "current_quantity": 1,
+   "discount_allocations": [],
+   "duties": [],
+   "fulfillable_quantity": 1,
+   "fulfillment_service": "manual",
+   "fulfillment_status": null,
+   "gift_card": false,
+   "grams": 250,
+   "id": 49669306450250,
+   "name": "Miss B t-shirt pink (tiny) - M",
+   "price": "60.00",
+   "price_set": {
+    "presentment_money": {
+     "amount": "60.00",
+     "currency_code": "EUR"
+    },
+    "shop_money": {
+     "amount": "60.00",
+     "currency_code": "EUR"
+    }
+   },
+   "product_exists": true,
+   "product_id": 16228905386314,
+   "properties": [
+    {
+     "name": "_mr",
+     "value": "redacted"
+    }
+   ],
+   "quantity": 1,
+   "requires_shipping": true,
+   "sku": "1097",
+   "tax_lines": [
+    {
+     "channel_liable": false,
+     "price": "10.41",
+     "price_set": {
+      "presentment_money": {
+       "amount": "10.41",
+       "currency_code": "EUR"
+      },
+      "shop_money": {
+       "amount": "10.41",
+       "currency_code": "EUR"
+      }
+     },
+     "rate": 0.21,
+     "title": "NL btw"
+    }
+   ],
+   "taxable": true,
+   "title": "Miss B t-shirt pink (tiny)",
+   "total_discount": "0.00",
+   "total_discount_set": {
+    "presentment_money": {
+     "amount": "0.00",
+     "currency_code": "EUR"
+    },
+    "shop_money": {
+     "amount": "0.00",
+     "currency_code": "EUR"
+    }
+   },
+   "variant_id": 64440860475722,
+   "variant_inventory_management": "shopify",
+   "variant_title": "M",
+   "vendor": "La Fam"
+  }
+ ],
+ "merchant_business_entity_id": "MTY0MjUwMTUxMTUy",
+ "merchant_of_record_app_id": null,
+ "name": "#27424",
+ "note_attributes": [
+  {
+   "name": "_mrOrderID",
+   "value": "redacted"
+  }
+ ],
+ "number": 26424,
+ "order_number": 27424,
+ "original_total_additional_fees_set": null,
+ "original_total_duties_set": null,
+ "payment_gateway_names": [
+  "shopify_payments"
+ ],
+ "po_number": null,
+ "presentment_currency": "EUR",
+ "processed_at": "2026-12-04T00:53:40+01:00",
+ "refunds": [],
+ "shipping_address": {
+  "city": "Testcity",
+  "country": "Netherlands",
+  "country_code": "NL"
+ },
+ "shipping_lines": [
+  {
+   "carrier_identifier": null,
+   "code": "Standard",
+   "discount_allocations": [],
+   "discounted_price": "6.90",
+   "discounted_price_set": {
+    "presentment_money": {
+     "amount": "6.90",
+     "currency_code": "EUR"
+    },
+    "shop_money": {
+     "amount": "6.90",
+     "currency_code": "EUR"
+    }
+   },
+   "id": 17046069674314,
+   "is_removed": false,
+   "price": "6.90",
+   "price_set": {
+    "presentment_money": {
+     "amount": "6.90",
+     "currency_code": "EUR"
+    },
+    "shop_money": {
+     "amount": "6.90",
+     "currency_code": "EUR"
+    }
+   },
+   "requested_fulfillment_service_id": null,
+   "source": "shopify",
+   "tax_lines": [
+    {
+     "channel_liable": false,
+     "price": "1.20",
+     "price_set": {
+      "presentment_money": {
+       "amount": "1.20",
+       "currency_code": "EUR"
+      },
+      "shop_money": {
+       "amount": "1.20",
+       "currency_code": "EUR"
+      }
+     },
+     "rate": 0.21,
+     "title": "NL btw"
+    }
+   ],
+   "title": "Standard"
+  }
+ ],
+ "source_name": "web",
+ "subtotal_price": "119.00",
+ "subtotal_price_set": {
+  "presentment_money": {
+   "amount": "119.00",
+   "currency_code": "EUR"
+  },
+  "shop_money": {
+   "amount": "119.00",
+   "currency_code": "EUR"
+  }
+ },
+ "tags": "",
+ "tax_exempt": false,
+ "tax_lines": [
+  {
+   "channel_liable": false,
+   "price": "21.85",
+   "price_set": {
+    "presentment_money": {
+     "amount": "21.85",
+     "currency_code": "EUR"
+    },
+    "shop_money": {
+     "amount": "21.85",
+     "currency_code": "EUR"
+    }
+   },
+   "rate": 0.21,
+   "title": "NL btw"
+  }
+ ],
+ "taxes_included": true,
+ "test": false,
+ "total_cash_rounding_payment_adjustment_set": {
+  "presentment_money": {
+   "amount": "0.00",
+   "currency_code": "EUR"
+  },
+  "shop_money": {
+   "amount": "0.00",
+   "currency_code": "EUR"
+  }
+ },
+ "total_cash_rounding_refund_adjustment_set": {
+  "presentment_money": {
+   "amount": "0.00",
+   "currency_code": "EUR"
+  },
+  "shop_money": {
+   "amount": "0.00",
+   "currency_code": "EUR"
+  }
+ },
+ "total_discounts": "0.00",
+ "total_discounts_set": {
+  "presentment_money": {
+   "amount": "0.00",
+   "currency_code": "EUR"
+  },
+  "shop_money": {
+   "amount": "0.00",
+   "currency_code": "EUR"
+  }
+ },
+ "total_line_items_price": "119.00",
+ "total_line_items_price_set": {
+  "presentment_money": {
+   "amount": "119.00",
+   "currency_code": "EUR"
+  },
+  "shop_money": {
+   "amount": "119.00",
+   "currency_code": "EUR"
+  }
+ },
+ "total_outstanding": "0.00",
+ "total_price": "125.90",
+ "total_price_set": {
+  "presentment_money": {
+   "amount": "125.90",
+   "currency_code": "EUR"
+  },
+  "shop_money": {
+   "amount": "125.90",
+   "currency_code": "EUR"
+  }
+ },
+ "total_shipping_price_set": {
+  "presentment_money": {
+   "amount": "6.90",
+   "currency_code": "EUR"
+  },
+  "shop_money": {
+   "amount": "6.90",
+   "currency_code": "EUR"
+  }
+ },
+ "total_tax": "21.85",
+ "total_tax_set": {
+  "presentment_money": {
+   "amount": "21.85",
+   "currency_code": "EUR"
+  },
+  "shop_money": {
+   "amount": "21.85",
+   "currency_code": "EUR"
+  }
+ },
+ "total_tip_received": "0.00",
+ "total_weight": 450,
+ "updated_at": "2026-12-04T00:53:44+01:00"
+}

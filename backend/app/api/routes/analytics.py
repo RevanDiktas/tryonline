@@ -1156,7 +1156,7 @@ def get_device_metrics(
     # are counted under that device, so store orders that never touched the widget no
     # longer show up here as "unknown".
     def device_of(sid: Optional[str]) -> str:
-        return _classify_device(c.session_user_agent.get(sid or ""))
+        return c.session_device.get(sid or "") or _classify_device(c.session_user_agent.get(sid or ""))
 
     device_tryons: dict[str, set[str]] = defaultdict(set)
     device_atc: dict[str, set[str]] = defaultdict(set)

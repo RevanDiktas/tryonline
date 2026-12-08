@@ -1,0 +1,24 @@
+api_version = "2026-01"
+
+[[extensions]]
+name = "TryOn checkout pixel"
+handle = "tryon-pixel"
+type = "web_pixel_extension"
+runtime_context = "strict"
+
+# Shopify runs this pixel only when the shopper allows analytics in the store's banner.
+[extensions.customer_privacy]
+analytics = true
+marketing = false
+preferences = false
+sale_of_data = "disabled"
+
+# Filled by the app's webPixelCreate call at install: {"shop": "<store>.myshopify.com"}.
+# The pixel prefers init.data.shop.myshopifyDomain and falls back to this.
+[extensions.settings]
+type = "object"
+
+[extensions.settings.fields.shop]
+name = "Shop domain"
+description = "The store's myshopify.com domain"
+type = "single_line_text_field"

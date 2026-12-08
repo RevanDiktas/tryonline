@@ -97,6 +97,7 @@
       "widgetBase": "https://tryon.global",
       "shop": {{ shop.permanent_domain | json }},
       "productId": {{ product.handle | json }},
+      "shopifyProductId": {{ product.id | json }},
       "productName": {{ product.title | json }},
       "productType": {{ product.type | json }},
       "productImage": {{ product.featured_image | image_url: width: 400 | json }},

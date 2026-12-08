@@ -925,3 +925,213 @@ export async function createAvatarWithFallback(
     };
   }
 }
+
+// --- Intelligence (brand actions, size curves, shopper groups, readiness) ---
+// Contract: docs/plans/2026-12-05_PIPELINE_CONTRACTS.md sections 3 and 3b; the source of truth is
+// backend/app/api/routes/intelligence.py. Every route is brand-scoped (get_brand_shop); `shop` is
+// passed so brands with several stores work. Until migration 013 is applied, reads return the empty
+// shape plus `note` and writes return 503.
+export type IntelligenceActionStatus = 'proposed' | 'accepted' | 'dismissed' | 'executed' | 'snoozed' | 'expired';
+export type IntelligenceAutonomy = 'suggest' | 'one_click' | 'auto';
+export type IntelligenceDecision = 'accept' | 'dismiss' | 'execute' | 'snooze';
+export type IntelligenceReasonCode = 'wrong_data' | 'already_done' | 'not_priority' | 'other';
+export type IntelligenceEvidenceUnit =
+  | 'orders_via_size_finder' | 'orders_with_return_outcome' | 'size_checks' | 'shoppers' | 'visits';
+
+export interface IntelligenceSignal {
+  kind: string;
+  subject_type: string;
+  subject_id: string | null;
+  metrics: Record<string, unknown>;
+  evidence_n: number;
+  confidence: number;
+}
+
+/** Difference-in-differences against untouched comparable products only (3b.3). */
+export interface IntelligenceActionOutcome {
+  metric: string;
+  baseline: number | null;
+  observed: number | null;
+  delta: number | null;
+  realised_eur: number | null;
+  n: number | null;
+  measured_at: string;
+}
+
+/** Common keys on every action payload (3b.5), plus the per-type keys. */
+export interface IntelligenceActionPayload {
+  impact_low_eur?: number;
+  impact_high_eur?: number;
+  impact_label?: 'estimated';
+  impact_human?: string;
+  what_happens?: string;
+  evidence_label?: 'strong' | 'good' | 'early';
+  evidence_text?: string;
+  evidence_n?: number;
+  evidence_unit?: IntelligenceEvidenceUnit;
+  returns_avoided_30d?: number;
+  snoozed_until?: string;
+  product_id?: string | null;
+  region?: string;
+  segment_id?: string;
+  label?: string;
+  curve?: Record<string, number>;
+  current?: Record<string, number>;
+  [key: string]: unknown;
+}
+
+export interface IntelligenceAction {
+  id: string;
+  action_type: string;
+  title: string;
+  rationale: string;
+  payload: IntelligenceActionPayload;
+  impact_eur: number | null;
+  impact_basis: string | null;
+  confidence: number | null;
+  priority: number | null;
+  autonomy_level: IntelligenceAutonomy;
+  status: IntelligenceActionStatus;
+  created_at: string | null;
+  decided_at: string | null;
+  executable: boolean;
+  outcomes: IntelligenceActionOutcome[];
+  signal: IntelligenceSignal | null;
+}
+
+/** 3b.8. accepted_30d equals acted_on_30d (kept for section 3). */
+export interface IntelligenceSummary {
+  open: number;
+  impact_eur_open: number;
+  accepted_30d: number;
+  acted_on_30d: number;
+  dismissed_30d: number;
+  total_30d: number;
+  accept_rate: number | null;
+  realised_eur_30d: number;
+}
+
+export interface IntelligenceActionsResponse {
+  actions: IntelligenceAction[];
+  summary: IntelligenceSummary;
+  note?: string;
+}
+
+export interface IntelligenceDecisionBody {
+  decision: IntelligenceDecision;
+  reason?: string;
+  reason_code?: IntelligenceReasonCode;
+  snooze_days?: number;
+}
+
+export interface IntelligenceProduct {
+  product_id: string;
+  title: string;
+  n_size_checks: number;
+  n_orders: number;
+}
+
+export interface IntelligenceSizeRow {
+  size: string;
+  demand_share: number | null;
+  sold_share: number | null;
+  /** Units in stock now; null when unknown. */
+  stock: number | null;
+  recommended_buy_share: number | null;
+  /** All returns of that size. */
+  return_rate: number | null;
+  /** Too-small / too-large returns only. */
+  size_return_rate: number | null;
+}
+
+export interface IntelligenceSizeCurve {
+  product_id: string;
+  title: string | null;
+  n: number;
+  basis: 'body_inputs' | 'corrected_sales' | string | null;
+  sizes: IntelligenceSizeRow[];
+}
+
+export interface IntelligenceSegment {
+  id: string;
+  label: string;
+  share: number;
+  n: number;
+  body: { height_cm?: number | null; weight_kg?: number | null; age_band?: string | null; gender?: string | null };
+  size_mix: Record<string, number>;
+  return_rate: number | null;
+  return_lines?: number;
+  top_styles: Record<string, Record<string, number>>;
+}
+
+export interface IntelligenceSegmentsResponse {
+  segments: IntelligenceSegment[];
+  stable?: boolean;
+  k?: number;
+  measured_at?: string;
+  note?: string;
+}
+
+export interface IntelligenceReadiness {
+  kind: string;
+  label: string;
+  have_n: number;
+  need_n: number;
+  unit: IntelligenceEvidenceUnit;
+  ready: boolean;
+  unlock_text: string;
+}
+
+export interface IntelligenceModelRun {
+  id: string;
+  shop_domain: string;
+  model: string;
+  trained_at: string;
+  n_train: number | null;
+  n_valid: number | null;
+  metrics: Record<string, unknown>;
+  beats_baseline: boolean;
+  promoted: boolean;
+  params?: Record<string, unknown> | null;
+  feature_names?: string[] | null;
+}
+
+const intelParams = (p: Record<string, string | undefined>): Record<string, string> | undefined => {
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(p)) if (v) out[k] = v;
+  return Object.keys(out).length ? out : undefined;
+};
+
+export const intelligenceApi = {
+  getActions(status: IntelligenceActionStatus | 'all' = 'proposed', shop?: string): Promise<IntelligenceActionsResponse> {
+    return fetchApi('/api/intelligence/actions', { params: intelParams({ status, shop }) });
+  },
+  decideAction(id: string, body: IntelligenceDecisionBody, shop?: string): Promise<IntelligenceAction> {
+    return fetchApi(`/api/intelligence/actions/${encodeURIComponent(id)}/decision`, {
+      method: 'POST',
+      params: intelParams({ shop }),
+      body: JSON.stringify(body),
+    });
+  },
+  getSignals(kind?: string, shop?: string): Promise<{ signals: (IntelligenceSignal & { id: string; run_id: string; created_at: string })[]; note?: string }> {
+    return fetchApi('/api/intelligence/signals', { params: intelParams({ kind, shop }) });
+  },
+  getProducts(shop?: string): Promise<{ products: IntelligenceProduct[] }> {
+    return fetchApi('/api/intelligence/products', { params: intelParams({ shop }) });
+  },
+  getSizeCurve(productId: string, shop?: string): Promise<IntelligenceSizeCurve> {
+    return fetchApi('/api/intelligence/size-curve', { params: intelParams({ product_id: productId, shop }) });
+  },
+  getSegments(shop?: string): Promise<IntelligenceSegmentsResponse> {
+    return fetchApi('/api/intelligence/segments', { params: intelParams({ shop }) });
+  },
+  getModels(shop?: string): Promise<{ runs: IntelligenceModelRun[]; note?: string }> {
+    return fetchApi('/api/intelligence/models', { params: intelParams({ shop }) });
+  },
+  getReadiness(shop?: string): Promise<{ signals: IntelligenceReadiness[] }> {
+    return fetchApi('/api/intelligence/readiness', { params: intelParams({ shop }) });
+  },
+  run(shop?: string): Promise<{ run_id: string; n_signals: number; n_actions: number }> {
+    return fetchApi('/api/intelligence/run', { method: 'POST', params: intelParams({ shop }) });
+  },
+};

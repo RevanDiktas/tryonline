@@ -61,7 +61,10 @@
 
     function post(type, payload) {
       if (!iframe || !iframe.contentWindow) return;
-      try { iframe.contentWindow.postMessage(payload ? { type: type, payload: payload } : { type: type }, '*'); } catch (e) {}
+      // Only to the card's own origin: the product message carries the shopper's answers.
+      var origin = 'https://tryon.global';
+      try { origin = new URL(cfg.widgetBase).origin; } catch (e) {}
+      try { iframe.contentWindow.postMessage(payload ? { type: type, payload: payload } : { type: type }, origin); } catch (e) {}
     }
     // The picture of what the shopper is looking at: the selected colour's own image when
     // the variant has one, else the product's main image.
@@ -76,7 +79,7 @@
 
     function sendProduct() {
       var profile = null;
-      try { profile = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null'); } catch (e) {}
+      try { profile = JSON.parse(prefGet(PROFILE_KEY) || 'null'); } catch (e) {}
       post('TRYON_SIZE_PRODUCT', {
         sizes: sizesNow().map(function (s) { return { label: s.label, available: s.available }; }),
         image: imageNow(),
@@ -110,7 +113,7 @@
 
     function buildSrc(silent) {
       var p = new URLSearchParams({
-        shop: cfg.shop, product_id: cfg.productId, product_name: cfg.productName || '',
+        shop: cfg.shop, product_id: cfg.productId, shopify_product_id: String(cfg.shopifyProductId || ''), product_name: cfg.productName || '',
         product_type: cfg.productType || '', variant_id: String(selectedVariantId() || ''),
         country: cfg.country || '', brand_name: cfg.brandName || '', return_url: cfg.returnUrl || '',
         product_image: imageNow(), v: VERSION
@@ -133,6 +136,31 @@
       // On <body>, so position:fixed escapes any transformed ancestor in the theme.
       document.body.appendChild(iframe);
       iframe.src = buildSrc(silent);
+      traffic('tell', iframe);
+    }
+
+    // tryon-traffic.js may be missing (an older theme asset) or fail: never let that stop the card.
+    function traffic(fn, a, b, c, d) {
+      try { var T = window.TryonTraffic; if (T && T[fn]) return T[fn](a, b, c, d); } catch (e) {}
+    }
+
+    // The shopper's answers last past this visit only with preferences consent (tryon-traffic.js
+    // decides); without that script, only for this visit.
+    function prefGet(k) {
+      var v = traffic('prefGet', k);
+      if (v !== undefined) return v;
+      try { return sessionStorage.getItem(k) || localStorage.getItem(k); } catch (e) { return null; }
+    }
+    function prefSet(k, v) {
+      if (window.TryonTraffic && window.TryonTraffic.prefSet) { traffic('prefSet', k, v); return; }
+      try { sessionStorage.setItem(k, v); } catch (e) {}
+    }
+
+    // The store's answer to the card's Add to cart (the one record of it: store-beacon
+    // cart_ok / cart_fail with the variant really added), then the cart's session list.
+    function cartResult(ok, sid, variantId, size) {
+      traffic('cart', ok, sid, variantId, size);
+      traffic('used', sid);
     }
 
     function show() {
@@ -175,8 +203,12 @@
       }, 4000);
     }
 
+    // Counts without consent (no id, no storage); with consent the beacons above count instead.
+    traffic('count', 'widget_shown', true);
+
     btn.addEventListener('click', function () {
       if (isOpen) return;
+      traffic('count', 'widget_opened');
       ensureFrame(false);
       if (ready) show();
       else { wantOpen = true; armFallback(); }
@@ -190,7 +222,7 @@
       if (score > 0) text += ' · ' + Math.round(score) + '% match';
       labelEl.textContent = text;
       btn.setAttribute('data-has-size', '');
-      try { localStorage.setItem(KNOWN_KEY, '1'); } catch (e) {}
+      prefSet(KNOWN_KEY, '1');
     }
 
     function cartRoot() { return (window.Shopify && window.Shopify.routes && window.Shopify.routes.root) || '/'; }
@@ -199,9 +231,20 @@
       var want = String(payload.size || '').toLowerCase().trim();
       var match = null;
       sizesNow().forEach(function (s) { if (s.label.toLowerCase() === want) match = s; });
-      if (!match || !match.available) { console.warn('[TryOn size] No in-stock variant for size', want); return; }
+      if (!match || !match.available) {
+        console.warn('[TryOn size] No in-stock variant for size', want);
+        cartResult(false, payload.session_id, match && match.variantId, want);
+        return;
+      }
+      var added = false;
       var props = { _tryon_size: want, _tryon_source: 'size_finder' };
-      if (payload.session_id) props._tryon_session_id = payload.session_id;
+      // The session id on the line only with analytics consent, marked _tryon_c=1 (the server
+      // treats an unmarked id, as older extensions wrote, as no consent evidence); size and
+      // source carry no id.
+      if (payload.session_id && traffic('allowed')) {
+        props._tryon_session_id = payload.session_id;
+        props._tryon_c = '1';
+      }
       var body = { items: [{ id: Number(match.variantId), quantity: 1, properties: props }] };
       var themeCart = document.querySelector('cart-drawer') || document.querySelector('cart-notification');
       if (themeCart && typeof themeCart.getSectionsToRender === 'function') {
@@ -215,7 +258,13 @@
       })
         .then(function (r) { return r.json(); })
         .then(function (data) {
-          if (!data.items) { console.warn('[TryOn size] Cart rejected:', data.message || data.description || ''); return; }
+          if (!data.items) {
+            console.warn('[TryOn size] Cart rejected:', data.message || data.description || '');
+            cartResult(false, payload.session_id, match.variantId, want);
+            return;
+          }
+          added = true;
+          cartResult(true, payload.session_id, match.variantId, want);
           if (themeRefreshesItself()) return;
           if (themeCart && typeof themeCart.renderContents === 'function' && data.sections) {
             try { themeCart.renderContents(data); document.dispatchEvent(new CustomEvent('cart:refresh', { detail: data })); return; } catch (e) {}
@@ -230,7 +279,11 @@
             if (toggle) { try { toggle.click(); } catch (e) {} }
           });
         })
-        .catch(function (err) { console.error('[TryOn size] Cart add failed:', err); });
+        .catch(function (err) {
+          console.error('[TryOn size] Cart add failed:', err);
+          // A failure after the add was accepted (refreshing the theme's cart) is not a failed add.
+          if (!added) cartResult(false, payload.session_id, match.variantId, want);
+        });
     }
 
     window.addEventListener('message', function (e) {
@@ -238,6 +291,7 @@
       var d = e.data;
       if (d.type === 'TRYON_SIZE_READY') {
         ready = true;
+        traffic('tell', iframe);   // consent first: the card collects nothing new until told
         clearTimeout(fallbackTimer);
         if (closeBtn) closeBtn.style.display = 'none';
         sendProduct();
@@ -247,15 +301,15 @@
       if (d.type === 'TRYON_SIZE_RESULT' && d.payload) {
         setResult(d.payload.size, d.payload.score);
         // The widget showed this shopper a size: count them as a widget shopper and tag
-        // the cart, so their order counts whichever Add to cart button they use.
-        try { if (d.payload.size && window.TryonTraffic) window.TryonTraffic.used(); } catch (e3) {}
+        // the cart with the session, so their order counts whichever Add to cart button they use.
+        if (d.payload.size) { traffic('used', d.payload.session_id); traffic('count', 'size_shown', true); }
       }
       if (d.type === 'TRYON_SIZE_PROFILE' && d.payload && d.payload.profile) {
-        try { localStorage.setItem(PROFILE_KEY, JSON.stringify(d.payload.profile)); localStorage.setItem(KNOWN_KEY, '1'); } catch (e2) {}
+        try { prefSet(PROFILE_KEY, JSON.stringify(d.payload.profile)); prefSet(KNOWN_KEY, '1'); } catch (e2) {}
       }
       // Signed in: load the card quietly on later product pages, so a measurement still
       // being made is picked up and the size appears by itself.
-      if (d.type === 'TRYON_SIZE_ACCOUNT') { try { localStorage.setItem(KNOWN_KEY, '1'); } catch (e2) {} }
+      if (d.type === 'TRYON_SIZE_ACCOUNT') prefSet(KNOWN_KEY, '1');
       if (d.type === 'TRYON_SIZE_CLOSE') close(true);
       if (d.type === 'TRYON_SIZE_ADD_TO_CART' && d.payload) addToCart(d.payload);
       if (d.type === 'TRYON_SIZE_OPEN_TRYON') {
@@ -275,7 +329,7 @@
     // A shopper who has used the size finder before gets their size for this product
     // straight away: load the card hidden once the page is idle and let it answer.
     var known = false;
-    try { known = localStorage.getItem(KNOWN_KEY) === '1'; } catch (e) {}
+    known = prefGet(KNOWN_KEY) === '1';
     if (known) {
       var preload = function () { ensureFrame(true); };
       if ('requestIdleCallback' in window) window.requestIdleCallback(preload, { timeout: 3000 });
