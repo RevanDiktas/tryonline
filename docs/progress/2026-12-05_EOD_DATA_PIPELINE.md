@@ -165,10 +165,14 @@ Still on `feature/data-pipeline`, uncommitted. Nothing deployed, no migration ap
 - Between the backend deploy and the La Fam extension deploy, new La Fam orders arrive unmarked and stay unlinked live; the backfill with `--legacy-until` recovers them. Ship the extension soon after the backend.
 
 ### Still open (low)
-- #5 dismissed (`wrong_data`/`other`, old `not_priority`) actions still claim lines (understates €); `not_priority` never re-proposed after 30 days.
-- #9 data_request exports lose `customer_id` after processing.
 - B: an order_lines write in flight when the process restarts is lost (only the backfill recovers it). Option: a daily reconcile of the last 3 days of orders per shop.
 - F: the 013-missing fallback reads consent as null (harmless now).
+
+### Later the same day
+- Committed `aa76c8d` and pushed `feature/data-pipeline`; Vercel previews built for tryonline, tryonline-cx1g and tryon-shopify.
+- #5 fixed (`881faf6`): every dismissal except a lapsed "not now" stays hidden and claims no order lines; "not now" is proposed again after 30 days.
+- #9 fixed: a data_request export keeps its Shopify customer id until fetched or purged. **013 changed** (the purge now also clears `customer_id`): rerun the BEGIN … ROLLBACK test before applying it.
+- Suites after #5/#9: collection 255, intelligence 85.
 
 ### Next, in order
 Commit → Vercel preview (prove the client IP survives the rewrite) → apply 013 (Revan confirms) → 014 statement by statement → `check_schema.py` → push to feature/analytics → La Fam extension + live test → scope re-approval → activate pixel, sync products → `backfill_order_lines.py --legacy-until <extension go-live> --write`.
