@@ -43,3 +43,4 @@ structlog>=23.2.0
 # Intelligence layer (signals, models)
 numpy>=1.26
 scikit-learn>=1.5
+anthropic>=1.17,<2
