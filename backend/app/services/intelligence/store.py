@@ -54,7 +54,11 @@ def merge_status(existing: Optional[dict], now: datetime) -> tuple[bool, str]:
     if existing is None:
         return True, "proposed"
     st = existing.get("status")
-    if st in ("accepted", "executed", "dismissed"):
+    if st == "dismissed":
+        from app.services.intelligence.actions import dismissal_lapsed
+        # "Not now" comes back after 30 days; every other dismissal stands (#5).
+        return (True, "proposed") if dismissal_lapsed(existing, now) else (False, "dismissed")
+    if st in ("accepted", "executed"):
         return False, st
     if st == "snoozed":
         until = parse_ts(existing.get("snoozed_until") or (existing.get("payload") or {}).get("snoozed_until"))

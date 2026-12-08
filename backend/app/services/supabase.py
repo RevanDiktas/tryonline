@@ -1553,7 +1553,9 @@ class SupabaseService:
              .is_("fetched_at", "null").order("created_at").execute())
         rows = r.data or []
         if rows:
-            self.client.table("compliance_requests").update({"fetched_at": datetime.utcnow().isoformat()}).in_(
+            # delivered: the customer id is no longer needed here (#9)
+            self.client.table("compliance_requests").update({"fetched_at": datetime.utcnow().isoformat(),
+                                                             "customer_id": None}).in_(
                 "id", [x["id"] for x in rows]).execute()
         return rows
 

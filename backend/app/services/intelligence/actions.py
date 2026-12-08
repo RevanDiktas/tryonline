@@ -475,19 +475,28 @@ SPECIFICITY = {("fit_drift", "variant"): 0, ("return_hotspot", "variant"): 0,
 Z_LEFTOVER = 1.645          # one-sided 5%: a broader action's own leftover must stand on its own
 
 
+NOT_PRIORITY_DAYS = 30
+
+
+def dismissal_lapsed(h: dict, now) -> bool:
+    """A 'not_priority' dismissal older than NOT_PRIORITY_DAYS: the action may be proposed again.
+    Every other dismissal (already_done, wrong_data, other, none given) stands."""
+    from datetime import timedelta
+    reason = (h.get("dismiss_reason") or "").split(":", 1)[0].strip()
+    decided = _ts(h.get("decided_at"))
+    return reason == "not_priority" and decided is not None and now - decided >= timedelta(days=NOT_PRIORITY_DAYS)
+
+
 def suppressed_keys(history: list[dict], now=None) -> set:
-    """dedupe_keys the brand already answered: already_done (forever), not_priority (30 days),
-    snoozed (until snoozed_until)."""
-    from datetime import datetime, timedelta, timezone
+    """dedupe_keys the brand answered and that stay hidden: every dismissal except a lapsed
+    not_priority (review 2026-12-08, #5: wrong_data / other stayed hidden by merge_status yet
+    still claimed order lines), and snoozes until snoozed_until."""
+    from datetime import datetime, timezone
     now = now or datetime.now(timezone.utc)
     out = set()
     for h in history or []:
-        reason = (h.get("dismiss_reason") or "").split(":", 1)[0].strip()
         status = h.get("status")
-        decided = _ts(h.get("decided_at"))
-        if status == "dismissed" and reason == "already_done":
-            out.add(h["dedupe_key"])
-        if status == "dismissed" and reason == "not_priority" and decided and now - decided < timedelta(days=30):
+        if status == "dismissed" and not dismissal_lapsed(h, now):
             out.add(h["dedupe_key"])
         if status == "snoozed":
             until = _ts(h.get("snoozed_until") or (h.get("payload") or {}).get("snoozed_until"))
@@ -560,7 +569,8 @@ def apply_feedback(actions: list[dict], history: list[dict], settings: Settings 
                    now=None) -> list[dict]:
     """What the brand told us before:
       already_done  -> never propose that dedupe_key again
-      not_priority  -> not again for 30 days after the decision
+      wrong_data / other -> that dedupe_key stays dismissed (and claims no order lines)
+      not_priority  -> not again for 30 days after the decision, then proposed again
       snoozed       -> not before snoozed_until (it teaches nothing)
       wrong_data    -> that signal kind's confidence x (1 + accepted) / (1 + accepted + 2 x wrong_data)
     Autonomy: one_click only when >= one_click_min_accepted actions of the type were accepted or

@@ -655,3 +655,39 @@ def test_I6_region_price_ignores_unpriced_lines():
     found, _ = return_hotspot.detect(ds, DEFAULT_SETTINGS)
     fr = next(f for f in found if f.subject_type == "region" and f.subject_id == "FR")
     assert fr.metrics["avg_unit_price_eur"] == 100.0
+
+
+# ---------------------------------------------------------------- review 4 (2026-12-08), #5
+
+@pytest.mark.parametrize("reason", ["wrong_data: sizes are new", "other: doesn't apply", "already_done"])
+def test_r4_5_every_dismissal_claims_nothing(reason):
+    """A dismissed action stays hidden (merge_status), so it must not keep its order lines:
+    the broader action prices them instead."""
+    ds, fit, prod, truth = _example(0.1)
+    now = datetime.now(timezone.utc)
+    hist = [{"dedupe_key": "add_fit_note:fit_drift:p1:M", "action_type": "add_fit_note", "status": "dismissed",
+             "dismiss_reason": reason, "decided_at": now.isoformat()}]
+    acts = A.build_all([fit, prod], ds, history=hist, now=now)
+    assert [a["action_type"] for a in acts] == ["review_product"]
+    assert abs(_claimed(acts) - truth) < 0.5
+    assert not acts[0]["payload"].get("also_explains")
+
+
+def test_r4_5_not_priority_comes_back_after_30_days():
+    from app.services.intelligence.store import merge_status
+    ds, fit, prod, _ = _example(0.1)
+    now = datetime.now(timezone.utc)
+    for days, back in ((5, False), (31, True)):
+        h = {"dedupe_key": "add_fit_note:fit_drift:p1:M", "action_type": "add_fit_note", "status": "dismissed",
+             "dismiss_reason": "not_priority: later", "decided_at": (now - timedelta(days=days)).isoformat()}
+        acts = A.build_all([fit, prod], ds, history=[h], now=now)
+        assert any(a["action_type"] == "add_fit_note" for a in acts) is back
+        assert merge_status(h, now) == ((True, "proposed") if back else (False, "dismissed"))
+
+
+@pytest.mark.parametrize("reason", ["already_done", "wrong_data: x", "other", None])
+def test_r4_5_other_dismissals_stay_dismissed(reason):
+    from app.services.intelligence.store import merge_status
+    now = datetime.now(timezone.utc)
+    h = {"status": "dismissed", "dismiss_reason": reason, "decided_at": (now - timedelta(days=400)).isoformat()}
+    assert merge_status(h, now) == (False, "dismissed")

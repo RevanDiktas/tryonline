@@ -166,9 +166,13 @@ def process_once(row_id) -> bool:
         print(f"[compliance] !!! {level} {row['topic']} shop={row['shop_domain']} request={row_id} "
               f"attempt {attempts}/{MAX_ATTEMPTS}: {e}")
         return False
+    # A data_request export keeps its Shopify customer id until the merchant fetches it (or the
+    # 30-day purge), so they know whose export it is; redact records drop it now (#9).
+    keep_customer = row.get("topic") == "customers/data_request"
     supabase_service.update_compliance_request(row_id, {
         "status": "done", "attempts": attempts, "last_error": None, "processed_at": _now(),
-        "processing_until": None, "customer_id": None, "payload": _scrubbed_payload(row.get("payload")),
+        "processing_until": None, "payload": _scrubbed_payload(row.get("payload")),
+        **({} if keep_customer else {"customer_id": None}),
         **result})
     print(f"[compliance] {row['topic']} shop={row['shop_domain']} request={row_id} done (attempt {attempts})")
     return True

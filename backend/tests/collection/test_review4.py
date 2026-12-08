@@ -332,3 +332,36 @@ def test_r4_c_pixel_link_stored_during_write_is_applied(app_client, fake_db, mon
     orders.write_order_lines(SHOP, order)
     [row] = fake_db.tables["order_lines"]
     assert row["attribution"] == "cart_session" and row["session_id"] == S1
+
+
+# ---------------------------------------------------------------- #9 export keeps its customer
+
+def test_r4_9_export_keeps_customer_id_until_fetched(app_client, fake_db):
+    from app.api.deps import get_brand_shop
+    import app.main as main
+    payload = {"shop_domain": SHOP, "customer": {"id": 4242, "email": "a@example.test"},
+               "orders_requested": [], "data_request": {"id": 88}}
+    assert post_webhook(app_client, "compliance", payload, "customers/data_request").status_code == 200
+    [rec] = fake_db.tables["compliance_requests"]
+    assert rec["status"] == "done" and rec["customer_id"] == "4242"
+    main.app.dependency_overrides[get_brand_shop] = lambda: SHOP
+    try:
+        [exp] = app_client.get("/api/brand/compliance-exports").json()["exports"]
+        assert exp["customer_id"] == "4242" and exp["request_id"] == "88"
+    finally:
+        main.app.dependency_overrides.pop(get_brand_shop, None)
+    assert fake_db.tables["compliance_requests"][0]["customer_id"] is None   # gone once delivered
+
+
+def test_r4_9_redact_still_clears_customer_id(app_client, fake_db):
+    payload = {"shop_domain": SHOP, "customer": {"id": 4242, "email": "a@example.test"}, "orders_to_redact": []}
+    post_webhook(app_client, "compliance", payload, "customers/redact")
+    [rec] = fake_db.tables["compliance_requests"]
+    assert rec["status"] == "done" and rec.get("customer_id") is None
+
+
+def test_r4_9_purge_clears_export_customer_id():
+    from tests.collection.conftest import BACKEND
+    sql = (BACKEND / "migrations" / "013_order_lines_and_session_context.sql").read_text()
+    body = sql.split("CREATE OR REPLACE FUNCTION purge_expired_pipeline_data()", 1)[1].split("END $$;", 1)[0]
+    assert "SET export = NULL, customer_id = NULL" in body

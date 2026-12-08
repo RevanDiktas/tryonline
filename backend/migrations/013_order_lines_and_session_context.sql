@@ -338,7 +338,8 @@ BEGIN
   DELETE FROM interaction_points  WHERE created_at < now() - interval '180 days';                    GET DIAGNOSTICS a = ROW_COUNT;
   DELETE FROM session_body_inputs WHERE created_at < now() - interval '24 months' AND user_id IS NULL; GET DIAGNOSTICS b = ROW_COUNT;
   DELETE FROM consent_log         WHERE created_at < now() - interval '36 months';                   GET DIAGNOSTICS c = ROW_COUNT;
-  UPDATE compliance_requests SET export = NULL WHERE export IS NOT NULL AND topic = 'customers/data_request'
+  UPDATE compliance_requests SET export = NULL, customer_id = NULL
+    WHERE (export IS NOT NULL OR customer_id IS NOT NULL) AND topic = 'customers/data_request'
     AND (fetched_at IS NOT NULL OR created_at < now() - interval '30 days');
   RETURN jsonb_build_object('interaction_points', a, 'session_body_inputs', b, 'consent_log', c);
 END $$;
