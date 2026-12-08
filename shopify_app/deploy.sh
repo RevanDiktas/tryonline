@@ -39,6 +39,14 @@ rm -f extensions/tryon-widget/._* \
       extensions/tryon-widget/assets/._* \
       2>/dev/null || true
 
+# 4b. Extensions with their own npm dependencies (the web pixel imports
+#     @shopify/web-pixels-extension) need them installed in the copy to bundle.
+for pkg in extensions/*/package.json; do
+  [ -f "$pkg" ] || continue
+  echo "Installing dependencies for $(dirname "$pkg") ..."
+  (cd "$(dirname "$pkg")" && npm install --no-audit --no-fund --silent)
+done
+
 # 5. Prevent macOS from creating ._* when CLI builds the bundle
 export COPYFILE_DISABLE=1
 
