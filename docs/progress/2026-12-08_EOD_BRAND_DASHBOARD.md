@@ -1,6 +1,6 @@
 # 2026-12-08 end of day: brand dashboard preview, live on La Fam's data
 
-Branch: `feature/data-pipeline` (worktree `/Volumes/SanDisk/mvp_pipeline-data`). **Nothing committed, nothing deployed.**
+Branch: `feature/data-pipeline` (worktree `/Volumes/SanDisk/mvp_pipeline-data`). Committed as a67b29a (not pushed, not deployed).
 The demo ran locally through a key-gated Cloudflare quick tunnel. It is shut down, and that URL is gone.
 
 ## Where it ended
@@ -63,7 +63,7 @@ Revan: "This looks way better… for the rest really good." His last change requ
 - **Fit**: 32.6% of quiz answers ask for a loose fit, while 20.7% of fit-tagged items sold are relaxed or oversized.
 
 ## Open items, in order
-1. **Commit** the data-worktree changes on `feature/data-pipeline`. Decide first whether `frontend/components/brand-preview/lafamGeo.ts` (superseded by the live data) gets deleted.
+1. Committed as a67b29a; `lafamGeo.ts` deleted (unused). Push when ready.
 2. **Before deploying**:
    - Set `ANTHROPIC_API_KEY` on Railway.
    - Add the GeoNames credit to the page.
