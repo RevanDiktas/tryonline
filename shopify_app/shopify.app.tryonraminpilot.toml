@@ -51,3 +51,7 @@ redirect_urls = [
 
 [pos]
 embedded = false
+
+# Origins the theme extension and web pixel contact (Shopify requires the list).
+[network_access]
+allowed_sources = ["https://tryon.global"]
