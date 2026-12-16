@@ -498,6 +498,37 @@ async def consent(request: Request):
     return done
 
 
+def _visitor_consented(shop: str, visitor_id: Optional[str]) -> bool:
+    """The visitor's latest consent_log row in this shop says analytics=true. Fails closed."""
+    if not visitor_id:
+        return False
+    try:
+        state = supabase_service.consent_states(shop, [visitor_id], datetime.now(timezone.utc).isoformat())
+    except Exception as e:
+        print(f"[events] consent lookup failed: {e}")
+        return False
+    return (state.get(visitor_id) or {}).get("analytics") is True
+
+
+@router.post("/client-link", status_code=204)
+@limiter.limit("30/minute")
+async def client_link(request: Request):
+    """TryOn Web Pixel, page_viewed (migration 016): Shopify's client id seen with our visitor
+    id. Kept only for a known shop and a visitor whose latest consent answer is yes (the
+    pixel itself only runs with consent). Always 204."""
+    done = Response(status_code=204)
+    try:
+        pair = beacons.parse_client_link(await request.body())
+        if pair is None or not _known_shop(pair["shop_domain"]):
+            return done
+        if not _visitor_consented(pair["shop_domain"], pair["visitor_id"]):
+            return done
+        supabase_service.upsert_client_link(pair["shop_domain"], pair["client_id"], pair["visitor_id"])
+    except Exception as e:
+        print(f"[client-link] dropped: {e}")
+    return done
+
+
 @router.post("/checkout-pixel")
 @limiter.limit("30/minute")
 async def checkout_pixel(request: Request):
@@ -519,6 +550,12 @@ async def checkout_pixel(request: Request):
         link["session_ids"] = [sid for sid in claimed if sid in found and not found[sid].get("is_minor")
                                and found[sid].get("consent_analytics") is not False and sid not in _MINOR_SESSIONS]
         link.pop("order_id", None)  # never a join key: the paid order's checkout_token is
+        # The browser lost tryon_vid (Safari clears it after 7 days): Shopify's client id finds
+        # the widget visitor it was last seen with, if that visitor still consents.
+        if not link.get("visitor_id") and link.get("client_id"):
+            found_vid = supabase_service.visitor_for_client(shop, link["client_id"])
+            if found_vid and _visitor_consented(shop, found_vid):
+                link["visitor_id"] = found_vid
         if not link.get("visitor_id") and not link["session_ids"]:
             return done  # nothing that could link the order
         existing = supabase_service.get_checkout_link(shop, link["checkout_token"])

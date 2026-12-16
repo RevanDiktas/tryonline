@@ -19,6 +19,14 @@ its session_ids join the cart sessions and its visitor id the cart visitor, so B
 Shop Pay orders that skip the cart still attribute. Only source_name 'web' orders attribute;
 pos / draft / app orders are stored with attribution 'none' (amendment 6).
 
+Same cart (Revan, 2026-12-16): a session named by this order's own cart (a line property or
+the cart attributes) links even when its consent is unknown, so a shopper on a store with no
+cookie banner who used the size finder and then bought from that cart counts, whichever Add
+to cart button they used. The widget writes those ids without consent only into the cart the
+shopper is using, nothing on the device. An explicit refusal, a minor's session and a
+withdrawn visitor still never link. Cross-visit links (the cart's visitor id, the pixel) still
+need consent.
+
 Sizes are stored canonical (canonical_size): trimmed, upper-case, 2XL -> XXL, so a bought "L"
 and a recommended "l" compare equal.
 """
@@ -488,8 +496,8 @@ def session_eligible(
       null   eligible when the visitor's latest consent_log row at or before the order says
              analytics=true (`consented_visitors`; the visitor is the session's own or the
              cart's / pixel's, passed as `visitor_id`), or when `via_line_property`: the
-             session id came from the bought line's own property AND that line carries the
-             consent marker (or the backfill runs in legacy mode; the caller decides, R4-1).
+             session id came from this order's own cart (a line property or the cart
+             attributes; same-cart rule, Revan 2026-12-16).
     Always: same shop (case-insensitive), not a minor's, neither the session's visitor nor
     the passed visitor withdrawn before the order, inside the window."""
     if not isinstance(session, dict):
@@ -573,10 +581,8 @@ def build_order_lines(
                      analytics=false: their cart, pixel and session ids are ignored.
     consented_visitors visitor ids whose latest consent_log row at or before the order says
                      analytics=true: their sessions with unknown (null) consent are eligible.
-    legacy_line_property backfill only (Revan, 2026-12-08): a line property without the consent
-                     marker counts as a line-property link for a consent-unknown session, for
-                     orders placed before the extension that writes the marker. Withdrawal,
-                     refusal and minors still win.
+    legacy_line_property kept for callers; since the same-cart rule (2026-12-16) every line
+                     property counts, marked or not.
     Every session must pass session_eligible (shop, minor, consent, window): a session id in
     a line property or cart attribute is a claim, not proof (review 2026-12-05, #1).
     Rows carry no outcome columns, so an upsert never resets a return already recorded.
@@ -610,7 +616,8 @@ def build_order_lines(
     vsessions = [s for s in (visitor_sessions or []) if isinstance(s, dict) and ok(s)]
     # Newest first; cart sessions keep the cart's own order.
     vsessions.sort(key=lambda s: parse_ts(s.get("created_at")) or ordered_at, reverse=True)
-    cart_sessions = [sessions[sid] | {"id": sid} for sid in cart_ids if sid in sessions and ok(sessions[sid])]
+    # Same cart: the order's own cart attributes count without recorded consent (module doc).
+    cart_sessions = [sessions[sid] | {"id": sid} for sid in cart_ids if sid in sessions and ok(sessions[sid], line_prop=True)]
     # Pixel session ids came from the browser after checkout: only sessions started before
     # the order count (review #2).
     cart_sessions += [sessions[sid] | {"id": sid} for sid in link_ids if sid in sessions and ok(sessions[sid], strict=True)]
@@ -643,7 +650,8 @@ def build_order_lines(
 
         sid = line_session_id(li) if web and not cart_withdrawn else None
         prop_session = sessions.get(sid) if sid else None
-        line_evidence = legacy_line_property or line_consent_marked(li)
+        # Same cart: the bought line's own session id counts with or without the consent marker.
+        line_evidence = True
         if not web:
             pass  # pos / draft / app orders: stored, never attributed
         elif prop_session is not None and ok(prop_session, line_prop=line_evidence) and pid and \

@@ -57,9 +57,16 @@ def test_r4_1_marked_line_with_unknown_consent_links():
     assert row["attribution"] == "line_property"
 
 
-def test_r4_1_unmarked_line_with_unknown_consent_does_not_link_live():
+def test_r4_1_unmarked_line_with_unknown_consent_links_same_cart():
+    """Same-cart rule (2026-12-16): the bought line's own session id links, marker or not."""
     order = _order(marked=False)
     [row] = A.build_order_lines(order, {S1: _sess(order, consent_analytics=None)}, [], NOW, shop_domain=SHOP)
+    assert row["attribution"] == "line_property" and row["session_id"] == S1
+
+
+def test_r4_1_unmarked_line_refused_session_never_links():
+    order = _order(marked=False)
+    [row] = A.build_order_lines(order, {S1: _sess(order, consent_analytics=False)}, [], NOW, shop_domain=SHOP)
     assert row["attribution"] == "none" and row["session_id"] is None
 
 
@@ -91,16 +98,16 @@ def test_r4_1_legacy_mode_still_never_links_refusal_or_minor():
         assert row["attribution"] == "none"
 
 
-def test_r4_1_la_fam_old_extension_order_unlinked_live(app_client, fake_db):
-    """la-fam-11 order through the webhook: no marker, consent unknown -> none (the backfill
-    in legacy mode links it later)."""
+def test_r4_1_la_fam_old_extension_order_links_same_cart(app_client, fake_db):
+    """la-fam-11 order through the webhook: no marker, consent unknown -> the line's own
+    session links (same-cart rule, 2026-12-16)."""
     data = load_fixture("sessions_linked.json")
     for d in data.values():
         fake_db.tables["tryon_sessions"].append(dict(d["session"]) | {"consent_analytics": None})
     assert post_webhook(app_client, "orders-paid", load_fixture("order_18714998866250.json"),
                         "orders/paid").status_code == 200
     rows = {r["line_id"]: r for r in fake_db.tables["order_lines"]}
-    assert rows["49651198361930"]["attribution"] == "none"
+    assert rows["49651198361930"]["attribution"] == "line_property"
 
 
 # ---------------------------------------------------------------- R4-2 withdrawal wins
@@ -156,7 +163,7 @@ def test_r4_3_inference_skips_withdrawn_even_in_legacy():
 
 
 def test_r4_3_backfill_legacy_cutoff():
-    """Orders before --legacy-until: unmarked line properties link; after: they do not."""
+    """Same-cart rule (2026-12-16): unmarked line properties link whatever --legacy-until says."""
     B = _backfill()
     order = _order(marked=False)
     sessions = {S1: _sess(order, consent_analytics=None)}
@@ -166,9 +173,9 @@ def test_r4_3_backfill_legacy_cutoff():
     [row] = B.backfill_order(order, SHOP, sessions, claimed=set(), legacy_until=before, consent_rows=[], **kw)
     assert row["attribution"] == "line_property"
     [row] = B.backfill_order(order, SHOP, sessions, claimed=set(), legacy_until=after, consent_rows=[], **kw)
-    assert row["attribution"] == "none"
+    assert row["attribution"] == "line_property"
     [row] = B.backfill_order(order, SHOP, sessions, claimed=set(), legacy_until=None, consent_rows=[], **kw)
-    assert row["attribution"] == "none"
+    assert row["attribution"] == "line_property"
 
 
 def test_r4_3_backfill_honours_withdrawal():

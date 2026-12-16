@@ -5,19 +5,22 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const { tryonPixel, ENDPOINT } = await import(pathToFileURL(path.resolve(here, '../../../shopify_app/extensions/tryon-pixel/src/handler.js')));
+const { tryonPixel, ENDPOINT, LINK_ENDPOINT } = await import(pathToFileURL(path.resolve(here, '../../../shopify_app/extensions/tryon-pixel/src/handler.js')));
 const S1 = '11111111-2222-4333-8444-555555555555', S2 = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
 
-async function run({ store = {}, event, init = { data: { shop: { myshopifyDomain: 'Test-Store.myshopify.com' } } }, settings = {}, failFetch = false, throwStorage = false }) {
+async function run({ store = {}, event, init = { data: { shop: { myshopifyDomain: 'Test-Store.myshopify.com' } } }, settings = {}, failFetch = false, throwStorage = false, on = 'checkout_completed' }) {
   const subs = {}, sent = [];
   globalThis.fetch = async (url, opts) => { sent.push({ url, opts }); if (failFetch) throw new Error('offline'); return { ok: true }; };
   tryonPixel({
     analytics: { subscribe: (name, fn) => { subs[name] = fn; } },
-    browser: { localStorage: { getItem: async (k) => { if (throwStorage) throw new Error('denied'); return store[k] ?? null; } } },
+    browser: { localStorage: {
+      getItem: async (k) => { if (throwStorage) throw new Error('denied'); return store[k] ?? null; },
+      setItem: async (k, v) => { if (throwStorage) throw new Error('denied'); store[k] = String(v); },
+    } },
     init, settings,
   });
-  assert.deepEqual(Object.keys(subs), ['checkout_completed']);
-  await subs.checkout_completed(event);
+  assert.deepEqual(Object.keys(subs).sort(), ['checkout_completed', 'page_viewed']);
+  await subs[on](event);
   return sent;
 }
 const ev = (order = { id: 'gid://shopify/OrderIdentity/5551234' }) => ({ name: 'checkout_completed', data: { checkout: { token: 'ck_abc', order } } });
@@ -72,4 +75,33 @@ await t('review 12: both present: local vid wins, session lists merged without d
   assert.equal(b.vid, 'v_0123456789abcdef');
   assert.deepEqual(b.sids, [S1, S2]);
 });
+const CID = 'c1f2e3d4-aaaa-4bbb-8ccc-0123456789ab';
+await t('checkout with only Shopify\'s client id: sent with cid, no vid', async () => {
+  const sent = await run({ event: { ...ev(), clientId: CID } });
+  assert.equal(sent.length, 1);
+  const b = JSON.parse(sent[0].opts.body);
+  assert.equal(b.cid, CID); assert.equal(b.vid, undefined); assert.deepEqual(b.sids, []);
+});
+await t('checkout of a widget shopper carries cid next to vid', async () => {
+  const b = JSON.parse((await run({ store: { tryon_vid: 'v_0123456789abcdef' }, event: { ...ev(), clientId: CID } }))[0].opts.body);
+  assert.equal(b.vid, 'v_0123456789abcdef'); assert.equal(b.cid, CID);
+});
+await t('junk client id is not sent', async () => {
+  assert.equal((await run({ event: { ...ev(), clientId: '<x>' } })).length, 0);
+});
+await t('page_viewed: widget visitor pairs vid with cid once a day', async () => {
+  const store = { tryon_vid: 'v_0123456789abcdef' };
+  const pv = { name: 'page_viewed', clientId: CID };
+  const sent = await run({ store, event: pv, on: 'page_viewed' });
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].url, LINK_ENDPOINT);
+  assert.deepEqual(JSON.parse(sent[0].opts.body), { shop: 'test-store.myshopify.com', vid: 'v_0123456789abcdef', cid: CID });
+  assert.equal((await run({ store, event: pv, on: 'page_viewed' })).length, 0);   // same day: not again
+});
+await t('page_viewed: no tryon_vid, or no client id: nothing sent', async () => {
+  assert.equal((await run({ event: { clientId: CID }, on: 'page_viewed' })).length, 0);
+  assert.equal((await run({ store: { tryon_vid: 'v_0123456789abcdef' }, event: {}, on: 'page_viewed' })).length, 0);
+  await run({ event: null, on: 'page_viewed', throwStorage: true });
+});
+
 console.log(`\n${n} pixel tests passed`);

@@ -6,7 +6,7 @@ import traceback
 from supabase import create_client, Client
 from functools import lru_cache
 from typing import Optional, Dict, Any, Tuple
-from datetime import datetime
+from datetime import datetime, timezone
 
 from app.config import get_settings
 
@@ -1175,6 +1175,25 @@ class SupabaseService:
             print(f"[Supabase] get_checkout_link: {e}")
         return None
 
+    def upsert_client_link(self, shop: str, client_id: str, visitor_id: str) -> None:
+        """Shopify's client id seen with our visitor id (migration 016)."""
+        now = datetime.now(timezone.utc).isoformat()
+        self.client.table("shopify_client_links").upsert(
+            {"shop_domain": shop, "client_id": client_id, "visitor_id": visitor_id, "last_seen_at": now},
+            on_conflict="shop_domain,client_id,visitor_id").execute()
+
+    def visitor_for_client(self, shop: str, client_id: Optional[str]) -> Optional[str]:
+        """The widget visitor most recently seen with this Shopify client id, or None."""
+        if not client_id:
+            return None
+        try:
+            r = (self.client.table("shopify_client_links").select("visitor_id").eq("shop_domain", shop)
+                 .eq("client_id", client_id).order("last_seen_at", desc=True).limit(1).execute())
+            return r.data[0]["visitor_id"] if r.data else None
+        except Exception as e:
+            print(f"[Supabase] visitor_for_client: {e}")
+        return None
+
     def consent_states(self, shop: str, visitor_ids: list, until_iso: str) -> Dict[str, Dict[str, Any]]:
         """Latest consent_log row per visitor at or before `until_iso`. Raises when the lookup
         fails: an empty answer would read as "nobody withdrew" (review 2026-12-08, R4-4)."""
@@ -1293,7 +1312,8 @@ class SupabaseService:
 
     # --- compliance (amendment 8) ---
 
-    _CUSTOMER_TABLES = ("session_body_inputs", "interaction_points", "consent_log", "checkout_links")
+    _CUSTOMER_TABLES = ("session_body_inputs", "interaction_points", "consent_log", "checkout_links",
+                        "shopify_client_links")
 
     def find_customer_order_lines(self, shop: str, customer_id: Optional[str], order_ids: list,
                                   email_hash: Optional[str]) -> list:
@@ -1359,6 +1379,7 @@ class SupabaseService:
                                       + sel("session_body_inputs", "user_id", [user_id] if user_id else []))
         out["interaction_points"] = sel("interaction_points", "session_id", sessions) + sel("interaction_points", "visitor_id", visitors)
         out["consent_log"] = sel("consent_log", "visitor_id", visitors)
+        out["shopify_client_links"] = sel("shopify_client_links", "visitor_id", visitors)
         out["checkout_links"] = sel("checkout_links", "visitor_id", visitors) + sel("checkout_links", "order_id", orders)
         keys = visitors + ([f"e:{email_hash}"] if email_hash else []) + ([f"u:{user_id}"] if user_id else [])
         out["shopper_brand_stats"] = sel("shopper_brand_stats", "shopper_key", keys)
@@ -1405,6 +1426,7 @@ class SupabaseService:
         delete("interaction_points", "session_id", sessions)
         delete("interaction_points", "visitor_id", visitors)
         delete("consent_log", "visitor_id", visitors)
+        delete("shopify_client_links", "visitor_id", visitors)
         delete("checkout_links", "visitor_id", visitors)
         delete("checkout_links", "order_id", orders)
         delete("shopper_brand_stats", "shopper_key", visitors + ([f"e:{email_hash}"] if email_hash else [])
@@ -1427,7 +1449,7 @@ class SupabaseService:
 
     SHOP_TABLES = (
         "order_lines", "session_body_inputs", "interaction_points", "consent_log", "checkout_links",
-        "product_attributes", "shopper_brand_stats", "brand_actions", "brand_signals", "model_runs",
+        "shopify_client_links", "product_attributes", "shopper_brand_stats", "brand_actions", "brand_signals", "model_runs",
     )
 
     def redact_shop(self, shop: str) -> Dict[str, Any]:

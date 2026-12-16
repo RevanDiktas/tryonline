@@ -12,6 +12,12 @@
     Counts the shopper once per day and tags the cart with _tryon_visitor_id,
     _tryon_session_id (latest) and _tryon_session_ids (last 10, newest last). Cart attributes
     survive line edits, so the order is linked whichever Add to cart button they use.
+  - Same cart without consent (Revan, 2026-12-16): a shopper who has not answered the banner
+    (or a store with none, e.g. La Fam) still gets the session ids on the cart they are using,
+    and nothing else: no visitor id, nothing in this device's storage, no beacon. The order
+    from that cart links to the size finder they used; a later visit in a new cart does not.
+    An explicit refusal still gets nothing and clears the cart's ids. sameCart() says whether
+    the widget may put its session id on the line.
   - cart(ok, sessionId, variantId, size): the store accepted or refused the widget's add.
   - count(kind): without consent, an aggregate count only ({t:'n', shop, k, product_id}): no
     id, no storage, no dedupe. Kinds: pdp_view, widget_shown, widget_opened, size_shown,
@@ -184,25 +190,26 @@
     beacon('/api/events/store-beacon', { t: 'n', shop: SHOP, k: k, product_id: PRODUCT });
   }
 
-  // The shopper refused analytics: forget them on this device and stop.
+  // Analytics not allowed: forget them on this device and stop. The cart's session ids stay
+  // unless the shopper explicitly refused (they are the same-cart link, see the header).
   var STORED = ['tryon_vid', 'tryon_vid_first', 'tryon_sids', 'tryon_sent_visit', 'tryon_sent_used', 'tryon_consent_sent'];
   function forget() {
     STORED.forEach(function (k) { try { store().removeItem(k); } catch (e) {} });
     try { store('session').removeItem('tryon_touch'); } catch (e) {}
     lastTag = ''; latestSid = null;
-    clearCart();
+    clearCart(refused());
   }
   // ...and on the cart, so an order placed after the refusal is not linked. Line properties
   // already in the cart stay (removing them means re-adding lines); the server ignores them
   // for a visitor whose latest answer is no.
   var CART_ATTRS = ['_tryon_visitor_id', '_tryon_session_id', '_tryon_session_ids'];
-  function clearCart() {
+  function clearCart(all) {
     chain = chain.then(function () {
       return fetch(root() + 'cart.js', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (cart) {
           var a = (cart && cart.attributes) || {}, want = {};
-          CART_ATTRS.forEach(function (k) { if (a[k]) want[k] = ''; });
+          (all ? CART_ATTRS : CART_ATTRS.slice(0, 1)).forEach(function (k) { if (a[k]) want[k] = ''; });
           if (!Object.keys(want).length) return;
           return fetch(root() + 'cart/update.js', {
             method: 'POST', credentials: 'same-origin',
@@ -225,10 +232,13 @@
   var chain = Promise.resolve();
   var lastTag = '';
   var latestSid = null;
+  // Without consent (and no explicit refusal) only the session ids go on: no visitor id, nothing
+  // kept on the device.
   function tagCart(sid) {
-    if (!allowed()) return chain;
-    var vid = visitorId(true);   // null when storage is blocked: the session ids still go on
-    if (sid) keepSid(sid);
+    var consented = allowed();
+    if (!consented && (!sid || !sameCart())) return chain;
+    var vid = consented ? visitorId(true) : null;   // null when storage is blocked: the session ids still go on
+    if (sid && consented) keepSid(sid);
     if (!vid && !sid) return chain;
     var key = vid + '|' + sid;
     if (key === lastTag) return chain;
@@ -252,7 +262,7 @@
             }
           }
           if (!Object.keys(want).length) { lastTag = key; return; }
-          if (!allowed()) return;   // refused while we were reading the cart
+          if (consented ? !allowed() : !sameCart()) return;   // consent changed while we were reading the cart
           // Only our own keys: Shopify merges them into the cart's other attributes.
           return fetch(root() + 'cart/update.js', {
             method: 'POST', credentials: 'same-origin',
@@ -263,6 +273,11 @@
     }).catch(noop);
     return chain;
   }
+
+  // An explicit no from the shopper (not "no answer"). With no banner, or undecided, this is false.
+  function refused() { return analyticsState() === false; }
+  // The session id may go on the cart this shopper is using: allowed, or not refused.
+  function sameCart() { return !refused(); }
 
   // ---- consent: Shopify's banner, our frames, and a log row when the answer changes.
   function consentState() {
@@ -469,6 +484,7 @@
       whenSettled(function () { tell(iframe); });
     },
     allowed: function () { return settled && allowed(); },
+    sameCart: function () { return settled && sameCart(); },
     prefs: function () { return settled && prefsAllowed(); },
     prefGet: prefGet,
     prefSet: prefSet,

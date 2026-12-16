@@ -236,8 +236,30 @@ def consent_changed(new: dict, last: Optional[dict]) -> bool:
 
 # ---------------------------------------------------------------------------- checkout pixel
 
+CLIENT_ID_RE = re.compile(r"^[A-Za-z0-9._:-]{8,128}$")
+
+
+def clean_client_id(v: Any) -> Optional[str]:
+    """Shopify's web pixel event.clientId, or None."""
+    s = str(v or "").strip()
+    return s if CLIENT_ID_RE.match(s) else None
+
+
+def parse_client_link(raw: bytes) -> Optional[dict]:
+    """{shop, vid, cid} from the pixel's page_viewed: our visitor id next to Shopify's."""
+    data = _load(raw, MAX_PIXEL_BYTES)
+    if data is None:
+        return None
+    shop = clean_shop(_first(data, "shop", "shop_domain"))
+    vid = clean_visitor(_first(data, "vid", "visitor_id"))
+    cid = clean_client_id(_first(data, "cid", "client_id"))
+    if not shop or not vid or not cid:
+        return None
+    return {"shop_domain": shop, "visitor_id": vid, "client_id": cid}
+
+
 def parse_checkout_pixel(raw: bytes) -> Optional[dict]:
-    """{shop, vid?, sids?, checkout_token, order_id?} from the TryOn Web Pixel."""
+    """{shop, vid?, cid?, sids?, checkout_token, order_id?} from the TryOn Web Pixel."""
     data = _load(raw, MAX_PIXEL_BYTES)
     if data is None:
         return None
@@ -260,6 +282,7 @@ def parse_checkout_pixel(raw: bytes) -> Optional[dict]:
     return {
         "shop_domain": shop,
         "visitor_id": vid,
+        "client_id": clean_client_id(_first(data, "cid", "client_id")),
         "session_ids": sids[-10:],  # newest last, as the cart attribute
         "checkout_token": token,
         "order_id": order_id,

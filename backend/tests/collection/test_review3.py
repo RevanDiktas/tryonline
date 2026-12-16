@@ -97,12 +97,14 @@ def test_n1_null_session_with_line_property_links():
     assert row["attribution"] == "line_property"
 
 
-def test_n1_null_cart_session_needs_consent_log():
+def test_n1_null_cart_session_links_same_cart():
+    """Same-cart rule (Revan, 2026-12-16): a consent-unknown session in this order's own cart
+    attributes links without a consent_log row (was: needed one)."""
     order = _order()
     order["note_attributes"] += [{"name": "_tryon_session_ids", "value": S1}, {"name": "_tryon_visitor_id", "value": VID}]
     sessions = {S1: _sess(pid=_pid(order), consent_analytics=None)}
     [row] = A.build_order_lines(order, sessions, [], NOW, shop_domain=SHOP)
-    assert row["attribution"] == "none"
+    assert row["attribution"] == "cart_session"
     [row] = A.build_order_lines(order, sessions, [], NOW, shop_domain=SHOP, consented_visitors={VID})
     assert row["attribution"] == "cart_session"
 
@@ -132,14 +134,14 @@ def test_n1_explicit_false_never_links(via):
 
 def test_n1_la_fam_legacy_line_property_links(app_client, fake_db):
     """Live extension la-fam-11: no consent message, so the session stays null, and the
-    widget writes _tryon_session_id on every line without asking. Superseded 2026-12-08
-    (R4-1): live, that is no consent evidence; the backfill's legacy mode links history."""
+    widget writes _tryon_session_id on every line. Same-cart rule (2026-12-16): the line's own
+    session id links, consent unknown."""
     data = load_fixture("sessions_linked.json")
     for sid, d in data.items():
         fake_db.tables["tryon_sessions"].append(dict(d["session"]) | {"consent_analytics": None})
     _paid(app_client, load_fixture("order_18714998866250.json"))
     rows = {r["line_id"]: r for r in fake_db.tables["order_lines"]}
-    assert rows["49651198361930"]["attribution"] == "none"
+    assert rows["49651198361930"]["attribution"] == "line_property"
 
 
 def test_n1_track_null_session_keeps_session_drops_visitor(app_client, fake_db):

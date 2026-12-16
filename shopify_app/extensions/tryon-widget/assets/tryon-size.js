@@ -238,12 +238,11 @@
       }
       var added = false;
       var props = { _tryon_size: want, _tryon_source: 'size_finder' };
-      // The session id on the line only with analytics consent, marked _tryon_c=1 (the server
-      // treats an unmarked id, as older extensions wrote, as no consent evidence); size and
-      // source carry no id.
-      if (payload.session_id && traffic('allowed')) {
+      // The session id on the line unless the shopper refused analytics (same-cart link);
+      // _tryon_c=1 only with consent. The size carries no id.
+      if (payload.session_id && traffic('sameCart')) {
         props._tryon_session_id = payload.session_id;
-        props._tryon_c = '1';
+        if (traffic('allowed')) props._tryon_c = '1';
       }
       var body = { items: [{ id: Number(match.variantId), quantity: 1, properties: props }] };
       var themeCart = document.querySelector('cart-drawer') || document.querySelector('cart-notification');

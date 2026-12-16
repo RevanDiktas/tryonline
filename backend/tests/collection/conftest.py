@@ -43,13 +43,14 @@ NEW_COLUMNS = {
 NEW_TABLES = {
     "order_lines", "session_body_inputs", "consent_log", "interaction_points", "product_attributes",
     "shopper_brand_stats", "checkout_links", "brand_signals", "brand_actions", "model_runs",
-    "compliance_requests", "pipeline_job_runs",
+    "compliance_requests", "pipeline_job_runs", "shopify_client_links",
 }
 UNIQUE = {
     "order_lines": ("shop_domain", "order_id", "line_id"),
     "session_body_inputs": ("session_id",),
     "checkout_links": ("shop_domain", "checkout_token"),
     "product_attributes": ("shop_domain", "product_id"),
+    "shopify_client_links": ("shop_domain", "client_id", "visitor_id"),
 }
 
 
@@ -250,7 +251,7 @@ class Query:
                 if self.table in ("tryon_sessions", "analytics_events") and "id" not in row:
                     row["id"] = str(uuid.uuid4())
                 elif "id" not in row and self.table not in ("session_body_inputs", "checkout_links", "product_attributes",
-                                                            "pipeline_job_runs"):
+                                                            "pipeline_job_runs", "shopify_client_links"):
                     row["id"] = next(self.c.ids)
                 row.setdefault("created_at", self.c.now())
                 if self.table == "order_lines":

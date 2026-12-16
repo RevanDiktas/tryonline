@@ -60,13 +60,12 @@
     /* Line item properties: _tryon_size (lowercase for logic), Size (display in cart: XS, S, M, L, XL) */
     var sizeDisplay = (size === 'xs' ? 'XS' : size === 'xl' ? 'XL' : size.length ? size.charAt(0).toUpperCase() + size.slice(1) : size);
     var properties = { _tryon_size: size, Size: sizeDisplay };
-    /* The session id on the line only with analytics consent (fails closed without tryon-traffic.js),
-       with _tryon_c=1 saying so: older extensions wrote the id without asking, so the server
-       treats an unmarked id as no consent evidence. The size carries no id. */
+    /* The session id on the line unless the shopper refused analytics (same-cart link, fails
+       closed without tryon-traffic.js); _tryon_c=1 only with consent. The size carries no id. */
     var T = window.TryonTraffic;
-    if (payload.session_id && T && T.allowed && T.allowed()) {
+    if (payload.session_id && T && T.sameCart && T.sameCart()) {
       properties[ATTR_KEY] = payload.session_id;
-      properties[CONSENT_MARK] = '1';
+      if (T.allowed && T.allowed()) properties[CONSENT_MARK] = '1';
     }
 
     /* Request same sections the theme would (Dawn: cart-drawer getSectionsToRender().map(s => s.id)) so renderContents(response) can update */

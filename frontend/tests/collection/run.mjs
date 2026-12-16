@@ -31,9 +31,19 @@ async function analyticsStorage(page) {
   }, ANALYTICS_KEYS);
 }
 const countKinds = (state) => H.beacons(state, 'n').map((c) => c.body.k);
-const nothingNew = (state) => {
-  for (const p of ['/api/events/interactions', '/api/events/body-inputs', '/cart/update.js'])
+// sameCart: no answer (not a refusal). The cart the shopper is using may carry the session ids
+// and nothing else (same-cart rule, Revan 2026-12-16); a refusal gets no cart write at all.
+const SAME_CART_KEYS = ['_tryon_session_id', '_tryon_session_ids'];
+const nothingNew = (state, { sameCart = false } = {}) => {
+  for (const p of ['/api/events/interactions', '/api/events/body-inputs'])
     assert.equal(H.calls(state, p).length, 0, p + ' sent without consent');
+  for (const c of H.calls(state, '/cart/update.js')) {
+    assert.ok(sameCart, '/cart/update.js sent without consent');
+    const a = (c.body && c.body.attributes) || {};
+    for (const [k, v] of Object.entries(a))
+      assert.ok(SAME_CART_KEYS.includes(k) || (k === '_tryon_visitor_id' && v === ''), 'cart attribute without consent: ' + k);
+  }
+  assert.equal(state.cart.attributes._tryon_visitor_id || '', '', 'no visitor id on the cart without consent');
   assert.deepEqual(H.beacons(state).filter((c) => c.body.t !== 'n').map((c) => c.body.t), [], 'identified beacons without consent');
   assert.equal(H.tracks(state, 'quiz_answer').length, 0, 'quiz_answer without consent');
 };
@@ -173,7 +183,8 @@ test('consent API errors or hangs: fails closed', async () => {
     await sizeFlow(page, state);
     await H.until(() => H.calls(state, '/cart/add.js').length);
     await H.sleep(3300);
-    nothingNew(state);
+    nothingNew(state, { sameCart: true });
+    assert.ok(await H.until(() => state.cart.attributes._tryon_session_ids), consent + ': same-cart session ids on the cart');
     assert.equal(await H.shopStorage(page, 'tryon_vid'), null, consent + ': no visitor id');
     const s = H.calls(state, '/api/events/tryon-session')[0].body;
     assert.deepEqual(s.context, { consent_analytics: null }, consent + ': unknown, not a refusal');
@@ -358,11 +369,13 @@ test('EEA visitor with no recorded decision (banner app not synced): no collecti
   await sizeFlow(page, state);
   await H.until(() => countKinds(state).includes('cart_ok'));
   await H.sleep(500);
-  nothingNew(state);
+  nothingNew(state, { sameCart: true });
   assert.ok(countKinds(state).includes('pdp_view'));
   assert.deepEqual(await analyticsStorage(page), {});
   assert.deepEqual(H.calls(state, '/api/events/tryon-session')[0].body.context, { consent_analytics: null }, 'undecided: unknown, not a refusal');
-  assert.equal(H.calls(state, '/cart/add.js')[0].body.items[0].properties._tryon_session_id, undefined, 'no session id on the line (EEA, undecided)');
+  const sid = H.calls(state, '/api/events/tryon-session').length && state.cart.attributes._tryon_session_id;
+  assert.ok(sid, 'same cart: session id on the cart (EEA, undecided)');
+  assert.equal(H.calls(state, '/cart/add.js')[0].body.items[0].properties._tryon_session_id, sid, 'same cart: session id on the line (EEA, undecided)');
   assert.equal(H.calls(state, '/cart/add.js')[0].body.items[0].properties._tryon_c, undefined, 'no consent marker (EEA, undecided)');
   noViolations(state, false);
   await context.close();
