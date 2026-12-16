@@ -2,7 +2,12 @@
   TryOn: store traffic, cart attribution and consent, on the store's own page. Loaded by both
   blocks on product pages.
 
-  - visit(): once per visitor per day, a shopper saw a product page that has our button.
+  - visit(): once per visitor per day, a shopper saw a product page that has our button. With
+    analytics allowed, every visit also tags the cart with _tryon_visitor_id (once per page,
+    a moment after load), so an order from a shopper who used the widget on an earlier visit,
+    or who saw the button and never clicked, still names the visitor. The server only calls an
+    order a widget order when that visitor has a real widget session; a visitor id alone
+    attributes nothing (attribution.py, "visitor").
   - used(sessionId): the widget showed this shopper a size or the 3D try-on, or added to cart.
     Counts the shopper once per day and tags the cart with _tryon_visitor_id,
     _tryon_session_id (latest) and _tryon_session_ids (last 10, newest last). Cart attributes
@@ -424,15 +429,23 @@
     try {
       if (!settled) { settle(); return; }
       logConsent();   // a refusal is logged with the id we are about to forget
-      if (allowed()) { send('visit'); firstTouch(); start(); } else { stop(); if (api()) forget(); }
+      if (allowed()) { send('visit'); firstTouch(); start(); tagVisitor(); } else { stop(); if (api()) forget(); }
       syncPrefs();
       tell();
     } catch (e) {}
   }
 
+  // Every consented product-page visit puts the visitor id on the cart, a moment after load so
+  // the page is not slowed. tagCart writes nothing when the cart already carries it.
+  var visitorTagTimer = 0;
+  function tagVisitor() {
+    if (!allowed() || visitorTagTimer) return;
+    visitorTagTimer = setTimeout(function () { visitorTagTimer = 0; if (allowed()) tagCart(null); }, 1200);
+  }
+
   function sidOf(v) { return UUID_RE.test(String(v || '')) ? String(v) : null; }
   window.TryonTraffic = {
-    visit: function () { whenSettled(function () { send('visit'); }); },
+    visit: function () { whenSettled(function () { send('visit'); tagVisitor(); }); },
     used: function (sid) {
       sid = sidOf(sid);
       return new Promise(function (res) {
@@ -465,7 +478,7 @@
   function boot() {
     whenSettled(function () {
       send('visit'); count('pdp_view'); logConsent(); start(); syncPrefs();
-      if (allowed()) firstTouch();   // the landing page's UTM / referrer, before the shopper browses on
+      if (allowed()) { firstTouch(); tagVisitor(); }   // the landing page's UTM / referrer, before the shopper browses on
       if (!allowed() && api()) forget();   // refused (or undecided in the EEA) on an earlier page
     });
     try {
