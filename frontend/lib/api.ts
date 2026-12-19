@@ -1134,4 +1134,14 @@ export const intelligenceApi = {
   run(shop?: string): Promise<{ run_id: string; n_signals: number; n_actions: number }> {
     return fetchApi('/api/intelligence/run', { method: 'POST', params: intelParams({ shop }) });
   },
+  /** The brand overview's numbers for a date range (Amsterdam days, end inclusive) or the last `days` days. */
+  getDashboard<T = unknown>(q: { days?: number; start?: string; end?: string }, shop?: string): Promise<T> {
+    return fetchApi('/api/intelligence/dashboard', {
+      params: intelParams({ shop, days: q.days ? String(q.days) : undefined, start: q.start, end: q.end }),
+    });
+  },
+  /** Ask TryOn: fixed metric tools on the brand's own data, phrased by Claude. */
+  chat<T = unknown>(body: { question: string; history: { role: string; text: string }[] }, shop?: string): Promise<T> {
+    return fetchApi('/api/intelligence/chat', { method: 'POST', params: intelParams({ shop }), body: JSON.stringify(body) });
+  },
 };

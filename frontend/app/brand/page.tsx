@@ -1,17 +1,20 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { useEffect, useState, useCallback, useRef, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { TryonLogo } from '@/components/TryonLogo';
 import { useTheme } from '@/contexts/ThemeContext';
 import { getCurrentUser, logout, type User } from '@/lib/supabase-auth';
-import { api, getMyBrand, type ConversionLift, type AnalyticsMetrics, type FitMetrics, type VelocityMetrics, type AtRiskProductsResponse, type ExplorationTrendPoint, type SizeStressItem, type RegionalSizeData, type MetricsByProductResponse, type DwellMetrics, type DeviceMetricsResponse, type FitConfidenceResponse, type RepeatVisitorsResponse, type BodyShapeInsightsResponse, type ReturnMetricsData, type CohortComparisonData, type ReturnRiskResponse, type TimeSeriesResponse, type FitPurchaseCorrelationResponse, type SizeFinderAnalytics } from '@/lib/api';
+import { api, getMyBrand, intelligenceApi, type ConversionLift, type AnalyticsMetrics, type FitMetrics, type VelocityMetrics, type AtRiskProductsResponse, type ExplorationTrendPoint, type SizeStressItem, type RegionalSizeData, type MetricsByProductResponse, type DwellMetrics, type DeviceMetricsResponse, type FitConfidenceResponse, type RepeatVisitorsResponse, type BodyShapeInsightsResponse, type ReturnMetricsData, type CohortComparisonData, type ReturnRiskResponse, type TimeSeriesResponse, type FitPurchaseCorrelationResponse, type SizeFinderAnalytics } from '@/lib/api';
 import { useEnsureShopifyAdminOAuth } from '@/lib/useEnsureShopifyAdminOAuth';
 import { useResolvedShopifyShop } from '@/lib/useResolvedShopifyShop';
 import { formatBucket } from '@/lib/dateBuckets';
 import { TopActions } from '@/components/intelligence/Board';
+import {
+  BrandWorkspace, DEFAULT_RANGE, RangePicker, useDashboard, type Dash, type Range, type WorkspaceApi,
+} from '@/components/brand-overview/Workspace';
 
 const CHART_HEIGHT = 200;
 
@@ -33,7 +36,7 @@ const SizeScoreChart = dynamic(() => import('@/components/analytics/Charts').the
 
 const SIZE_ORDER = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
 
-type Tab = 'roi' | 'fit' | 'sizefinder' | 'trend' | 'returns' | 'engagement';
+type Tab = 'overview' | 'roi' | 'fit' | 'sizefinder' | 'trend' | 'returns' | 'engagement' | 'garments';
 
 // Size card funnel steps and quiz step ids, as the backend names them.
 const SIZE_FINDER_STEP_LABELS: Record<string, string> = {
@@ -191,7 +194,7 @@ export default function BrandDashboardPage() {
   const dark = theme === 'dark';
   const [user, setUser] = useState<User | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
-  const [tab, setTab] = useState<Tab>('roi');
+  const [tab, setTab] = useState<Tab>('overview');
   const [metrics, setMetrics] = useState<AnalyticsMetrics | null>(null);
   const [fitMetrics, setFitMetrics] = useState<FitMetrics | null>(null);
   const [velocity, setVelocity] = useState<VelocityMetrics | null>(null);
@@ -229,6 +232,8 @@ export default function BrandDashboardPage() {
     } catch {}
   }, []);
   const [metricsShop, setMetricsShop] = useState('');
+  const [overviewRange, setOverviewRange] = useState<Range>(DEFAULT_RANGE);
+  const [overviewReload, setOverviewReload] = useState(0);
   const [brandShop, setBrandShop] = useState<string | null>(null);
   const [hasGarments, setHasGarments] = useState(true);
   const [brandLoaded, setBrandLoaded] = useState(false);
@@ -357,6 +362,17 @@ export default function BrandDashboardPage() {
     }
   };
 
+  // Overview + Garments: live numbers from the intelligence endpoints, with Ask TryOn beside every tab.
+  const liveTab = tab === 'overview' || tab === 'garments';
+  const workspaceShop = metricsShop || brandShop || undefined;
+  const workspaceApi = useMemo<WorkspaceApi>(() => ({
+    dashboard: (q) => intelligenceApi.getDashboard<Dash>(q, workspaceShop),
+    chat: (body) => intelligenceApi.chat(body, workspaceShop),
+  }), [workspaceShop]);
+  const dashboard = useDashboard(overviewRange, brandLoaded && brandShop ? workspaceApi : null, overviewReload);
+  // Without a linked store there is nothing to show live; the older tabs' notice and setup guide explain why.
+  const workspaceTab: 'overview' | 'garments' | 'other' = liveTab && brandShop ? tab as 'overview' | 'garments' : 'other';
+
   if (!authChecked) {
     return (
       <div className={`min-h-screen flex items-center justify-center ${dark ? 'bg-black' : 'bg-white'}`}>
@@ -366,13 +382,16 @@ export default function BrandDashboardPage() {
   }
 
   const tabs: { id: Tab; label: string }[] = [
+    { id: 'overview', label: 'Overview' },
     { id: 'roi', label: 'ROI & Attribution' },
     { id: 'fit', label: 'Fit Intelligence' },
     { id: 'sizefinder', label: 'Size Finder' },
     { id: 'trend', label: 'Trend & Demand' },
     { id: 'returns', label: 'Returns & Risk' },
     { id: 'engagement', label: 'Engagement' },
+    { id: 'garments', label: 'Garments' },
   ];
+
 
   const tsGranularity: 'day' | 'week' | 'month' = timeSeries?.granularity ?? 'week';
 
@@ -388,9 +407,9 @@ export default function BrandDashboardPage() {
   const badgeCl = dark ? 'bg-white/10 text-white/70' : 'bg-black/10 text-black/70';
 
   return (
-    <div className={`min-h-screen transition-colors ${dark ? 'bg-black text-white' : 'bg-white text-black'}`}>
-      <header className={`sticky top-0 z-20 backdrop-blur-xl border-b ${dark ? 'bg-black/95 border-white/10' : 'bg-white/95 border-black/10'}`}>
-        <div className="max-w-7xl mx-auto px-4 py-2 md:py-1.5 flex flex-col gap-3 md:flex-row md:items-center md:gap-4">
+    <div className={`h-screen flex flex-col overflow-hidden transition-colors ${dark ? 'bg-black text-white' : 'bg-white text-black'}`}>
+      <header className={`shrink-0 z-20 backdrop-blur-xl border-b ${dark ? 'bg-black/95 border-white/10' : 'bg-white/95 border-black/10'}`}>
+        <div className="px-4 md:px-5 py-2 md:py-1.5 flex flex-col gap-3 md:flex-row md:items-center md:gap-4">
           <div className="flex items-center justify-between gap-2 md:contents">
             <TryonLogo href="/" className="h-4 w-auto rounded" />
             <div className="flex items-center gap-2 shrink-0 md:hidden">
@@ -402,16 +421,16 @@ export default function BrandDashboardPage() {
                 {dark ? <SunIcon /> : <MoonIcon />}
               </button>
               <button
-                onClick={fetchMetrics}
-                disabled={metricsLoading}
+                onClick={liveTab ? () => setOverviewReload((n) => n + 1) : fetchMetrics}
+                disabled={liveTab ? dashboard.loading : metricsLoading}
                 className={`text-[10px] px-3 py-1.5 rounded border disabled:opacity-50 transition-colors ${dark ? 'bg-white text-black border-white/50 hover:bg-white/90' : 'bg-black text-white border-black/50 hover:bg-black/90'}`}
               >
-                {metricsLoading ? '...' : 'Refresh'}
+                {(liveTab ? dashboard.loading : metricsLoading) ? '...' : 'Refresh'}
               </button>
               <button onClick={handleLogout} className={`${dark ? 'text-white/40 hover:text-white/70' : 'text-black/40 hover:text-black/70'} text-[10px] transition-colors whitespace-nowrap`}>Sign out</button>
             </div>
           </div>
-          <nav className="flex gap-0.5 min-w-0 overflow-x-auto pb-1 -mx-1 md:overflow-visible md:pb-0 md:mx-0">
+          <nav className="flex gap-0.5 min-w-0 overflow-x-auto pb-1 -mx-1 md:pb-0 md:mx-0 [scrollbar-width:none]">
             {tabs.map(({ id, label }) => (
               <button
                 key={id}
@@ -426,12 +445,6 @@ export default function BrandDashboardPage() {
               </button>
             ))}
             <Link href="/brand/intelligence" className={`px-2.5 py-1.5 text-xs font-medium transition-all whitespace-nowrap shrink-0 ${dark ? 'text-white/35 hover:text-white/60' : 'text-black/35 hover:text-black/60'}`}>Actions</Link>
-            <Link
-              href="/brand/garments"
-              className={`px-2.5 py-1.5 text-xs font-medium transition-all whitespace-nowrap shrink-0 ${dark ? 'text-white/35 hover:text-white/60' : 'text-black/35 hover:text-black/60'}`}
-            >
-              Garments
-            </Link>
             <div className="flex items-center gap-2 shrink-0 pl-2 md:hidden">
               <select
                 id="metrics-shop-mobile"
@@ -443,16 +456,20 @@ export default function BrandDashboardPage() {
                 {!brandShop && <option value="">No store linked</option>}
                 {brandShop && <option value={brandShop}>{brandShop}</option>}
               </select>
-              <select
-                id="metrics-range-mobile"
-                name="metrics-range"
-                value={metricsRange}
-                onChange={(e) => setMetricsRange(e.target.value as MetricsRange)}
-                aria-label="Date range"
-                className={`text-[10px] px-2 py-1 rounded border focus:outline-none ${dark ? 'bg-white/5 border-white/10 text-white/70' : 'bg-black/5 border-black/10 text-black/70'}`}
-              >
-                {RANGE_OPTIONS.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
-              </select>
+              {liveTab ? (
+                <RangePicker dark={dark} range={overviewRange} onChange={setOverviewRange} since={dashboard.data?.range.orders_recorded_since ?? null} />
+              ) : (
+                <select
+                  id="metrics-range-mobile"
+                  name="metrics-range"
+                  value={metricsRange}
+                  onChange={(e) => setMetricsRange(e.target.value as MetricsRange)}
+                  aria-label="Date range"
+                  className={`text-[10px] px-2 py-1 rounded border focus:outline-none ${dark ? 'bg-white/5 border-white/10 text-white/70' : 'bg-black/5 border-black/10 text-black/70'}`}
+                >
+                  {RANGE_OPTIONS.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+                </select>
+              )}
             </div>
           </nav>
           <div className="hidden md:flex items-center gap-2 ml-auto shrink-0">
@@ -461,21 +478,25 @@ export default function BrandDashboardPage() {
               name="metrics-shop"
               value={metricsShop}
               onChange={(e) => setMetricsShop(e.target.value)}
-              className={`text-[10px] px-2 py-1 rounded border focus:outline-none ${dark ? 'bg-white/5 border-white/10 text-white/70' : 'bg-black/5 border-black/10 text-black/70'}`}
+              className={`hidden 2xl:block text-[10px] px-2 py-1 rounded border focus:outline-none ${dark ? 'bg-white/5 border-white/10 text-white/70' : 'bg-black/5 border-black/10 text-black/70'}`}
             >
               {!brandShop && <option value="">No store linked</option>}
               {brandShop && <option value={brandShop}>{brandShop}</option>}
             </select>
-            <select
-              id="metrics-range-desktop"
-              name="metrics-range"
-              value={metricsRange}
-              onChange={(e) => setMetricsRange(e.target.value as MetricsRange)}
-              aria-label="Date range"
-              className={`text-[10px] px-2 py-1 rounded border focus:outline-none ${dark ? 'bg-white/5 border-white/10 text-white/70' : 'bg-black/5 border-black/10 text-black/70'}`}
-            >
-              {RANGE_OPTIONS.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
-            </select>
+            {liveTab ? (
+              <RangePicker dark={dark} range={overviewRange} onChange={setOverviewRange} since={dashboard.data?.range.orders_recorded_since ?? null} />
+            ) : (
+              <select
+                id="metrics-range-desktop"
+                name="metrics-range"
+                value={metricsRange}
+                onChange={(e) => setMetricsRange(e.target.value as MetricsRange)}
+                aria-label="Date range"
+                className={`text-[10px] px-2 py-1 rounded border focus:outline-none ${dark ? 'bg-white/5 border-white/10 text-white/70' : 'bg-black/5 border-black/10 text-black/70'}`}
+              >
+                {RANGE_OPTIONS.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+              </select>
+            )}
             <button
               onClick={toggleTheme}
               className={`p-1 rounded transition-colors ${dark ? 'text-white/50 hover:text-white/80' : 'text-black/50 hover:text-black/80'}`}
@@ -484,19 +505,21 @@ export default function BrandDashboardPage() {
               {dark ? <SunIcon /> : <MoonIcon />}
             </button>
             <button
-              onClick={fetchMetrics}
-              disabled={metricsLoading}
+              onClick={liveTab ? () => setOverviewReload((n) => n + 1) : fetchMetrics}
+              disabled={liveTab ? dashboard.loading : metricsLoading}
               className={`text-[10px] px-2.5 py-1 rounded border disabled:opacity-50 transition-colors ${dark ? 'bg-white text-black border-white/50 hover:bg-white/90' : 'bg-black text-white border-black/50 hover:bg-black/90'}`}
             >
-              {metricsLoading ? '...' : 'Refresh'}
+              {(liveTab ? dashboard.loading : metricsLoading) ? '...' : 'Refresh'}
             </button>
-            {user && <span className={`${dark ? 'text-white/40' : 'text-black/40'} text-[10px]`}>{user.email}</span>}
+            {user && <span className={`hidden 2xl:inline ${dark ? 'text-white/40' : 'text-black/40'} text-[10px]`}>{user.email}</span>}
             <button onClick={handleLogout} className={`${dark ? 'text-white/40 hover:text-white/70' : 'text-black/40 hover:text-black/70'} text-[10px] transition-colors`}>Sign out</button>
           </div>
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-5 py-6 dashboard-fade-in">
+      <BrandWorkspace dark={dark} api={workspaceApi} tab={workspaceTab} range={overviewRange}
+        data={dashboard.data} loading={dashboard.loading} error={dashboard.error}>
+      <div className="max-w-7xl mx-auto px-5 py-6 dashboard-fade-in">
         {(metricsShop || brandShop) && <TopActions dark={dark} shop={(metricsShop || brandShop) as string} />}
         {brandLoaded && !guideDismissed && (!brandShop || !hasGarments) && (
           <div className={`mb-6 rounded-xl border p-5 relative ${dark ? 'bg-white/[0.03] border-white/10' : 'bg-gradient-to-r from-blue-50 to-purple-50 border-blue-100'}`}>
@@ -1511,7 +1534,8 @@ export default function BrandDashboardPage() {
             )}
           </div>
         )}
-      </main>
+      </div>
+      </BrandWorkspace>
     </div>
   );
 }

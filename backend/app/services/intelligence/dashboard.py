@@ -196,6 +196,7 @@ def build(f: Facts, start: datetime, end: datetime) -> dict:
         "gaps": {"returns_without_reason": sum(1 for l in L if (l.get("returned_qty") or 0) > 0 and not l.get("return_reason")),
                  "products_without_fit": sum(1 for p in f.ds.products.values() if not f.product_fit.get(str(p.get("product_id")))),
                  "order_lines_without_country": unplaced.get("order_lines_without_country", 0)},
+        "catalogue": f.catalogue,
     }
 
 

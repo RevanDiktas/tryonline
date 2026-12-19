@@ -46,6 +46,7 @@ class Facts:
     fit_answers: list[dict] = field(default_factory=list)   # size_finder_completed: created_at, fit, country
     product_fit: dict[str, str] = field(default_factory=dict)
     session_place: dict[str, tuple] = field(default_factory=dict)   # session_id -> (country, city)
+    catalogue: Optional[dict] = None   # counts of the store's products and garments; None = not read
     loaded_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
 
     @property
@@ -95,6 +96,33 @@ def _read_places(client, shop: str, start: datetime) -> dict[str, tuple]:
             return out
 
 
+def _read_catalogue(client, shop: str) -> dict:
+    """What the store has set up: Shopify products (synced storefront), how many lack a fit tag,
+    garments with measurements, garments with 3D models, and brand size charts."""
+    attrs, offset = [], 0
+    while True:
+        batch = (client.table("product_attributes").select("product_id,fit").eq("shop_domain", shop)
+                 .range(offset, offset + 999).execute().data or [])
+        attrs += batch
+        offset += len(batch)
+        if len(batch) < 1000:
+            break
+    brand_ids = [b["id"] for b in (client.table("brands").select("id").eq("shopify_domain", shop).execute().data or [])]
+    garments, charts = [], 0
+    if brand_ids:
+        garments = (client.table("garments").select("size_chart,sizes").in_("brand_id", brand_ids)
+                    .eq("is_active", True).execute().data or [])
+        charts = len(client.table("brand_size_charts").select("id").in_("brand_id", brand_ids).execute().data or [])
+    return {
+        "products": len(attrs),
+        "products_without_fit": sum(1 for a in attrs if not (a.get("fit") or "").strip()),
+        "garments": len(garments),
+        "garments_with_measurements": sum(1 for g in garments if g.get("size_chart")),
+        "garments_in_3d": sum(1 for g in garments if any((g.get("sizes") or {}).values())),
+        "size_charts": charts,
+    }
+
+
 def load_facts(shop: str, source: Optional[SupabaseSource] = None) -> Facts:
     with _lock:
         hit = _cache.get(shop)
@@ -114,7 +142,13 @@ def load_facts(shop: str, source: Optional[SupabaseSource] = None) -> Facts:
     except Exception as exc:
         logger.warning("chat: place read failed: %s", exc)
         places = {}
-    facts = Facts(shop=shop, ds=ds, fit_answers=answers, product_fit=pfit, session_place=places, loaded_at=now)
+    try:
+        catalogue = _read_catalogue(src.client, shop)
+    except Exception as exc:
+        logger.warning("chat: catalogue read failed: %s", exc)
+        catalogue = None
+    facts = Facts(shop=shop, ds=ds, fit_answers=answers, product_fit=pfit, session_place=places,
+                  catalogue=catalogue, loaded_at=now)
     with _lock:
         _cache[shop] = (time.time(), facts)
     return facts

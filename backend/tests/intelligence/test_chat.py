@@ -190,3 +190,45 @@ def test_preview_dashboard_is_404_without_the_env_var(app, monkeypatch):
 
 def test_brand_dashboard_needs_a_login(app):
     assert TestClient(app).get("/api/intelligence/dashboard?days=30").status_code in (401, 403)
+
+
+class _Q:
+    """A tiny stand-in for the Supabase query builder: filters on eq / in_, pages with range."""
+    def __init__(self, rows):
+        self.rows = rows
+    def select(self, *_a, **_k):
+        return self
+    def eq(self, k, v):
+        return _Q([r for r in self.rows if r.get(k) == v])
+    def in_(self, k, vs):
+        return _Q([r for r in self.rows if r.get(k) in vs])
+    def range(self, a, b):
+        return _Q(self.rows[a:b + 1])
+    def execute(self):
+        return type("R", (), {"data": self.rows})()
+
+
+class _DB:
+    def __init__(self, tables):
+        self.tables = tables
+    def table(self, name):
+        return _Q(self.tables.get(name, []))
+
+
+def test_catalogue_counts_only_the_callers_store():
+    db = _DB({
+        "product_attributes": [{"shop_domain": SHOP, "product_id": str(i), "fit": "boxy" if i < 3 else None} for i in range(1205)]
+                              + [{"shop_domain": "other.myshopify.com", "product_id": "x", "fit": None}],
+        "brands": [{"id": "b1", "shopify_domain": SHOP}, {"id": "b2", "shopify_domain": "other.myshopify.com"}],
+        "garments": [
+            {"brand_id": "b1", "is_active": True, "size_chart": {"m": {"chest": 52}}, "sizes": {"m": "a.glb"}},
+            {"brand_id": "b1", "is_active": True, "size_chart": {"m": {"chest": 52}}, "sizes": {}},
+            {"brand_id": "b1", "is_active": False, "size_chart": {"m": {"chest": 52}}, "sizes": {"m": "b.glb"}},
+            {"brand_id": "b2", "is_active": True, "size_chart": {"m": {"chest": 52}}, "sizes": {"m": "c.glb"}},
+        ],
+        "brand_size_charts": [{"id": "c1", "brand_id": "b2"}],
+    })
+    assert C._read_catalogue(db, SHOP) == {
+        "products": 1205, "products_without_fit": 1202, "garments": 2,
+        "garments_with_measurements": 2, "garments_in_3d": 1, "size_charts": 0,
+    }

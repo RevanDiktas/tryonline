@@ -41,6 +41,13 @@ async def lifespan(app: FastAPI):
     from app.services.collection import jobs as pipeline_jobs
     pipeline_task, pipeline_stop = pipeline_jobs.start()
 
+    # Brand dashboard: the GeoNames place table (2.4 MB) loads off the event loop at start-up.
+    try:
+        from app.services.intelligence import geo
+        print(f"[main] geo places loaded: {await asyncio.to_thread(geo.warm)}")
+    except Exception as exc:
+        print(f"[main] geo places not loaded: {exc}")
+
     try:
         yield
     finally:

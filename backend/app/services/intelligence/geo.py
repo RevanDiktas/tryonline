@@ -24,6 +24,11 @@ def _table() -> dict:
         return {"countries": {}, "capitals": {}, "places": {}}
 
 
+def warm() -> int:
+    """Load the table now (at start-up) so the first dashboard request does not pay for it."""
+    return len(_table()["places"])
+
+
 def iso(country: Optional[str]) -> Optional[str]:
     return _table()["countries"].get(norm(country)) if country else None
 
