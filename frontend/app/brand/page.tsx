@@ -52,9 +52,12 @@ const QUIZ_STEP_LABELS: Record<string, string> = {
   height: 'Height',
   weight: 'Weight',
   age: 'Age',
+  'shape-shoulders': 'Shoulders',
   'shape-chest': 'Chest shape',
   'shape-belly': 'Belly shape',
+  'shape-waist': 'Waist',
   'shape-hips': 'Hips shape',
+  'shape-legs': 'Leg length',
   fit: 'Fit preference',
 };
 const CTA_LABELS: Record<string, string> = {

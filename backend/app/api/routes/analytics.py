@@ -2215,7 +2215,8 @@ def get_fit_purchase_correlation(
 SIZE_FINDER_SOURCES = ("size_finder", "tryon_onboarding")
 SIZE_FINDER_BASES = ("estimate", "measured")
 SIZE_FINDER_QUIZ_STEPS = (
-    "gender", "height", "weight", "age", "shape-chest", "shape-belly", "shape-hips", "fit",
+    "gender", "height", "weight", "age", "shape-shoulders", "shape-chest", "shape-belly", "shape-waist",
+    "shape-hips", "shape-legs", "fit",
 )
 SIZE_FINDER_CTAS = ("try_on", "create_passport", "finish_passport")
 SIZE_FINDER_ALT_REASONS = ("auto_sold_out", "shopper")

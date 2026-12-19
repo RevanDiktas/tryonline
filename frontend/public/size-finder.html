@@ -1035,7 +1035,7 @@ async function saveProfile(quiet) {
     const m = (est && est.measurements) || {};
     const r = await fetch(`${cfg.api}/api/measurements/quiz-profile/${encodeURIComponent(userId)}`, {
       method: 'PUT', headers: { 'Content-Type': 'application/json', ...h },
-      body: JSON.stringify({ profile: { ...g, fit }, estimate: { chest: m.chest, waist: m.waist, hips: m.hips }, shop_domain: cfg.shop || undefined }),
+      body: JSON.stringify({ profile: { ...g, fit }, estimate: { chest: m.chest, waist: m.waist, hips: m.hips, inseam: m.inseam }, shop_domain: cfg.shop || undefined }),
     });
     if (!r.ok) return false;
     profileSaved = true;
@@ -1301,7 +1301,7 @@ async function sendBodyInputs(g) {
     if (!sessionId) return;
     const inRange = (v, lo, hi) => (typeof v === 'number' && v >= lo && v <= hi ? Math.round(v * 10) / 10 : undefined);
     const shape = {};
-    ['chest', 'belly', 'hips'].forEach((k) => { const v = g.shape && g.shape[k]; if (v === -1 || v === 0 || v === 1) shape[k] = v; });
+    ['shoulders', 'chest', 'belly', 'waist', 'hips', 'legs'].forEach((k) => { const v = g.shape && g.shape[k]; if (v === -1 || v === 0 || v === 1) shape[k] = v; });
     // The five-question quiz asks "waist" where the old one asked "belly" (same place, the navel).
     if (shape.belly === undefined && g.shape && [-1, 0, 1].includes(g.shape.waist)) shape.belly = g.shape.waist;
     // Quiz height and weight are kept in cm / kg whatever units the shopper picked (the ruler
@@ -1312,6 +1312,7 @@ async function sendBodyInputs(g) {
     if (m.chest) estimate.chest_cm = m.chest;
     if (m.waist) estimate.waist_cm = m.waist;
     if (m.hips) estimate.hips_cm = m.hips;
+    if (m.inseam >= 40 && m.inseam <= 120) estimate.inseam_cm = m.inseam;
     await TC.bodyInputs(idHeaders(), {
       session_id: sessionId, shop_domain: cfg.shop,
       user_id: /^[0-9a-f-]{36}$/i.test(userId || '') ? userId : undefined,
