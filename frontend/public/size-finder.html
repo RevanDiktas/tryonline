@@ -52,8 +52,10 @@
     card -> host  TRYON_SIZE_READY, TRYON_SIZE_CLOSE, TRYON_SIZE_RESULT {size},
                   TRYON_SIZE_ADD_TO_CART {size, session_id}, TRYON_SIZE_OPEN_TRYON,
                   TRYON_SIZE_ACCOUNT (the shopper is signed in)
-    host -> card  TRYON_SIZE_PRODUCT {sizes:[{label, available}], image, hasTryon}, TRYON_SIZE_OPEN,
+    host -> card  TRYON_SIZE_PRODUCT {sizes:[{label, available}], image, hasTryon, sizeChart?}, TRYON_SIZE_OPEN,
                   TRYON_SIZE_HIDE
+  sizeChart (optional): the store's own chart as rows [{label: 'W30/31', waist: '84-87', hips: '96-99'}]
+  in body cm. Used for jeans sold as W/L (jeans-size.js), where every brand's W means a different waist.
 -->
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
@@ -265,6 +267,7 @@
   .tile { position: relative; display: grid; justify-items: center; gap: 6px; padding: 10px 2px 9px; border: 0; border-radius: 16px; background: var(--soft); color: inherit; font: inherit; cursor: pointer;
           transition: background .22s var(--snap), box-shadow .22s var(--snap), transform .18s var(--snap); }
   .tile .lab { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+  .tiles.wl .lab { font-size: 13px; letter-spacing: -0.02em; }
   .tile .meter { position: relative; width: 6px; height: 44px; border-radius: 3px; background: var(--soft-2); overflow: hidden; }
   .tile .meter i { position: absolute; left: 0; right: 0; bottom: 0; height: 0; border-radius: 3px; background: color-mix(in srgb, var(--ink) 35%, transparent); transition: height .9s var(--spring); }
   .tile .pct { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--mute); }
@@ -522,6 +525,7 @@
 <script src="tryon-collect.js"></script>
 <script type="module">
 import { recommendSize } from './sizing-engine.js';
+import { isJeansSizes, quickJeansSize, measuredJeansSize, JEANS_ACCURACY } from './jeans-size.js';
 import { quickSize, estimateBody, validateInput, inferCategory, toMetric, SHAPE_QUESTIONS, ACCURACY, normalizeGender, INPUT_LIMITS } from './size-estimator.js';
 
 const $ = (id) => document.getElementById(id);
@@ -707,7 +711,7 @@ function normalizeProduct(p) {
   const sizes = (p.sizes || []).map((s) => ({ label: String(s.label || '').trim(), available: s.available !== false }))
     .filter((s) => s.label && !seen.has(s.label.toLowerCase()) && seen.add(s.label.toLowerCase()));
   if (p.image !== undefined) setItemImage(p.image);
-  return { sizes, hasTryon: !!p.hasTryon };
+  return { sizes, hasTryon: !!p.hasTryon, sizeChart: Array.isArray(p.sizeChart) ? p.sizeChart.slice(0, 40) : null };
 }
 
 // ---- the product: the store's 3D garment when it has one (category, cut, chart), else the product's own words ----
@@ -1281,6 +1285,18 @@ const isOut = (label) => { const s = product.sizes.find((x) => x.label === label
 function compute() {
   if (!product.sizes.length || !garment) return null;
   const sizes = product.sizes.map((s) => s.label);
+  // Jeans sold as W/L: two numbers per size, sized on waist and leg (jeans-size.js).
+  if (isJeansSizes(sizes)) {
+    if (mode === 'guest') {
+      if (!guest) return null;
+      const r = quickJeansSize({ gender: guest.gender, height: guest.height, weight: guest.weight, age: guest.age, shape: guest.shape },
+        sizes, product.sizeChart, { preferredFit: fit });
+      return r && { ...r, basis: 'estimate' };
+    }
+    if (!body) return null;
+    const r = measuredJeansSize(body.measurements, body.gender, sizes, product.sizeChart, fit);
+    return r && { ...r, basis: 'measured' };
+  }
   if (mode === 'guest') {
     if (!guest) return null;
     const r = quickSize({ gender: guest.gender, height: guest.height, weight: guest.weight, age: guest.age, shape: guest.shape },
@@ -1344,7 +1360,7 @@ function renderResult() {
   const measuredEl = $('measured');
   if (last.basis === 'measured') {
     const m = body.measurements;
-    const cells = [['Chest', m.chest], ['Waist', m.waist], ['Hips', m.hips]].filter((c) => c[1]);
+    const cells = (last.anchor === 'jeans' ? [['Waist', m.waist], ['Hips', m.hips], ['Inside leg', m.inseam]] : [['Chest', m.chest], ['Waist', m.waist], ['Hips', m.hips]]).filter((c) => c[1]);
     measuredEl.innerHTML = cells.map((c) => `<li><b>${Math.round(c[1])} cm</b>${c[0]}</li>`).join('');
     measuredEl.hidden = cells.length === 0;
     $('result-foot').innerHTML = `Measured from your photo${displayName ? ', signed in as ' + escapeHtml(displayName) : ''}. <button class="link" type="button" id="signout-result">Use another account</button>`;
@@ -1353,7 +1369,10 @@ function renderResult() {
     measuredEl.hidden = true;
     const acc = ACCURACY[normalizeGender(guest.gender)] || ACCURACY.female;
     const a = acc[last.anchor] || acc.chest;
-    const about = `Estimates like this match a tape measure about ${Math.round(a[0] * 10)} times in 10; a photo measures you.`;
+    const ja = last.anchor === 'jeans' && (JEANS_ACCURACY[normalizeGender(guest.gender)] || JEANS_ACCURACY.female);
+    const about = ja
+      ? `Estimates like this land within one size of a tape measure, in waist and leg, about ${Math.round(ja.both_within_one * 10)} times in 10; a photo measures you.`
+      : `Estimates like this match a tape measure about ${Math.round(a[0] * 10)} times in 10; a photo measures you.`;
     if (userId && profileSaved) {
       $('result-foot').innerHTML = `<b>Saved to your Tryon account</b>${displayName ? ' (' + escapeHtml(displayName) + ')' : ''}: sign in at any store that uses Tryon and your size is there. ${about} <button class="link" type="button" id="signout-result">Use another account</button>`;
       $('signout-result').addEventListener('click', () => { forgetUser(); bodyState = 'signedout'; show('gate'); });
@@ -1397,7 +1416,10 @@ function setRing(n) {
 }
 function renderChips() {
   const best = last.recommendedSize;
-  $('chips').innerHTML = product.sizes.map((s, i) => {
+  // Jeans: the best W/L and its neighbours, not the whole run (plus the picked size if it is elsewhere).
+  const shown = last.shown ? product.sizes.filter((s) => last.shown.includes(s.label) || s.label === picked) : product.sizes;
+  $('chips').classList.toggle('wl', !!last.shown);
+  $('chips').innerHTML = shown.map((s, i) => {
     const sc = scoreOf(s.label);
     const cls = ['tile', s.label === best ? 'best' : '', s.available ? '' : 'out'].filter(Boolean).join(' ');
     const tag = !s.available ? '<span class="tag">Sold out</span>' : s.label === best ? '<span class="tag">Best</span>' : '';

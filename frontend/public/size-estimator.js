@@ -182,7 +182,7 @@ function estimateOne(model, height, weight, age, shape) {
  * returns { gender, measurements, sd, extrapolated, usedAge } or null for unusable input.
  *        measurements.waist is absent unless gender is male (see LIMITS at the top).
  */
-export function estimateBody(input) {
+export function estimateBody(input, opts) {
   if (validateInput(input)) return null;
   const gender = normalizeGender(input.gender);
   const height = num(input.height);
@@ -220,7 +220,9 @@ export function estimateBody(input) {
     measurements[t] = Math.round(m * 10) / 10;
     sd[t] = Math.round(s * 100) / 100;
   }
-  if (gender !== 'male') {
+  // keepWaist: jeans sit near the navel, where ANSUR measures the waist, so the jeans sizer
+  // (jeans-size.js) keeps it for women too. Tops and dresses do not: see LIMITS above.
+  if (gender !== 'male' && !(opts && opts.keepWaist)) {
     delete measurements.waist;
     delete sd.waist;
   }

@@ -18,7 +18,9 @@
       variants: [{ id, sku, size, available, price, currencyCode?, color?, imageUrl? }],
       addToCart: function (variantId) { return Promise },   // reject when it fails
       onResult: function (result) {},                        // optional: { size, variantId, productId, score }
-      onButtonShow: function (productId) {}                  // optional: the size help is ready
+      onButtonShow: function (productId) {},                 // optional: the size help is ready
+      sizeChart: [{ label: 'W30/31', waist: '84-87', hips: '96-99' }]  // optional: the store's chart,
+                                                             // body cm per size; jeans sold as W/L need it
     };
 
   The store's cookie banner says what the shopper allowed (until then nothing is stored or sent
@@ -109,6 +111,7 @@
       sizes: sizes().map(function (s) { return { label: s.label, available: s.available }; }),
       image: image(),
       hasTryon: false,
+      sizeChart: Array.isArray(product().sizeChart) ? product().sizeChart : undefined,
       profile: readJson(PROFILE_KEY) || undefined
     });
   }
