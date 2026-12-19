@@ -206,8 +206,9 @@
   /* Widths in drawing units (one is about 2.8 px here): hairlines of ~1.1, .8 and 1.6 px. Not
      non-scaling strokes: Chrome then measures dashes in pixels and the draw-in breaks. */
   .body-stage path { stroke-linecap: round; stroke-linejoin: round; }
-  .body-stage .o { fill: var(--paper); stroke: color-mix(in srgb, var(--ink) 80%, var(--paper)); stroke-width: .4; }
-  .body-stage .g { fill: color-mix(in srgb, var(--ink) 5%, var(--paper)); stroke: color-mix(in srgb, var(--ink) 62%, var(--paper)); stroke-width: .34; }
+  .body-stage .o { fill: none; stroke: color-mix(in srgb, var(--ink) 80%, var(--paper)); stroke-width: .4; }
+  .body-stage .g { fill: color-mix(in srgb, var(--ink) 7%, var(--paper)); stroke: none; }
+  .body-stage .legs path { stroke-width: .3; } .body-stage .legs .d path { stroke-width: .22; } .body-stage .legs .m path { stroke-width: .42; }
   .body-stage .d path { fill: none; stroke: color-mix(in srgb, var(--ink) 40%, var(--paper)); stroke-width: .28; }
   .body-stage .m path { fill: none; stroke: var(--accent); stroke-width: .6; }
   .body-stage .m { transform-box: view-box; transform-origin: 50% 50%; }
@@ -248,10 +249,10 @@
     /* The sketch draws itself: outline first, anatomy lines after, then the blue marks. */
     .body-stage .sketch path { stroke-dasharray: 1; }
     .body-stage .sketch .o { stroke-dashoffset: 1; animation: sketch 1.15s cubic-bezier(.65, 0, .35, 1) both; animation-delay: calc(.1s + var(--k) * .07s); }
-    .body-stage .sketch .g { stroke-dashoffset: 1; fill-opacity: 0; animation: sketch 1s cubic-bezier(.65, 0, .35, 1) .35s both, fill-in .6s ease .9s both; }
+    .body-stage .sketch .g { fill-opacity: 0; animation: fill-in .7s ease .9s both; }
     .body-stage .sketch .d path { stroke-dashoffset: 1; animation: sketch .7s cubic-bezier(.45, 0, .2, 1) both; animation-delay: calc(.55s + var(--k) * .035s); }
     .body-stage .sketch .m path { stroke-dashoffset: 1; animation: sketch .8s cubic-bezier(.65, 0, .35, 1) both; animation-delay: calc(1s + var(--k) * .12s); }
-    .body-stage .sketch .o { fill-opacity: 0; animation-name: sketch, fill-in; animation-duration: 1.15s, .5s; animation-delay: calc(.1s + var(--k) * .07s), .9s; }
+    
     @keyframes sketch { to { stroke-dashoffset: 0; } }
     @keyframes fill-in { to { fill-opacity: 1; } }
     .body-stage .m.pulse path { animation: none; stroke-dashoffset: 0; }
@@ -2053,106 +2054,141 @@ function measureArrow(x1, y, x2) {
   return `<g style="stroke:var(--arrow)" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
     <path d="M${x1},${y} H${x2}" stroke-dasharray="2.4 2.6"/><path d="M${x1 + h},${y - h} L${x1},${y} L${x1 + h},${y + h}"/><path d="M${x2 - h},${y - h} L${x2},${y} L${x2 - h},${y + h}"/></g>`;
 }
-// Lower body, front view, waist to feet, in briefs (viewBox as the torso). H half hip, len leg
-// length from the crotch to the ankle.
-function lowerBody({ H = 21, len = 64 }) {
-  const l = (x) => 50 - x;
-  const r = (x) => 50 + x;
-  const c = 40, ya = c + len;
-  const Wh = H - 4.2;
-  const kn = c + 0.53 * len;
-  const left = [[l(Wh), 4], [l(H - 1.8), 15], [l(H), 26], [l(H - 0.5), c], [l(H - 2.6), c + 0.28 * len], [l(13.6), kn - 3],
-    [l(13.9), kn + 2], [l(13.2), c + 0.7 * len], [l(11.2), ya - 2], [l(11), ya + 1.5], [l(13.4), ya + 5], [l(12.2), ya + 7.2],
-    [l(4.6), ya + 7.4], [l(4.4), ya + 4.6], [l(5.6), ya], [l(5.4), c + 0.74 * len], [l(4.3), kn + 2], [l(4), kn - 3], [l(2.6), c + 0.22 * len], [l(1.3), c + 3]];
-  const R = (pts) => pts.map(([x, y]) => [100 - x, y]);
-  // Briefs: band at the waist, leg openings high on the thigh.
-  const bl = [[l(Wh + 0.2), 4], [l(H - 1.6), 15], [l(H - 0.2), 26], [l(H - 0.4), c + 5], [l(H * 0.55), c + 6.5], [l(3), c + 3.6]];
-  const garment = curve([...bl, [50, c + 2.4], ...R(bl).reverse(), [r(Wh + 0.2), 4]], true);
+// ---- Hand-drawn figures --------------------------------------------------------------------
+// Proportions follow ANSUR II averages (one drawing unit is about 1.25 cm on the legs figure and
+// 0.6 cm on the torso), so the figures read as people, not mannequins. Every path keeps the same
+// commands at every answer, so the answers morph the drawing point by point.
+const f2 = (v) => v.toFixed(2);
+const P = (x, y) => `${f2(x)},${f2(y)}`;
+const ring = (cx, cy, rx, ry) => `M${f2(cx - rx)},${f2(cy)} a${f2(rx)},${f2(ry)} 0 1,0 ${f2(2 * rx)},0 a${f2(rx)},${f2(ry)} 0 1,0 ${f2(-2 * rx)},0`;
+const mirror = (d) => d.replace(/(-?\d+\.?\d*),(-?\d+\.?\d*)/g, (m, x, y) => `${f2(100 - parseFloat(x))},${y}`);
+const dot = (x, y) => `M${P(x - 0.45, y)} a0.45,0.45 0 1,0 0.9,0 a0.45,0.45 0 1,0 -0.9,0`;
+
+// Torso, neck to just under the navel, arms hanging. S = half shoulder breadth (deltoid),
+// C = half chest at the armpits, W = half waist, B = bust (women).
+function torsoFigure({ S, C, W, B = 0, female }) {
+  const x = (v) => 50 - v;                       // left side; the right side is mirrored
+  const nk = female ? 5 : 6.2;                   // half neck
+  const A = female ? 6 : 7.2;                    // arm thickness at the biceps
+  const sh = female ? 11.5 : 10.5;               // shoulder top
+  const ap = sh + 9.5;                           // armpit
+  const nv = 50, bot = 66;                       // navel, crop
+  // Neck, the long trapezius slope, round deltoid, then the outer arm, hanging slightly away.
+  const outer = `M${P(x(nk), -3)} C${P(x(nk), 0.5)} ${P(x(nk + 0.3), 2.5)} ${P(x(nk + 2), 4.5)}`
+    + ` C${P(x(nk + 6), 6.6)} ${P(x(S - 8), sh - 2.4)} ${P(x(S - 3.4), sh)}`
+    + ` C${P(x(S - 0.2), sh + 1.6)} ${P(x(S + 0.9), sh + 5.5)} ${P(x(S + 0.8), sh + 11)}`
+    + ` C${P(x(S + 0.8), sh + 22)} ${P(x(S + 1.6), 44)} ${P(x(S + 2.6), bot)}`;
+  // Inner edge of the arm, from the armpit, opening away from the body as it goes down.
+  const inner = `M${P(x(S - A + 0.6), ap - 1)} C${P(x(S - A + 0.2), ap + 9)} ${P(x(S - A + 1.6), 46)} ${P(x(S - A + 3), bot)}`;
+  // Side of the body: armpit, lats, waist, a touch of hip at the crop.
+  const side = `M${P(x(C), ap - 1.6)} C${P(x(C + 0.1), ap + 6)} ${P(x(W + 0.6), 40)} ${P(x(W), 49)}`
+    + ` C${P(x(W - 0.2), 55)} ${P(x(W + (female ? 2.2 : 0.6)), 61)} ${P(x(W + (female ? 3.6 : 1.2)), bot)}`;
   const lines = [
-    `M${l(Wh)},7.2 Q50,9.4 ${r(Wh)},7.2`,                                                   // waistband
-    `M${l(3)},${c + 3.6} Q${l(9)},${c - 6} ${l(10)},${c - 18}`, `M${r(3)},${c + 3.6} Q${r(9)},${c - 6} ${r(10)},${c - 18}`, // pouch seams
-    `M${l(9.6)},${kn - 1.5} q2.6,2.6 5.2,0`, `M${r(9.6)},${kn - 1.5} q-2.6,2.6 -5.2,0`,      // knee caps
-    `M${l(H - 4)},${c + 10} Q${l(H - 7)},${c + 0.3 * len} ${l(12)},${kn - 5}`,             // outer quad
-    `M${r(H - 4)},${c + 10} Q${r(H - 7)},${c + 0.3 * len} ${r(12)},${kn - 5}`,
-    `M${l(12.6)},${kn + 6} Q${l(13.6)},${c + 0.66 * len} ${l(12)},${c + 0.8 * len}`,       // calf
-    `M${r(12.6)},${kn + 6} Q${r(13.6)},${c + 0.66 * len} ${r(12)},${c + 0.8 * len}`,
-    `M${l(10.6)},${ya + 0.6} q1.2,1 0,2`, `M${r(10.6)},${ya + 0.6} q-1.2,1 0,2`,            // ankle bones
-  ];
-  return { kind: 'lower', torso: [...left, [50, c], ...R(left).reverse()], lines, garment, c, ya, H };
-}
-const ring = (cx, cy, rx, ry) => `M${(cx - rx).toFixed(2)},${cy} a${rx.toFixed(2)},${ry} 0 1,0 ${(2 * rx).toFixed(2)},0 a${rx.toFixed(2)},${ry} 0 1,0 ${(-2 * rx).toFixed(2)},0`;
-// Anatomy lines for the front torso (same count at every answer, so they morph path by path).
-function torsoDetail({ S, C, W, female }) {
-  const l = (x) => 50 - x, r = (x) => 50 + x;
-  const both = (f) => [f(l, 1), f(r, -1)];
-  const out = [
-    ...both((x, s) => `M${x(6.4)},0.5 Q${x(5.2)},5.5 ${x(2)},9.6`),                         // neck
-    ...both((x, s) => `M${x(3)},10.4 Q${x(9)},10.2 ${x(15.5)},12.4`),                       // collarbones
-    ...both((x, s) => `M${x(S - 4.2)},15 Q${x(S - 6.4)},24 ${x(S - 3)},33.5`),             // deltoid
+    `M${P(x(nk - 1.2), -1)} C${P(x(nk - 1.6), 2)} ${P(x(2.4), 4)} ${P(x(1.1), 6.4)}`,         // neck muscle to the notch
+    `M${P(x(1.6), 7.4)} C${P(x(6), 6.6)} ${P(x(12), 7.2)} ${P(x(S - 6.4), sh + 0.4)}`,        // collarbone
+    `M${P(x(S - 5), sh + 2.4)} C${P(x(S - 6), sh + 6)} ${P(x(S - A + 0.4), ap - 4)} ${P(x(S - A + 0.6), ap - 1)}`, // front of the deltoid
+    `M${P(x(S + 0.4), 49)} C${P(x(S + 0.9), 51)} ${P(x(S + 0.8), 53)} ${P(x(S - 0.2), 55)}`,  // elbow crease
   ];
   if (female) {
-    out.push(...both((x, s) => `M${x(C - 2.5)},29 Q${x(C - 3.5)},42 ${x(7)},40.5 Q${x(3)},39 ${x(2.5)},35`)); // bust
-    out.push('M50,61.8 q0.9,1.3 0,2.6', ...both((x, s) => `M${x(W - 1)},53 Q${x(W - 3)},60 ${x(W - 1.5)},70`));
+    lines.push(`M${P(x(1.2), 22 + 0.5 * B)} C${P(x(1.6), 30 + 1.4 * B)} ${P(x(C - 2.2), 31 + 1.4 * B)} ${P(x(C - 0.6), 21 + 0.3 * B)}`); // under the bust
+    lines.push(`M${P(x(C - 1.8), 15.5)} C${P(x(C - 0.6), 18)} ${P(x(C + 0.4 + 0.3 * B), 21.5)} ${P(x(C - 0.6), 25 + 0.8 * B)}`); // side of the bust
+    lines.push(`M${P(x(W - 2.4), 40)} C${P(x(W - 3), 44)} ${P(x(W - 2.6), 50)} ${P(x(W - 1.2), 56)}`);
   } else {
-    out.push(...both((x, s) => `M50,36.8 C${x(C * 0.42)},40.6 ${x(C - 3.6)},37.6 ${x(C - 2.6)},29.5`));  // pecs, lower edge
-    out.push('M50,41 V59', ...both((x, s) => `M${x(1)},46.5 Q${x(4.5)},45.8 ${x(6.5)},47.2`), ...both((x, s) => `M${x(1)},53 Q${x(4.6)},52.3 ${x(6.6)},53.6`));
-    out.push('M50,61.8 q0.9,1.3 0,2.6', ...both((x, s) => `M${x(W - 0.2)},56 Q${x(W - 3.4)},68 ${x(9)},80`)); // navel, obliques
+    lines.push(`M${P(x(0.5), 24.5)} C${P(x(5), 28)} ${P(x(C - 5), 27.6)} ${P(x(C - 1.4), 20.5)}`);  // lower edge of the pec
+    lines.push(`M${P(x(0.1), 32.5)} C${P(x(2), 30)} ${P(x(4.4), 30.2)} ${P(x(6.4), 33)}`);     // rib arch
+    lines.push(`M${P(x(W - 2.2), 38)} C${P(x(W - 3.4), 44)} ${P(x(W - 3), 52)} ${P(x(W - 1.4), 60)}`); // oblique
   }
-  return out;
+  const both = (list) => list.flatMap((d) => [d, mirror(d)]);
+  const centre = female ? [dot(50, nv)] : ['M50,12.5 V22', dot(50, nv)];
+  return { outlines: both([outer, inner, side]), lines: [...both(lines), ...centre], sh, nv };
 }
+
+// Lower body, front view, from the lower belly to the feet, in boxer briefs. H = half hip
+// breadth, L = leg length crotch to ankle.
+function legsFigure({ H, L, female }) {
+  const x = (v) => 50 - v;
+  const Wh = H - (female ? 2.6 : 1.6);            // half waist at the waistband
+  const c = 22;                                    // crotch, below the waistband
+  const kn = c + 0.47 * L, ya = c + L;             // knee, ankle
+  const T = H - 0.6;                               // outer thigh at the crotch
+  const outer = `M${P(x(Wh - 0.6), -14)} C${P(x(Wh - 0.8), -8)} ${P(x(Wh - 0.4), -3)} ${P(x(Wh), 0)}`
+    + ` C${P(x(H - 0.2), 6)} ${P(x(H + 0.2), 12)} ${P(x(H), 16)}`
+    + ` C${P(x(T), c + 2)} ${P(x(T - 1.2), c + 12)} ${P(x(10.6), kn - 6)}`
+    + ` C${P(x(9.8), kn - 2)} ${P(x(9.9), kn + 3)} ${P(x(10.3), kn + 7)}`
+    + ` C${P(x(10.9), kn + 13)} ${P(x(10.2), ya - 12)} ${P(x(8), ya - 2)}`
+    + ` C${P(x(7.8), ya)} ${P(x(8.4), ya + 2)} ${P(x(9.4), ya + 3.6)}`
+    + ` C${P(x(10.4), ya + 4.8)} ${P(x(10.2), ya + 6.4)} ${P(x(8.4), ya + 6.6)}`
+    + ` C${P(x(6.6), ya + 6.8)} ${P(x(4.6), ya + 6.4)} ${P(x(4.2), ya + 5)}`
+    + ` C${P(x(4), ya + 3.4)} ${P(x(4.6), ya + 1.6)} ${P(x(4.4), ya - 1)}`
+    + ` C${P(x(3.8), ya - 8)} ${P(x(2.8), kn + 14)} ${P(x(2.7), kn + 7)}`
+    + ` C${P(x(2.6), kn + 3)} ${P(x(2.8), kn - 2)} ${P(x(2.4), kn - 6)}`
+    + ` C${P(x(1.6), c + 14)} ${P(x(0.6), c + 4)} ${P(50, c)}`;
+  // Briefs: waistband to just above mid-thigh.
+  const hem = c + 9;
+  const brief = `M50,0.2 L${P(x(Wh + 0.1), 0.2)} C${P(x(H - 0.1), 6)} ${P(x(H + 0.3), 12)} ${P(x(H + 0.1), 16)}`
+    + ` C${P(x(T + 0.1), c + 2)} ${P(x(T - 0.4), c + 6)} ${P(x(T - 0.9), hem)}`
+    + ` C${P(x(T * 0.6), hem + 1.4)} ${P(x(3), hem + 0.6)} ${P(x(1.2), hem - 1)}`
+    + ` C${P(x(0.6), c + 4)} ${P(x(0.3), c + 2.4)} ${P(50, c + 2)}`;
+  const lines = [
+    `M${P(x(Wh), 3.4)} C${P(x(Wh * 0.5), 4.4)} ${P(x(1), 4.6)} ${P(50, 4.6)}`,                 // waistband
+    `M${P(x(0.3), 9)} C${P(x(3.2), 10.6)} ${P(x(3.6), c - 3)} ${P(x(0.8), c + 1.2)}`,            // pouch
+    `M${P(x(8.6), kn - 2.2)} C${P(x(7.6), kn + 0.2)} ${P(x(5.2), kn + 0.6)} ${P(x(4), kn - 1.8)}`,                                         // knee cap
+    `M${P(x(T - 2.2), hem + 3)} C${P(x(T - 3.2), hem + 9)} ${P(x(9), kn - 12)} ${P(x(8.2), kn - 5)}`, // outer quad
+    `M${P(x(9.8), kn + 9)} C${P(x(9.2), kn + 12)} ${P(x(9.4), kn + 15.4)} ${P(x(10.4), kn + 19)}`,                                           // calf
+    `M${P(x(7.6), ya - 0.6)} Q${P(x(6.7), ya + 0.3)} ${P(x(7.6), ya + 1.2)}`,                                                  // ankle bone
+    `M${P(x(Wh - 3.6), -12)} C${P(x(Wh - 4.6), -7)} ${P(x(Wh - 3.4), -2.6)} ${P(x(Wh - 1.4), -0.4)}`, // groin line
+  ];
+  const both = (list) => list.flatMap((d) => [d, mirror(d)]);
+  const fill = `${brief} Z`;
+  return { c, ya, kn, H, outlines: [outer, mirror(outer), brief, mirror(brief)], briefs: [fill, mirror(fill)], lines: [...both(lines), dot(50, -9)] };
+}
+
 // The figure for one question at answer t (-1 slimmer .. 0 average .. +1 wider), as path data:
-// body outline(s), garment, anatomy lines, and the blue marks for the part the question is about.
+// outlines, garments, anatomy lines, and the blue marks for the part the question is about.
 function bodyParts(q, t, gender) {
   const female = gender !== 'male';
-  const base = female ? { S: 27, C: 20, W: 15.5, H: 23 } : { S: 31, C: 23, W: 18, H: 21 };
-  let body; let marks = []; let lines = []; let garment = null; let crop = false;
   if (q === 'legs' || q === 'hips') {
-    const H = 21 + (female ? 2 : 0) + (q === 'hips' ? 3.6 * t : 0);
-    body = lowerBody({ H, len: 63 + (q === 'legs' ? 7.5 * t : 0) });
-    lines = body.lines; garment = body.garment;
+    const H = (female ? 15.6 : 14.4) + (q === 'hips' ? 1.5 * t : 0);
+    const L = 62 + (q === 'legs' ? 5 * t : 0);
+    const f = legsFigure({ H, L, female });
+    let marks;
     if (q === 'legs') {
-      const x = 92;
-      marks = [`M4,${body.c.toFixed(2)} H96`, `M4,${(body.ya + 1.5).toFixed(2)} H96`,
-        `M${x},${(body.c + 3).toFixed(2)} V${(body.ya - 1.5).toFixed(2)}`];
+      marks = [`M${P(26, f.c)} H74`, `M${P(26, f.ya + 1.2)} H74`, `M${P(71, f.c + 2.6)} V${f2(f.ya - 1.4)}`];
     } else {
-      const o = H + 3.6;
-      marks = [`M${(50 - o + 2).toFixed(2)},8 C${(50 - o - 2).toFixed(2)},18 ${(50 - o - 2.4).toFixed(2)},34 ${(50 - o + 0.8).toFixed(2)},${(body.c + 16).toFixed(2)}`,
-        `M${(50 + o - 2).toFixed(2)},8 C${(50 + o + 2).toFixed(2)},18 ${(50 + o + 2.4).toFixed(2)},34 ${(50 + o - 0.8).toFixed(2)},${(body.c + 16).toFixed(2)}`];
+      const o = H + 2.8;
+      marks = [`M${P(50 - o + 1.6, 1)} C${P(50 - o - 0.6, 8)} ${P(50 - o - 0.8, 18)} ${P(50 - o + 1.4, f.c + 12)}`];
+      marks.push(mirror(marks[0]));
     }
-  } else if (q === 'chest' && female) {
-    const B = 7 + (t < 0 ? 4 : 5) * t;
-    body = sideBody({ B, P: 2.5, female: true });
-    crop = true;
-    marks = [ring((27 + 60 + B) / 2, 33, (60 + B - 27) / 2 + 3.5, 4)];
-  } else {
-    const S = base.S + (q === 'shoulders' ? 4.6 * t : 0.6 * t);
-    const C = base.C + (q === 'chest' ? 3.6 * t : 0.4 * t);
-    const W = base.W + (q === 'waist' ? 3.6 * t : 0.3 * t);
-    body = frontBody({ S, C, W, H: base.H + (q === 'waist' ? 0.9 * t : 0), female });
-    lines = torsoDetail({ S, C, W, female });
-    crop = true;
-    if (q === 'shoulders') marks = [`M${(50 - S + 5).toFixed(2)},6.5 C${(50 - S - 1).toFixed(2)},6 ${(50 - S - 5.5).toFixed(2)},12 ${(50 - S - 4.5).toFixed(2)},23`,
-      `M${(50 + S - 5).toFixed(2)},6.5 C${(50 + S + 1).toFixed(2)},6 ${(50 + S + 5.5).toFixed(2)},12 ${(50 + S + 4.5).toFixed(2)},23`];
-    else if (q === 'chest') marks = [ring(50, 31, C + 3, 3.6)];
-    else marks = [ring(50, 63.2, W + (female ? 3.2 : 2.6), 3.4)];
+    return { outlines: f.outlines, garments: f.briefs, lines: f.lines, marks, crop: 'legs' };
   }
-  const outlines = body.kind === 'front' ? [...body.arms.map((a) => curve(a, true)), curve(body.torso, true)] : [curve(body.torso, true)];
-  return { outlines, garment, lines, marks, crop };
+  const base = female ? { S: 24.5, C: 17.6, W: 13.6 } : { S: 28.5, C: 20.6, W: 16.2 };
+  const S = base.S + (q === 'shoulders' ? 2.6 * t : 0.3 * t);
+  const C = base.C + (q === 'chest' ? (female ? 1.2 : 2.2) * t : 0.3 * t);
+  const W = base.W + (q === 'waist' ? 2.8 * t : 0.3 * t);
+  const B = female ? (q === 'chest' ? 3.2 * t : 0) : 0;
+  const f = torsoFigure({ S, C, W, B, female });
+  let marks;
+  if (q === 'shoulders') {
+    marks = [`M${P(50 - S + 6, f.sh - 3.4)} C${P(50 - S + 1, f.sh - 3.6)} ${P(50 - S - 3.8, f.sh + 0.6)} ${P(50 - S - 4, f.sh + 8)}`];
+    marks.push(mirror(marks[0]));
+  } else if (q === 'chest') marks = [ring(50, female ? 25.5 + 1.1 * B : 22, C + 0.4 + (female ? 0.3 * B : 0), 2)];
+  else marks = [ring(50, f.nv, W - 0.4, 1.9)];
+  return { outlines: f.outlines, garments: [], lines: f.lines, marks, crop: 'torso' };
 }
 let svgSeq = 0;
 function bodySvg(q, t, gender) {
   const p = bodyParts(q, t, gender);
   const id = 'fade' + (++svgSeq);
-  // Like a sketch on a page, the figure fades out where it is cut: torso questions at the neck
-  // and below the navel, the lower body at the waist.
-  const [vx, vy, vw, vh] = p.crop ? [-4, -6, 108, 94] : [-4, -2, 108, 126];
+  // Like a sketch on a page the figure fades out where it is cut: the torso under the navel, the
+  // legs figure across the belly.
+  const [vx, vy, vw, vh] = p.crop === 'torso' ? [0, -5, 100, 74] : [11, -16, 78, 114];
   const view = `${vx} ${vy} ${vw} ${vh}`;
-  const stops = p.crop ? [[0.04, 0], [0.15, 1], [0.74, 1], [1, 0]] : [[0.02, 0], [0.13, 1], [1, 1]];
+  const stops = p.crop === 'torso' ? [[0, 1], [0.72, 1], [1, 0]] : [[0, 0], [0.11, 1], [1, 1]];
   const mask = `<defs><linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1">${stops.map(([o, a]) => `<stop offset="${o}" stop-color="#fff" stop-opacity="${a}"/>`).join('')}</linearGradient>`
     + `<mask id="${id}" maskUnits="userSpaceOnUse" x="${vx}" y="${vy}" width="${vw}" height="${vh}"><rect x="${vx}" y="${vy}" width="${vw}" height="${vh}" fill="url(#${id}g)"/></mask></defs>`;
-  return `<svg viewBox="${view}" aria-hidden="true" class="sketch">${mask}<g mask="url(#${id})">`
+  return `<svg viewBox="${view}" aria-hidden="true" class="sketch ${p.crop}">${mask}<g mask="url(#${id})">`
+    + p.garments.map((d) => `<path class="g" pathLength="1" d="${d}"/>`).join('')
     + p.outlines.map((d, k) => `<path class="o" pathLength="1" style="--k:${k}" d="${d}"/>`).join('')
-    + (p.garment ? `<path class="g" pathLength="1" d="${p.garment}"/>` : '')
     + `<g class="d">${p.lines.map((d, k) => `<path pathLength="1" style="--k:${k}" d="${d}"/>`).join('')}</g></g>`
     + `<g class="m">${p.marks.map((d, k) => `<path pathLength="1" style="--k:${k}" d="${d}"/>`).join('')}</g></svg>`;
 }
@@ -2164,11 +2200,11 @@ function morphBody(stage, q, from, to, gender, ms) {
   const svg = stage.querySelector('svg');
   if (!svg) return;
   cancelAnimationFrame(morphRaf.get(stage) || 0);
-  const paths = { o: svg.querySelectorAll('path.o'), g: svg.querySelector('path.g'), d: svg.querySelectorAll('.d path'), m: svg.querySelectorAll('.m path') };
+  const paths = { o: svg.querySelectorAll('path.o'), g: svg.querySelectorAll('path.g'), d: svg.querySelectorAll('.d path'), m: svg.querySelectorAll('.m path') };
   const apply = (t) => {
     const p = bodyParts(q, t, gender);
     p.outlines.forEach((d, k) => paths.o[k] && paths.o[k].setAttribute('d', d));
-    if (paths.g && p.garment) paths.g.setAttribute('d', p.garment);
+    p.garments.forEach((d, k) => paths.g[k] && paths.g[k].setAttribute('d', d));
     p.lines.forEach((d, k) => paths.d[k] && paths.d[k].setAttribute('d', d));
     p.marks.forEach((d, k) => paths.m[k] && paths.m[k].setAttribute('d', d));
   };
