@@ -197,27 +197,69 @@
   .pick:hover { background: var(--soft-2); }
   .pick[aria-pressed="true"] { background: var(--ink); color: var(--paper); box-shadow: 0 8px 20px color-mix(in srgb, var(--ink) 22%, transparent); }
   .figs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-  /* Build questions: one body, the part marked in blue, three answers under it. */
-  .stage { display: flex; justify-content: center; margin: 2px 0 10px; padding: 10px 0 4px; border-radius: 22px; background: var(--soft); }
-  .stage svg { width: 100%; max-width: 210px; height: 220px; overflow: visible; }
-  .stage .o { fill: var(--paper); stroke: color-mix(in srgb, var(--ink) 72%, var(--paper)); stroke-width: 1.5; stroke-linejoin: round; }
-  .stage .d path { fill: none; stroke: color-mix(in srgb, var(--ink) 34%, var(--paper)); stroke-width: 1.1; stroke-linecap: round; }
-  .stage .m path { fill: none; stroke: var(--accent); stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round;
-                   stroke-dasharray: 1; stroke-dashoffset: 1; animation: mark-draw .75s .18s cubic-bezier(.3,.7,.2,1) forwards; }
-  .stage .m path + path { animation-delay: .3s; }
-  .stage .m path + path + path { animation-delay: .5s; }
-  @keyframes mark-draw { to { stroke-dashoffset: 0; } }
-  .radios { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-  .radio { display: flex; flex-direction: column; align-items: center; gap: 9px; padding: 12px 4px 10px; border: 0; border-radius: 16px; background: transparent; color: var(--ink);
-           font: inherit; font-size: 14.5px; font-weight: 500; cursor: pointer; transition: background .2s var(--snap), transform .18s var(--snap); }
-  .radio:hover { background: var(--soft); }
-  .radio i { position: relative; width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 1.6px color-mix(in srgb, var(--ink) 40%, var(--paper)); transition: box-shadow .22s var(--snap); }
-  .radio i::after { content: ''; position: absolute; inset: 6px; border-radius: 50%; background: var(--accent); transform: scale(0); transition: transform .28s var(--spring); }
-  .radio[aria-pressed="true"] i { box-shadow: inset 0 0 0 2px var(--accent); }
+  /* Build questions: a hairline sketch of the body, the part marked in blue, three answers. */
+  .shape-ask .ask-head { justify-content: center; text-align: center; margin: 0 0 6px; }
+  .shape-ask h2 { font-size: 22px; letter-spacing: -0.025em; }
+  .shape-ask .sub { margin: 0 auto 4px; max-width: 30ch; text-align: center; line-height: 1.45; }
+  .body-stage { position: relative; display: flex; justify-content: center; align-items: center; height: 300px; margin: 0 0 6px; }
+  .body-stage svg { width: 100%; max-width: 300px; height: 100%; overflow: visible; }
+  /* Widths in drawing units (one is about 2.8 px here): hairlines of ~1.1, .8 and 1.6 px. Not
+     non-scaling strokes: Chrome then measures dashes in pixels and the draw-in breaks. */
+  .body-stage path { stroke-linecap: round; stroke-linejoin: round; }
+  .body-stage .o { fill: var(--paper); stroke: color-mix(in srgb, var(--ink) 80%, var(--paper)); stroke-width: .4; }
+  .body-stage .g { fill: color-mix(in srgb, var(--ink) 5%, var(--paper)); stroke: color-mix(in srgb, var(--ink) 62%, var(--paper)); stroke-width: .34; }
+  .body-stage .d path { fill: none; stroke: color-mix(in srgb, var(--ink) 40%, var(--paper)); stroke-width: .28; }
+  .body-stage .m path { fill: none; stroke: var(--accent); stroke-width: .6; }
+  .body-stage .m { transform-box: view-box; transform-origin: 50% 50%; }
+  .radios { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 0 0 4px; }
+  .radio { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 12px 4px 12px; border: 0; border-radius: 16px; background: transparent; color: var(--ink);
+           font: inherit; font-size: 15px; font-weight: 450; letter-spacing: -0.01em; cursor: pointer; -webkit-tap-highlight-color: transparent;
+           transition: background .3s var(--spring), transform .25s var(--spring); }
+  .radio span { transition: font-weight .2s, color .2s; }
+  .radio i { position: relative; width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 1.25px color-mix(in srgb, var(--ink) 38%, var(--paper));
+             transition: box-shadow .3s var(--spring), transform .3s var(--spring); }
+  .radio i::after { content: ''; position: absolute; inset: 5.5px; border-radius: 50%; background: var(--accent); transform: scale(0); transition: transform .45s cubic-bezier(.34, 1.56, .64, 1); }
+  .radio:hover i { box-shadow: inset 0 0 0 1.25px color-mix(in srgb, var(--ink) 70%, var(--paper)); }
+  .radio[aria-pressed="true"] i { box-shadow: inset 0 0 0 1.6px var(--accent); }
   .radio[aria-pressed="true"] i::after { transform: scale(1); }
-  .radio[aria-pressed="true"] span { font-weight: 700; }
-  .radio:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  @media (prefers-reduced-motion: reduce) { .stage .m path { animation: none; stroke-dashoffset: 0; } }
+  .radio[aria-pressed="true"] span { font-weight: 600; }
+  .radio:active { transform: scale(.96); }
+  .radio:focus-visible { outline: none; }
+  .radio:focus-visible i { box-shadow: inset 0 0 0 1.6px var(--accent), 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent); }
+  .radios.locked { pointer-events: none; }
+  /* Quiz screens: the old one slides out as the new one slides in, in the direction of travel. */
+  .answers { position: relative; }
+  .ask-ghost { position: absolute; top: 0; left: 0; right: 0; pointer-events: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    .ask.in-fwd  { animation: ask-from-right .56s cubic-bezier(.22, 1, .36, 1) both; }
+    .ask.in-back { animation: ask-from-left .56s cubic-bezier(.22, 1, .36, 1) both; }
+    .ask-ghost.out-fwd  { animation: ask-to-left .42s cubic-bezier(.4, 0, .2, 1) both; }
+    .ask-ghost.out-back { animation: ask-to-right .42s cubic-bezier(.4, 0, .2, 1) both; }
+    @keyframes ask-from-right { from { opacity: 0; transform: translateX(42px); } }
+    @keyframes ask-from-left  { from { opacity: 0; transform: translateX(-42px); } }
+    @keyframes ask-to-left  { to { opacity: 0; transform: translateX(-42px); } }
+    @keyframes ask-to-right { to { opacity: 0; transform: translateX(42px); } }
+    /* Inside a screen: title, line, drawing, answers arrive one after another. */
+    .ask.in-fwd > *, .ask.in-back > * { animation: rise .6s cubic-bezier(.22, 1, .36, 1) both; }
+    .ask > :nth-child(2) { animation-delay: .05s; }
+    .ask > :nth-child(3) { animation-delay: .1s; }
+    .ask > :nth-child(4) { animation-delay: .16s; }
+    @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+    /* The sketch draws itself: outline first, anatomy lines after, then the blue marks. */
+    .body-stage .sketch path { stroke-dasharray: 1; }
+    .body-stage .sketch .o { stroke-dashoffset: 1; animation: sketch 1.15s cubic-bezier(.65, 0, .35, 1) both; animation-delay: calc(.1s + var(--k) * .07s); }
+    .body-stage .sketch .g { stroke-dashoffset: 1; fill-opacity: 0; animation: sketch 1s cubic-bezier(.65, 0, .35, 1) .35s both, fill-in .6s ease .9s both; }
+    .body-stage .sketch .d path { stroke-dashoffset: 1; animation: sketch .7s cubic-bezier(.45, 0, .2, 1) both; animation-delay: calc(.55s + var(--k) * .035s); }
+    .body-stage .sketch .m path { stroke-dashoffset: 1; animation: sketch .8s cubic-bezier(.65, 0, .35, 1) both; animation-delay: calc(1s + var(--k) * .12s); }
+    .body-stage .sketch .o { fill-opacity: 0; animation-name: sketch, fill-in; animation-duration: 1.15s, .5s; animation-delay: calc(.1s + var(--k) * .07s), .9s; }
+    @keyframes sketch { to { stroke-dashoffset: 0; } }
+    @keyframes fill-in { to { fill-opacity: 1; } }
+    .body-stage .m.pulse path { animation: none; stroke-dashoffset: 0; }
+    .body-stage .m.pulse { animation: mark-pulse .7s cubic-bezier(.22, 1, .36, 1); }
+    @keyframes mark-pulse { 30% { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--accent) 55%, transparent)); opacity: .55; } }
+    .radio.chosen i { animation: chosen .5s cubic-bezier(.34, 1.56, .64, 1); }
+    @keyframes chosen { 40% { transform: scale(1.18); } }
+  }
   .fig { --fill: var(--paper); --stroke: color-mix(in srgb, var(--ink) 26%, var(--paper)); --detail: color-mix(in srgb, var(--ink) 16%, var(--paper)); --arrow: color-mix(in srgb, var(--accent) 38%, var(--paper));
          display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 6px 10px; border: 0; border-radius: 18px; background: var(--soft); color: var(--ink);
          font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: background .22s var(--snap), box-shadow .22s, transform .18s var(--snap); }
@@ -1620,6 +1662,7 @@ function el(tag, cls, text) {
   return n;
 }
 
+let quizDir = null;   // 'fwd' | 'back' for the next quiz screen change
 function renderQuiz() {
   if (!draft) startDraft();
   if (!quizTracked) { quizTracked = true; track('size_finder_quiz_started'); }
@@ -1627,22 +1670,44 @@ function renderQuiz() {
   quizAt = Math.min(Math.max(quizAt, 0), steps.length - 1);
   stepShown = { id: steps[quizAt].id, t: Date.now() };
   const list = $('answers');
+  // The screen being left slides out while the new one slides in, in the direction of travel.
+  const leaving = list.querySelector('.ask');
+  let ghost = null;
+  if (leaving && quizDir && !reduceMotion) {
+    ghost = leaving.cloneNode(true);
+    ghost.removeAttribute('id');
+    ghost.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
+    ghost.classList.add('ask-ghost', 'out-' + quizDir);
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.inert = true;
+    ghost.style.height = leaving.offsetHeight + 'px';
+  }
   list.innerHTML = '';
   steps.forEach((st, i) => {
     const has = st.get() != null;
     if (i !== quizAt && !has) return;
+    // One question per screen, like a native sheet: earlier answers are a back-swipe away and
+    // listed again on the result ("Change my answers").
+    if (i !== quizAt) return;
     const li = document.createElement('li');
-    li.style.viewTransitionName = 'step-' + st.id;
     if (i === quizAt) li.appendChild(askPanel(st, i));
     else {
       li.className = 'done';
       li.innerHTML = `<span>${escapeHtml(st.label)}</span><button type="button">${escapeHtml(answerText(st))} ${PENCIL}</button>`;
       const b = li.querySelector('button');
       b.setAttribute('aria-label', `${st.label}: ${answerText(st)}. Change`);
-      b.addEventListener('click', () => morph(() => { quizAt = i; renderQuiz(); }));
+      b.addEventListener('click', () => { quizDir = i < quizAt ? 'back' : 'fwd'; quizAt = i; renderQuiz(); });
     }
     list.appendChild(li);
   });
+  const fresh = list.querySelector('.ask');
+  if (fresh && quizDir && !reduceMotion) fresh.classList.add('in-' + quizDir);
+  if (ghost) {
+    list.appendChild(ghost);
+    ghost.addEventListener('animationend', () => ghost.remove(), { once: true });
+    setTimeout(() => ghost.remove(), 900);
+  }
+  quizDir = null;
   const answeredCount = steps.filter((st) => st.get() != null).length;
   $('prog').hidden = false;
   $('prog-fill').style.width = `${Math.max(6, (answeredCount / steps.length) * 100)}%`;
@@ -1671,7 +1736,7 @@ function answered(i) {
   haptic(8);
   let next = steps.findIndex((st, j) => j > i && st.get() == null);
   if (next < 0) next = steps.findIndex((st) => st.get() == null);
-  if (next >= 0) { morph(() => { quizAt = next; renderQuiz(); }); return; }
+  if (next >= 0) { quizDir = next > i ? 'fwd' : 'back'; quizAt = next; renderQuiz(); return; }
   finishQuiz();
 }
 function finishQuiz() {
@@ -1701,7 +1766,7 @@ function setBack() {
 }
 $('back').addEventListener('click', () => {
   const v = VIEWS.find((x) => !$(x).hidden);
-  if (v === 'quiz' && quizAt > 0) { morph(() => { quizAt -= 1; renderQuiz(); }); return; }
+  if (v === 'quiz' && quizAt > 0) { quizDir = 'back'; quizAt -= 1; renderQuiz(); return; }
   wantPassport = false;
   saveOnly = false;
   draft = null;
@@ -1742,9 +1807,10 @@ function askPanel(st, i) {
   }
 
   if (st.kind === 'shape') {
-    // One body, drawn for this question, with the part marked in blue. Picking an answer morphs
-    // the body to it, then the quiz moves on by itself.
-    const stage = el('div', 'stage');
+    // One body drawn for this question: it sketches itself in, the part is marked in blue, and
+    // every answer reshapes it (hover to preview, tap to choose); then the quiz moves on.
+    box.classList.add('shape-ask');
+    const stage = el('div', 'body-stage');
     const t0 = st.get() == null ? 0 : st.get();
     stage.innerHTML = bodySvg(st.sq.id, t0, draft.gender);
     box.appendChild(stage);
@@ -1752,25 +1818,43 @@ function askPanel(st, i) {
     row.setAttribute('role', 'radiogroup');
     row.setAttribute('aria-label', st.ask);
     let now = t0;
+    const go = (to, ms) => { if (to === now) return; morphBody(stage, st.sq.id, now, to, draft.gender, ms); now = to; };
+    const buttons = [];
+    const pickLevel = (level, b) => {
+      buttons.forEach((x) => { const on = x === b; x.setAttribute('aria-pressed', String(on)); x.setAttribute('aria-checked', String(on)); x.tabIndex = on ? 0 : -1; });
+      row.classList.add('locked');
+      draft.shape[st.sq.id] = level;
+      if (now === level) pulseMarks(stage); else go(level, 620);
+      b.classList.add('chosen');
+      haptic(6);
+      setTimeout(() => answered(i), reduceMotion ? 0 : 820);
+    };
     st.sq.options.forEach((text, k) => {
       const level = k - 1;
       const b = el('button', 'radio');
       b.setAttribute('role', 'radio');
-      b.setAttribute('aria-pressed', String(st.get() === level));
-      b.setAttribute('aria-checked', String(st.get() === level));
+      const on = st.get() === level;
+      b.setAttribute('aria-pressed', String(on));
+      b.setAttribute('aria-checked', String(on));
+      b.tabIndex = on || (st.get() == null && level === 0) ? 0 : -1;
       b.innerHTML = `<i aria-hidden="true"></i><span>${escapeHtml(text)}</span>`;
-      b.addEventListener('mouseenter', () => { if (row.style.pointerEvents !== 'none') { morphBody(stage, st.sq.id, now, level, draft.gender, 260); now = level; } });
-      b.addEventListener('click', () => {
-        row.querySelectorAll('.radio').forEach((x) => { x.setAttribute('aria-pressed', String(x === b)); x.setAttribute('aria-checked', String(x === b)); });
-        row.style.pointerEvents = 'none';
-        draft.shape[st.sq.id] = level;
-        morphBody(stage, st.sq.id, now, level, draft.gender, 420);
-        now = level;
-        setTimeout(() => answered(i), reduceMotion ? 0 : 640);
-      });
+      b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && !row.classList.contains('locked')) go(level, 480); });
+      b.addEventListener('focus', () => { if (!row.classList.contains('locked')) go(level, 480); });
+      b.addEventListener('click', () => { if (!row.classList.contains('locked')) pickLevel(level, b); });
+      buttons.push(b);
       row.appendChild(b);
     });
-    row.addEventListener('mouseleave', () => { if (row.style.pointerEvents !== 'none') { const back = st.get() == null ? 0 : st.get(); morphBody(stage, st.sq.id, now, back, draft.gender, 260); now = back; } });
+    // Arrow keys move along the three answers, as in any radio group.
+    row.addEventListener('keydown', (e) => {
+      const k = buttons.indexOf(document.activeElement);
+      if (k < 0) return;
+      const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+      if (!d) return;
+      e.preventDefault();
+      const n = buttons[Math.max(0, Math.min(2, k + d))];
+      n.tabIndex = 0; n.focus();
+    });
+    row.addEventListener('pointerleave', () => { if (!row.classList.contains('locked')) go(st.get() == null ? 0 : st.get(), 520); });
     box.appendChild(row);
   }
 
@@ -1969,83 +2053,141 @@ function measureArrow(x1, y, x2) {
   return `<g style="stroke:var(--arrow)" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
     <path d="M${x1},${y} H${x2}" stroke-dasharray="2.4 2.6"/><path d="M${x1 + h},${y - h} L${x1},${y} L${x1 + h},${y + h}"/><path d="M${x2 - h},${y - h} L${x2},${y} L${x2 - h},${y + h}"/></g>`;
 }
-// Lower body, front view, waist to feet (viewBox as the torso). H half hip, len leg length from
-// the crotch to the ankle.
+// Lower body, front view, waist to feet, in briefs (viewBox as the torso). H half hip, len leg
+// length from the crotch to the ankle.
 function lowerBody({ H = 21, len = 64 }) {
   const l = (x) => 50 - x;
+  const r = (x) => 50 + x;
   const c = 40, ya = c + len;
-  const Wh = H - 4;
-  const left = [[l(Wh), 6], [l(H - 1.5), 18], [l(H), 28], [l(H - 0.6), c], [l(H - 3), c + 0.3 * len], [l(14), c + 0.52 * len],
-    [l(12.8), c + 0.76 * len], [l(11.5), ya], [l(13.5), ya + 4], [l(12.5), ya + 6.5], [l(4.2), ya + 6.5], [l(4.6), ya + 3],
-    [l(5.6), ya], [l(5), c + 0.76 * len], [l(4.2), c + 0.52 * len], [l(2.8), c + 0.25 * len], [l(1.2), c + 3]];
+  const Wh = H - 4.2;
+  const kn = c + 0.53 * len;
+  const left = [[l(Wh), 4], [l(H - 1.8), 15], [l(H), 26], [l(H - 0.5), c], [l(H - 2.6), c + 0.28 * len], [l(13.6), kn - 3],
+    [l(13.9), kn + 2], [l(13.2), c + 0.7 * len], [l(11.2), ya - 2], [l(11), ya + 1.5], [l(13.4), ya + 5], [l(12.2), ya + 7.2],
+    [l(4.6), ya + 7.4], [l(4.4), ya + 4.6], [l(5.6), ya], [l(5.4), c + 0.74 * len], [l(4.3), kn + 2], [l(4), kn - 3], [l(2.6), c + 0.22 * len], [l(1.3), c + 3]];
   const R = (pts) => pts.map(([x, y]) => [100 - x, y]);
-  const lines = [`M${l(Wh)},6 Q50,9 ${100 - l(Wh)},6`, 'M50,13 v1.6',
-    `M${l(11)},${c + 0.52 * len} q2.2,1.6 4.4,0`, `M${100 - l(11)},${c + 0.52 * len} q-2.2,1.6 -4.4,0`];
-  return { kind: 'lower', torso: [...left, [50, c], ...R(left).reverse()], lines, c, ya, H };
+  // Briefs: band at the waist, leg openings high on the thigh.
+  const bl = [[l(Wh + 0.2), 4], [l(H - 1.6), 15], [l(H - 0.2), 26], [l(H - 0.4), c + 5], [l(H * 0.55), c + 6.5], [l(3), c + 3.6]];
+  const garment = curve([...bl, [50, c + 2.4], ...R(bl).reverse(), [r(Wh + 0.2), 4]], true);
+  const lines = [
+    `M${l(Wh)},7.2 Q50,9.4 ${r(Wh)},7.2`,                                                   // waistband
+    `M${l(3)},${c + 3.6} Q${l(9)},${c - 6} ${l(10)},${c - 18}`, `M${r(3)},${c + 3.6} Q${r(9)},${c - 6} ${r(10)},${c - 18}`, // pouch seams
+    `M${l(9.6)},${kn - 1.5} q2.6,2.6 5.2,0`, `M${r(9.6)},${kn - 1.5} q-2.6,2.6 -5.2,0`,      // knee caps
+    `M${l(H - 4)},${c + 10} Q${l(H - 7)},${c + 0.3 * len} ${l(12)},${kn - 5}`,             // outer quad
+    `M${r(H - 4)},${c + 10} Q${r(H - 7)},${c + 0.3 * len} ${r(12)},${kn - 5}`,
+    `M${l(12.6)},${kn + 6} Q${l(13.6)},${c + 0.66 * len} ${l(12)},${c + 0.8 * len}`,       // calf
+    `M${r(12.6)},${kn + 6} Q${r(13.6)},${c + 0.66 * len} ${r(12)},${c + 0.8 * len}`,
+    `M${l(10.6)},${ya + 0.6} q1.2,1 0,2`, `M${r(10.6)},${ya + 0.6} q-1.2,1 0,2`,            // ankle bones
+  ];
+  return { kind: 'lower', torso: [...left, [50, c], ...R(left).reverse()], lines, garment, c, ya, H };
 }
 const ring = (cx, cy, rx, ry) => `M${(cx - rx).toFixed(2)},${cy} a${rx.toFixed(2)},${ry} 0 1,0 ${(2 * rx).toFixed(2)},0 a${rx.toFixed(2)},${ry} 0 1,0 ${(-2 * rx).toFixed(2)},0`;
+// Anatomy lines for the front torso (same count at every answer, so they morph path by path).
+function torsoDetail({ S, C, W, female }) {
+  const l = (x) => 50 - x, r = (x) => 50 + x;
+  const both = (f) => [f(l, 1), f(r, -1)];
+  const out = [
+    ...both((x, s) => `M${x(6.4)},0.5 Q${x(5.2)},5.5 ${x(2)},9.6`),                         // neck
+    ...both((x, s) => `M${x(3)},10.4 Q${x(9)},10.2 ${x(15.5)},12.4`),                       // collarbones
+    ...both((x, s) => `M${x(S - 4.2)},15 Q${x(S - 6.4)},24 ${x(S - 3)},33.5`),             // deltoid
+  ];
+  if (female) {
+    out.push(...both((x, s) => `M${x(C - 2.5)},29 Q${x(C - 3.5)},42 ${x(7)},40.5 Q${x(3)},39 ${x(2.5)},35`)); // bust
+    out.push('M50,61.8 q0.9,1.3 0,2.6', ...both((x, s) => `M${x(W - 1)},53 Q${x(W - 3)},60 ${x(W - 1.5)},70`));
+  } else {
+    out.push(...both((x, s) => `M50,36.8 C${x(C * 0.42)},40.6 ${x(C - 3.6)},37.6 ${x(C - 2.6)},29.5`));  // pecs, lower edge
+    out.push('M50,41 V59', ...both((x, s) => `M${x(1)},46.5 Q${x(4.5)},45.8 ${x(6.5)},47.2`), ...both((x, s) => `M${x(1)},53 Q${x(4.6)},52.3 ${x(6.6)},53.6`));
+    out.push('M50,61.8 q0.9,1.3 0,2.6', ...both((x, s) => `M${x(W - 0.2)},56 Q${x(W - 3.4)},68 ${x(9)},80`)); // navel, obliques
+  }
+  return out;
+}
 // The figure for one question at answer t (-1 slimmer .. 0 average .. +1 wider), as path data:
-// body outline(s), detail lines, and the blue marks for the part the question is about.
+// body outline(s), garment, anatomy lines, and the blue marks for the part the question is about.
 function bodyParts(q, t, gender) {
   const female = gender !== 'male';
   const base = female ? { S: 27, C: 20, W: 15.5, H: 23 } : { S: 31, C: 23, W: 18, H: 21 };
-  let body; let marks = [];
+  let body; let marks = []; let lines = []; let garment = null; let crop = false;
   if (q === 'legs' || q === 'hips') {
-    const H = 21 + (female ? 2 : 0) + (q === 'hips' ? 3.5 * t : 0);
-    body = lowerBody({ H, len: 64 + (q === 'legs' ? 7 * t : 0) });
+    const H = 21 + (female ? 2 : 0) + (q === 'hips' ? 3.6 * t : 0);
+    body = lowerBody({ H, len: 63 + (q === 'legs' ? 7.5 * t : 0) });
+    lines = body.lines; garment = body.garment;
     if (q === 'legs') {
-      const x = 91;
-      marks = [`M6,${body.c} H94`, `M6,${body.ya} H94`,
-        `M${x},${body.c + 3} V${body.ya - 3} M${x - 2.6},${body.c + 5.6} L${x},${body.c + 3} L${x + 2.6},${body.c + 5.6} M${x - 2.6},${body.ya - 5.6} L${x},${body.ya - 3} L${x + 2.6},${body.ya - 5.6}`];
+      const x = 92;
+      marks = [`M4,${body.c.toFixed(2)} H96`, `M4,${(body.ya + 1.5).toFixed(2)} H96`,
+        `M${x},${(body.c + 3).toFixed(2)} V${(body.ya - 1.5).toFixed(2)}`];
     } else {
-      const o = H + 3.8;
-      marks = [`M${50 - o + 1.5},10 Q${50 - o - 2.2},26 ${50 - o + 0.5},${body.c + 14}`, `M${50 + o - 1.5},10 Q${50 + o + 2.2},26 ${50 + o - 0.5},${body.c + 14}`];
+      const o = H + 3.6;
+      marks = [`M${(50 - o + 2).toFixed(2)},8 C${(50 - o - 2).toFixed(2)},18 ${(50 - o - 2.4).toFixed(2)},34 ${(50 - o + 0.8).toFixed(2)},${(body.c + 16).toFixed(2)}`,
+        `M${(50 + o - 2).toFixed(2)},8 C${(50 + o + 2).toFixed(2)},18 ${(50 + o + 2.4).toFixed(2)},34 ${(50 + o - 0.8).toFixed(2)},${(body.c + 16).toFixed(2)}`];
     }
   } else if (q === 'chest' && female) {
     const B = 7 + (t < 0 ? 4 : 5) * t;
     body = sideBody({ B, P: 2.5, female: true });
-    marks = [ring((27 + 60 + B) / 2, 33, (60 + B - 27) / 2 + 3, 4.2)];
+    crop = true;
+    marks = [ring((27 + 60 + B) / 2, 33, (60 + B - 27) / 2 + 3.5, 4)];
   } else {
-    const S = base.S + (q === 'shoulders' ? 4.5 * t : 0.6 * t);
-    const C = base.C + (q === 'chest' ? 3.5 * t : 0.4 * t);
-    const W = base.W + (q === 'waist' ? 3.5 * t : 0.3 * t);
-    body = frontBody({ S, C, W, H: base.H + (q === 'waist' ? 0.8 * t : 0), female });
-    if (q === 'shoulders') marks = [`M${50 - S + 4},7 Q${50 - S - 5},9 ${50 - S - 4.5},22`, `M${50 + S - 4},7 Q${50 + S + 5},9 ${50 + S + 4.5},22`];
-    else if (q === 'chest') marks = [ring(50, 31, C + 2.6, 3.4)];
-    else marks = [ring(50, 63, W + (female ? 3 : 2.2), 3.2)];
+    const S = base.S + (q === 'shoulders' ? 4.6 * t : 0.6 * t);
+    const C = base.C + (q === 'chest' ? 3.6 * t : 0.4 * t);
+    const W = base.W + (q === 'waist' ? 3.6 * t : 0.3 * t);
+    body = frontBody({ S, C, W, H: base.H + (q === 'waist' ? 0.9 * t : 0), female });
+    lines = torsoDetail({ S, C, W, female });
+    crop = true;
+    if (q === 'shoulders') marks = [`M${(50 - S + 5).toFixed(2)},6.5 C${(50 - S - 1).toFixed(2)},6 ${(50 - S - 5.5).toFixed(2)},12 ${(50 - S - 4.5).toFixed(2)},23`,
+      `M${(50 + S - 5).toFixed(2)},6.5 C${(50 + S + 1).toFixed(2)},6 ${(50 + S + 5.5).toFixed(2)},12 ${(50 + S + 4.5).toFixed(2)},23`];
+    else if (q === 'chest') marks = [ring(50, 31, C + 3, 3.6)];
+    else marks = [ring(50, 63.2, W + (female ? 3.2 : 2.6), 3.4)];
   }
   const outlines = body.kind === 'front' ? [...body.arms.map((a) => curve(a, true)), curve(body.torso, true)] : [curve(body.torso, true)];
-  return { outlines, lines: body.lines || [], marks };
+  return { outlines, garment, lines, marks, crop };
 }
+let svgSeq = 0;
 function bodySvg(q, t, gender) {
   const p = bodyParts(q, t, gender);
-  return `<svg viewBox="2 -4 96 128" aria-hidden="true">`
-    + p.outlines.map((d) => `<path class="o" d="${d}"/>`).join('')
-    + `<g class="d">${p.lines.map((d) => `<path d="${d}"/>`).join('')}</g>`
-    + `<g class="m">${p.marks.map((d) => `<path pathLength="1" d="${d}"/>`).join('')}</g></svg>`;
+  const id = 'fade' + (++svgSeq);
+  // Like a sketch on a page, the figure fades out where it is cut: torso questions at the neck
+  // and below the navel, the lower body at the waist.
+  const [vx, vy, vw, vh] = p.crop ? [-4, -6, 108, 94] : [-4, -2, 108, 126];
+  const view = `${vx} ${vy} ${vw} ${vh}`;
+  const stops = p.crop ? [[0.04, 0], [0.15, 1], [0.74, 1], [1, 0]] : [[0.02, 0], [0.13, 1], [1, 1]];
+  const mask = `<defs><linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1">${stops.map(([o, a]) => `<stop offset="${o}" stop-color="#fff" stop-opacity="${a}"/>`).join('')}</linearGradient>`
+    + `<mask id="${id}" maskUnits="userSpaceOnUse" x="${vx}" y="${vy}" width="${vw}" height="${vh}"><rect x="${vx}" y="${vy}" width="${vw}" height="${vh}" fill="url(#${id}g)"/></mask></defs>`;
+  return `<svg viewBox="${view}" aria-hidden="true" class="sketch">${mask}<g mask="url(#${id})">`
+    + p.outlines.map((d, k) => `<path class="o" pathLength="1" style="--k:${k}" d="${d}"/>`).join('')
+    + (p.garment ? `<path class="g" pathLength="1" d="${p.garment}"/>` : '')
+    + `<g class="d">${p.lines.map((d, k) => `<path pathLength="1" style="--k:${k}" d="${d}"/>`).join('')}</g></g>`
+    + `<g class="m">${p.marks.map((d, k) => `<path pathLength="1" style="--k:${k}" d="${d}"/>`).join('')}</g></svg>`;
 }
-// Animate the figure from answer `from` to `to`, path by path (same structure at every t).
+// Reshape the figure from answer `from` to `to` on a soft spring (a touch of overshoot, then
+// settle), path by path; the blue marks pulse as it lands.
 const morphRaf = new WeakMap();
+const springOut = (k) => 1 - Math.exp(-6.2 * k) * Math.cos(5.2 * k) * (1 - k) - (k === 1 ? 0 : 0);
 function morphBody(stage, q, from, to, gender, ms) {
   const svg = stage.querySelector('svg');
   if (!svg) return;
   cancelAnimationFrame(morphRaf.get(stage) || 0);
-  const paths = { o: svg.querySelectorAll('path.o'), d: svg.querySelectorAll('.d path'), m: svg.querySelectorAll('.m path') };
+  const paths = { o: svg.querySelectorAll('path.o'), g: svg.querySelector('path.g'), d: svg.querySelectorAll('.d path'), m: svg.querySelectorAll('.m path') };
   const apply = (t) => {
     const p = bodyParts(q, t, gender);
     p.outlines.forEach((d, k) => paths.o[k] && paths.o[k].setAttribute('d', d));
+    if (paths.g && p.garment) paths.g.setAttribute('d', p.garment);
     p.lines.forEach((d, k) => paths.d[k] && paths.d[k].setAttribute('d', d));
     p.marks.forEach((d, k) => paths.m[k] && paths.m[k].setAttribute('d', d));
   };
+  pulseMarks(stage);
   if (reduceMotion || !ms) { apply(to); return; }
   const t0 = performance.now();
-  const step = (now) => {
+  const frame = (now) => {
     const k = Math.min(1, (now - t0) / ms);
-    const e = 1 - Math.pow(1 - k, 3);
-    apply(from + (to - from) * e);
-    if (k < 1) morphRaf.set(stage, requestAnimationFrame(step));
+    apply(from + (to - from) * (k === 1 ? 1 : springOut(k)));
+    if (k < 1) morphRaf.set(stage, requestAnimationFrame(frame));
   };
-  morphRaf.set(stage, requestAnimationFrame(step));
+  morphRaf.set(stage, requestAnimationFrame(frame));
+}
+function pulseMarks(stage) {
+  const m = stage.querySelector('.m');
+  if (!m || reduceMotion) return;
+  m.classList.remove('pulse');
+  void m.getBoundingClientRect();
+  m.classList.add('pulse');
 }
 
 document.querySelectorAll('form').forEach((f) => f.addEventListener('input', () => { errorOf(f).textContent = ''; }));
