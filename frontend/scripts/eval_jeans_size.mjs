@@ -1,20 +1,25 @@
 /**
- * Accuracy of the jeans sizer (public/jeans-size.js) on ANSUR II.
+ * Accuracy of the jeans sizer (public/jeans-size.js) on ANSUR II, old quiz against new.
  *
- *     cd frontend && node scripts/eval_jeans_size.mjs <ansur_jeans.json>
+ *     cd frontend && node scripts/eval_jeans_size.mjs <ansur_quiz5.json>
  *
- * The JSON holds, per gender, rows of [height cm, weight kg, age, waist cm, hips cm, inside leg cm]
- * from the two ANSUR II CSVs (self-reported height and weight, as a shopper types them; the
- * dataset is not in the repo, see scripts/fit_jeans_estimator.py).
+ * The JSON holds, per gender, rows of [height, weight, age, waist, hips, inside leg to the ankle,
+ * chest, then the true answer (-1/0/1) to shoulders, chest, waist, hips, legs]: the third each
+ * person is really in after height, weight and age (exported with scripts/fit_quiz_answers.py;
+ * the dataset is not in the repo). Self-reported height and weight, as a shopper types them.
  *
- * Every person takes the quiz as a shopper would: height, weight, age, and the build question
- * (men: Belly, women: Hips), answered by which third of their height-and-weight group they are
- * really in. Their tape-measured size is the W/L nearest their measured waist (or, on a chart,
- * the chart's W for it) and inside leg. Sizes on offer: W24-W44, L28-L36 in steps of 2.
+ *   old quiz  height, weight, age, and chest + belly (men) / bust + hips (women)
+ *   new quiz  height, weight, age, and all five questions
+ *
+ * Answers are taken as true. Real shoppers judge themselves less well, which jeans-size.js
+ * allows for (SHAPE_WEIGHT): read these as the ceiling for honest answers.
+ *
+ * The tape-measured size: the W of the measured waist (or the chart's W for it) and the L the
+ * sizer's own rule gives a measured leg (nearest, leaning half an inch longer).
+ * Sizes on offer: W24-W44, L28-L36 in steps of 2.
  */
 import { readFileSync } from 'node:fs';
-import { estimateBody } from '../public/size-estimator.js';
-import { quickJeansSize, waistChartCurve, parseJeansSize } from '../public/jeans-size.js';
+import { quickJeansSize, waistChartCurve, parseJeansSize, LENGTH_LEAN_IN } from '../public/jeans-size.js';
 
 const data = JSON.parse(readFileSync(process.argv[2], 'utf8'));
 const SIZES = [];
@@ -28,55 +33,50 @@ const STING = [
   { label: 'W32/33', waist: '88-91', hips: '100-103' },
   { label: 'W34/36', waist: '92-97', hips: '104-109' },
 ];
+const STING_SIZES = PARSED.filter((p) => p.w >= 26 && p.w <= 36).map((p) => p.s);
 
-function nearest(wc, lc) {
+function nearest(wc, lc, list) {
   let best = null;
   let bd = Infinity;
-  for (const p of PARSED) {
+  for (const p of list) {
     const d = (wc - p.w) ** 2 + ((lc - p.l) / 2) ** 2;
     if (d < bd) { bd = d; best = p; }
   }
   return best;
 }
 
-function run(gender, allRows, chart) {
-  // Rows the quiz itself would refuse (an implausible self-reported height or weight) are left out.
-  const rows = allRows.filter(([h, w, age]) => estimateBody({ gender, height: h, weight: w, age }));
-  const key = 'waist';
-  const answer = gender === 'male' ? 'belly' : 'hips';
-  const target = gender === 'male' ? 'waist' : 'hips';
-  // Thirds of "my build against people of my height and weight", from the unanswered estimate.
-  const res = rows.map(([h, w, age, waist, hips]) => {
-    const e = estimateBody({ gender, height: h, weight: w, age }, { keepWaist: true });
-    return (target === 'waist' ? waist : hips) - e.measurements[target];
-  });
-  const sorted = res.slice().sort((a, b) => a - b);
-  const lo = sorted[Math.floor(sorted.length / 3)];
-  const hi = sorted[Math.floor((2 * sorted.length) / 3)];
-  const curve = chart ? waistChartCurve(chart, key) : null;
-  let n = 0, same = 0, wOne = 0, lOne = 0, bothOne = 0;
-  rows.forEach(([h, w, age, waist, hips, inseam], i) => {
-    if (chart && (waist < 74 || waist > 99)) return; // outside the chart's run
-    const third = res[i] < lo ? -1 : res[i] > hi ? 1 : 0;
-    const r = quickJeansSize({ gender, height: h, weight: w, age, shape: { [answer]: third } },
-      chart ? PARSED.filter((p) => p.w >= 26 && p.w <= 36).map((p) => p.s) : SIZES, chart, {});
-    if (!r) return;
-    const truth = nearest(curve ? curve(waist) : waist / 2.54, inseam / 2.54);
+function run(gender, rows, quiz, chart) {
+  const curve = chart ? waistChartCurve(chart, 'waist') : null;
+  const list = chart ? PARSED.filter((p) => STING_SIZES.includes(p.s)) : PARSED;
+  let n = 0, same = 0, wOne = 0, lOne = 0, both = 0;
+  for (const [h, w, age, waist, , inseam, , aS, aC, aW, aH, aL] of rows) {
+    if (chart && (waist < 74 || waist > 99)) continue;
+    const shape = quiz === 'new'
+      ? { shoulders: aS, chest: aC, waist: aW, hips: aH, legs: aL }
+      : gender === 'male' ? { chest: aC, belly: aW } : { chest: aC, hips: aH };
+    const r = quickJeansSize({ gender, height: h, weight: w, age, shape }, chart ? STING_SIZES : SIZES, chart, {});
+    if (!r) continue;
+    const truth = nearest(curve ? curve(waist) : waist / 2.54, inseam / 2.54 + LENGTH_LEAN_IN, list);
     const got = parseJeansSize(r.recommendedSize);
     n++;
     if (got.w === truth.w && got.l === truth.l) same++;
     const wok = Math.abs(got.w - truth.w) <= 1;
-    const lok = Math.abs(got.l - truth.l) <= 2;
+    const lok = Math.abs(got.l - truth.l) <= 0;
     if (wok) wOne++;
     if (lok) lOne++;
-    if (wok && lok) bothOne++;
-  });
-  const pct = (x) => Math.round((1000 * x) / n) / 10;
-  console.log(`${gender.padEnd(6)} ${chart ? 'The Sting chart' : 'no chart       '} n=${n}  same W/L as tape ${pct(same)}%  | W within 1 inch ${pct(wOne)}%  `
-    + `| L within one size ${pct(lOne)}%  | both within one ${pct(bothOne)}%`);
-  return { both_within_one: Math.round((100 * bothOne) / n) / 100, waist_within_one: Math.round((100 * wOne) / n) / 100, leg_within_one: Math.round((100 * lOne) / n) / 100 };
+    if (wok && lok) both++;
+  }
+  const pct = (x) => (Math.round((1000 * x) / n) / 10).toFixed(1).padStart(5);
+  console.log(`${gender.padEnd(6)} ${quiz} quiz ${chart ? 'Sting chart' : 'no chart   '} n=${String(n).padStart(4)}  exact W/L ${pct(same)}%  | W within 1 ${pct(wOne)}%  `
+    + `| L exact ${pct(lOne)}%  | W within 1 and L exact ${pct(both)}%`);
+  return { w_within_one_l_exact: Math.round((100 * both) / n) / 100, waist_within_one: Math.round((100 * wOne) / n) / 100, leg_exact: Math.round((100 * lOne) / n) / 100 };
 }
 
-const out = { male: run('male', data.male), female: run('female', data.female) };
-run('male', data.male, STING);
+const out = {};
+for (const g of ['male', 'female']) {
+  run(g, data[g], 'old');
+  out[g] = run(g, data[g], 'new');
+}
+run('male', data.male, 'old', STING);
+run('male', data.male, 'new', STING);
 console.log('JEANS_ACCURACY =', JSON.stringify(out));

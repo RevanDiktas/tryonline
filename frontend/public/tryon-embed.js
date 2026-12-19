@@ -166,12 +166,16 @@
     Array.prototype.forEach.call(document.querySelectorAll('tryon-size .tryon-size__btn'), function (b) { b.textContent = text; });
   }
   function onResult(p) {
-    var s = variantFor(p.size);
-    var r = { size: p.size, variantId: s ? s.variantId : null, available: s ? s.available : false, productId: productId(), score: p.score || null };
+    // The size to put forward on the page: in stock (the card's `buy`), else the best size.
+    // `recommended` is the best size even when it is sold out.
+    var size = p.buy || p.size;
+    var s = variantFor(size);
+    var r = { size: size, recommended: p.size, variantId: s ? s.variantId : null, available: s ? s.available : false, productId: productId(),
+      score: (p.buy ? p.buy_score : p.score) || null };
     var all = readJson(RESULT_KEY) || {};
-    all[shopId() + '|' + productId()] = { size: p.size, at: Date.now() };
+    all[shopId() + '|' + productId()] = { size: size, at: Date.now() };
     set(RESULT_KEY, JSON.stringify(all));
-    label(p.size);
+    label(size);
     try { if (typeof product().onResult === 'function') product().onResult(r); } catch (e) {}
     fire('tryon:result', r);
   }
@@ -181,7 +185,12 @@
     if (!s || !s.available || typeof product().addToCart !== 'function') { fire('tryon:add-failed', r); return; }
     Promise.resolve()
       .then(function () { return product().addToCart(s.variantId); })
-      .then(function () { fire('tryon:added', r); }, function (err) { r.error = String(err && err.message || err || ''); fire('tryon:add-failed', r); });
+      .then(function () {
+        fire('tryon:added', r);
+        // The shopper may have picked another size than the one put forward: the page follows the bag.
+        var known = (readJson(RESULT_KEY) || {})[shopId() + '|' + productId()];
+        if (!known || known.size !== p.size) onResult({ size: p.size });
+      }, function (err) { r.error = String(err && err.message || err || ''); fire('tryon:add-failed', r); });
   }
 
   window.addEventListener('message', function (e) {
