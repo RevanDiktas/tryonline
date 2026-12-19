@@ -554,7 +554,19 @@ interface CountryData {
   sizes: Record<string, number>;
 }
 
+interface GeoInput { city?: string; country: string; lat: number; lon: number; sessions: number; orders: number; sizes: Record<string, number> }
+
+function sharesOf(counts: Record<string, number>): Record<string, number> {
+  const t = Object.values(counts).reduce((a, b) => a + b, 0);
+  return t ? Object.fromEntries(Object.entries(counts).map(([k, v]) => [k, v / t])) : {};
+}
+function topOf(counts: Record<string, number>): string {
+  return Object.entries(counts).sort(([, a], [, b]) => b - a)[0]?.[0] ?? '–';
+}
+
 interface CityData {
+  sessions?: number;
+  orders?: number;
   city: string;
   country: string;
   lat: number;
@@ -656,6 +668,46 @@ function CityDot({ data, dark, onHover, hovered }: {
   );
 }
 
+// ─── All cities at once (instanced): one draw call for 1,000+ places ─────
+function CityCloud({ cities, dark, onHover, onPick }: {
+  cities: CityData[]; dark: boolean;
+  onHover: (d: CityData | null) => void; onPick: (d: CityData) => void;
+}) {
+  const ref = useRef<THREE.InstancedMesh>(null);
+  const max = useMemo(() => Math.max(1, ...cities.map((c) => c.total)), [cities]);
+  useEffect(() => {
+    const m = ref.current;
+    if (!m) return;
+    const o = new THREE.Object3D();
+    const col = new THREE.Color();
+    cities.forEach((c, i) => {
+      o.position.set(...latLonToVec3(c.lat, c.lon, GLOBE_R + 0.012));
+      const k = Math.sqrt(c.total / max);
+      o.scale.setScalar(0.007 + 0.045 * k);
+      o.updateMatrix();
+      m.setMatrixAt(i, o.matrix);
+      col.set(dark ? '#fbbf24' : '#f59e0b').lerp(new THREE.Color(dark ? '#fde68a' : '#b45309'), k);
+      m.setColorAt(i, col);
+    });
+    m.instanceMatrix.needsUpdate = true;
+    if (m.instanceColor) m.instanceColor.needsUpdate = true;
+    m.computeBoundingSphere();
+  }, [cities, max, dark]);
+  return (
+    <instancedMesh
+      key={cities.length}
+      ref={ref}
+      args={[undefined, undefined, cities.length]}
+      onPointerMove={(e) => { e.stopPropagation(); if (e.instanceId != null) onHover(cities[e.instanceId]); }}
+      onPointerOut={() => onHover(null)}
+      onClick={(e) => { e.stopPropagation(); if (e.instanceId != null) onPick(cities[e.instanceId]); }}
+    >
+      <sphereGeometry args={[1, 10, 10]} />
+      <meshBasicMaterial transparent opacity={0.9} />
+    </instancedMesh>
+  );
+}
+
 // ─── Globe Scene ───────────────────────────────────────────────────────────
 type OrbitCtrl = {
   enableZoom: boolean; enablePan: boolean; rotateSpeed: number;
@@ -668,7 +720,9 @@ type OrbitCtrl = {
 function GlobeScene({ earth, dataPoints, cityPoints, dark,
   onHoverCountry, onHoverCity, hoveredCountry, hoveredCity,
   selectedCountry, onSelectCountry, zoomLevel, onZoomChange,
+  allCities = false, focus, start, homeDist = 8.5, autoRotate = true,
 }: {
+  allCities?: boolean; focus?: string | null; start?: [number, number]; homeDist?: number; autoRotate?: boolean;
   earth: EarthGrid; dataPoints: CountryData[]; cityPoints: CityData[];
   dark: boolean;
   onHoverCountry: (d: CountryData | null) => void;
@@ -709,7 +763,7 @@ function GlobeScene({ earth, dataPoints, cityPoints, dark,
   useEffect(() => {
     import('three/addons/controls/OrbitControls.js').then(({ OrbitControls }) => {
       const c = new OrbitControls(camera, gl.domElement);
-      c.enableZoom = true;
+      c.enableZoom = !allCities;   // in a scrolling page the wheel scrolls the page, not the globe
       c.enablePan = false;
       c.rotateSpeed = 0.3;
       c.enableDamping = true;
@@ -719,14 +773,14 @@ function GlobeScene({ earth, dataPoints, cityPoints, dark,
       ctrlRef.current = c as unknown as OrbitCtrl;
     });
     return () => { ctrlRef.current?.dispose(); };
-  }, [camera, gl]);
+  }, [camera, gl, allCities]);
 
   const handleCountryClick = useCallback((d: CountryData) => {
     if (selectedCountry === d.country) {
       onSelectCountry(null);
       animRef.current = {
         start: camera.position.clone(),
-        end: new THREE.Vector3(0, 0.2, 8.5),
+        end: new THREE.Vector3(0, 0.2, homeDist),
         progress: 0,
       };
       return;
@@ -741,7 +795,7 @@ function GlobeScene({ earth, dataPoints, cityPoints, dark,
       localPos.applyMatrix4(groupRef.current.matrixWorld);
     }
     const dir = localPos.clone().normalize();
-    const targetCamPos = dir.clone().multiplyScalar(4.0);
+    const targetCamPos = dir.clone().multiplyScalar(allCities ? 6.5 : 4.0);
     targetCamPos.y += 0.1;
 
     animRef.current = {
@@ -749,7 +803,38 @@ function GlobeScene({ earth, dataPoints, cityPoints, dark,
       end: targetCamPos,
       progress: 0,
     };
-  }, [selectedCountry, onSelectCountry, camera]);
+  }, [selectedCountry, onSelectCountry, camera, allCities]);
+
+  // Face a place: camera on the line from the centre through (lat, lon), after the globe's rotation.
+  const faceLatLon = useCallback((lat: number, lon: number, dist: number, animate: boolean) => {
+    const p = new THREE.Vector3(...latLonToVec3(lat, lon, GLOBE_R));
+    if (groupRef.current) { groupRef.current.updateMatrixWorld(); p.applyMatrix4(groupRef.current.matrixWorld); }
+    const end = p.normalize().multiplyScalar(dist);
+    if (animate) animRef.current = { start: camera.position.clone(), end, progress: 0 };
+    else { camera.position.copy(end); camera.lookAt(0, 0, 0); }
+  }, [camera]);
+
+  // Open facing `start` (e.g. Europe) instead of wherever the default rotation points.
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current || !start) return;
+    started.current = true;
+    faceLatLon(start[0], start[1], homeDist, false);
+  }, [start, homeDist, faceLatLon]);
+
+  // A country chosen outside the globe (the chat, a list) flies the globe there.
+  useEffect(() => {
+    if (focus === undefined) return;
+    if (!focus) {
+      if (selectedCountry) { onSelectCountry(null); if (start) faceLatLon(start[0], start[1], homeDist, true); }
+      return;
+    }
+    const d = dataPoints.find((x) => x.country === focus);
+    if (!d) return;
+    onSelectCountry(d.country);
+    faceLatLon(d.lat, d.lon, 6.5, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focus]);
 
   useFrame((_s, delta) => {
     ctrlRef.current?.update();
@@ -774,7 +859,7 @@ function GlobeScene({ earth, dataPoints, cityPoints, dark,
     const z = 1 - (dist - minDist) / (maxDist - minDist);
     onZoomChange(Math.max(0, Math.min(1, z)));
 
-    if (groupRef.current && !dragging.current && !hoveredCountry && !hoveredCity && !selectedCountry) {
+    if (autoRotate && groupRef.current && !dragging.current && !hoveredCountry && !hoveredCity && !selectedCountry) {
       groupRef.current.rotation.y += delta * 0.04;
     }
   });
@@ -789,11 +874,11 @@ function GlobeScene({ earth, dataPoints, cityPoints, dark,
       onSelectCountry(null);
       animRef.current = {
         start: camera.position.clone(),
-        end: new THREE.Vector3(0, 0.2, 8.5),
+        end: start ? (() => { const p = new THREE.Vector3(...latLonToVec3(start[0], start[1], GLOBE_R)); groupRef.current?.updateMatrixWorld(); if (groupRef.current) p.applyMatrix4(groupRef.current.matrixWorld); return p.normalize().multiplyScalar(homeDist); })() : new THREE.Vector3(0, 0.2, homeDist),
         progress: 0,
       };
     }
-  }, [selectedCountry, onSelectCountry, camera]);
+  }, [selectedCountry, onSelectCountry, camera, start, homeDist]);
 
   return (
     <group ref={groupRef} rotation={[0.15, -0.6, 0.05]}>
@@ -805,7 +890,9 @@ function GlobeScene({ earth, dataPoints, cityPoints, dark,
       <CountryBorders dark={dark} zoomLevel={zoomLevel} />
       <InnerGlow dark={dark} />
       <GlobeAtmosphere dark={dark} />
-      {dataPoints.map((d) => (
+      {allCities && <CityCloud cities={cityPoints} dark={dark} onHover={onHoverCity}
+        onPick={(c) => { const d = dataPoints.find((x) => x.country === c.country); if (d) handleCountryClick(d); }} />}
+      {!allCities && dataPoints.map((d) => (
         selectedCountry === d.country ? null : (
           <DataDot
             key={d.country}
@@ -818,7 +905,7 @@ function GlobeScene({ earth, dataPoints, cityPoints, dark,
           />
         )
       ))}
-      {visibleCities.map((d) => (
+      {!allCities && visibleCities.map((d) => (
         <CityDot
           key={`${d.country}-${d.city}`}
           data={d}
@@ -844,7 +931,21 @@ export default function RegionalSizeGlobe({
   top_size_by_country,
   by_city,
   dark = false,
+  points,
+  focus,
+  onSelect,
+  start,
+  homeDist,
 }: {
+  /** Exact places (lat/lon). When given, every city is drawn at once at its real position, sized by
+   *  activity, and countries are taken from here too. Sizes are counts. */
+  points?: { countries: GeoInput[]; cities: GeoInput[] };
+  /** Country to fly to (null = back to the start view). */
+  focus?: string | null;
+  onSelect?: (country: string | null) => void;
+  /** [lat, lon] the globe opens facing. */
+  start?: [number, number];
+  homeDist?: number;
   by_country: Record<string, Record<string, number>>;
   raw_counts?: Record<string, Record<string, number>>;
   top_size_by_country?: Record<string, string>;
@@ -858,6 +959,12 @@ export default function RegionalSizeGlobe({
   const earth = useEarthGrid();
 
   const dataPoints: CountryData[] = useMemo(() => {
+    if (points) {
+      return points.countries.map((c) => ({
+        country: c.country, lat: c.lat, lon: c.lon, totalCount: Math.max(1, c.sessions + c.orders),
+        topSize: topOf(c.sizes), sizes: sharesOf(c.sizes),
+      }));
+    }
     return Object.entries(by_country)
       .filter(([c]) => c !== 'Unknown' && CC[c])
       .map(([country, sizes]) => {
@@ -868,9 +975,15 @@ export default function RegionalSizeGlobe({
           Object.entries(sizes).sort(([, a], [, b]) => b - a)[0]?.[0] || 'M';
         return { country, lat, lon, topSize, totalCount: totalCount || 1, sizes };
       });
-  }, [by_country, raw_counts, top_size_by_country]);
+  }, [by_country, raw_counts, top_size_by_country, points]);
 
   const cityPoints: CityData[] = useMemo(() => {
+    if (points) {
+      return points.cities.map((c) => ({
+        city: c.city || c.country, country: c.country, lat: c.lat, lon: c.lon, total: c.sessions + c.orders,
+        topSize: topOf(c.sizes), sizes: sharesOf(c.sizes), sessions: c.sessions, orders: c.orders,
+      }));
+    }
     // If backend returned city-level data, use it
     if (by_city && Object.keys(by_city).length > 0) {
       const pts: CityData[] = [];
@@ -936,14 +1049,15 @@ export default function RegionalSizeGlobe({
       }
     }
     return pts;
-  }, [by_city, dataPoints]);
+  }, [by_city, dataPoints, points]);
 
   const handleHoverCountry = useCallback((d: CountryData | null) => { setHoveredCountry(d); setHoveredCity(null); }, []);
   const handleHoverCity = useCallback((d: CityData | null) => { setHoveredCity(d); setHoveredCountry(null); }, []);
   const handleSelectCountry = useCallback((country: string | null) => {
     setSelectedCountry(country);
     setHoveredCity(null);
-  }, []);
+    onSelect?.(country);
+  }, [onSelect]);
 
   if (!earth) {
     return (
@@ -954,7 +1068,9 @@ export default function RegionalSizeGlobe({
   }
 
   const tooltipData = hoveredCity
-    ? { label: hoveredCity.city, sub: `${hoveredCity.country} - ${hoveredCity.total} event${hoveredCity.total !== 1 ? 's' : ''}`, sizes: hoveredCity.sizes, topSize: hoveredCity.topSize }
+    ? { label: hoveredCity.city, sub: hoveredCity.sessions !== undefined
+          ? `${hoveredCity.country} · ${hoveredCity.sessions} size check${hoveredCity.sessions !== 1 ? 's' : ''} · ${hoveredCity.orders} order${hoveredCity.orders !== 1 ? 's' : ''}`
+          : `${hoveredCity.country} - ${hoveredCity.total} event${hoveredCity.total !== 1 ? 's' : ''}`, sizes: hoveredCity.sizes, topSize: hoveredCity.topSize }
     : hoveredCountry
     ? { label: hoveredCountry.country, sub: `${hoveredCountry.totalCount} event${hoveredCountry.totalCount !== 1 ? 's' : ''}`, sizes: hoveredCountry.sizes, topSize: hoveredCountry.topSize }
     : null;
@@ -962,7 +1078,7 @@ export default function RegionalSizeGlobe({
   return (
     <div className="w-full h-full relative">
       <Canvas
-        camera={{ position: [0, 0.2, 8.5], fov: 38 }}
+        camera={{ position: [0, 0.2, homeDist ?? 8.5], fov: 38 }}
         style={{ background: 'transparent' }}
         gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
         dpr={[1, 2]}
@@ -980,6 +1096,11 @@ export default function RegionalSizeGlobe({
           onSelectCountry={handleSelectCountry}
           zoomLevel={zoomLevel}
           onZoomChange={setZoomLevel}
+          allCities={!!points}
+          focus={focus}
+          start={start}
+          homeDist={homeDist ?? 8.5}
+          autoRotate={!points}
         />
       </Canvas>
 

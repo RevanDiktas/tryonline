@@ -14,11 +14,13 @@ from datetime import datetime, timedelta, timezone
 from typing import Literal, Optional
 
 from cachetools import TTLCache
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
 from app.api.deps import get_brand_shop, get_current_user_id
 from app.api.rate_limit import analytics_rate_limit
+from app.services.intelligence import chat as brand_chat
+from app.services.intelligence import dashboard as brand_dashboard
 from app.services.intelligence import engine
 from app.services.intelligence.config import DEFAULT_SETTINGS
 from app.services.intelligence.data import DataSource, Dataset, SupabaseSource
@@ -223,3 +225,76 @@ def run_status(run_id: str, shop: str = Depends(get_brand_shop), store=Depends(g
     if r is None:
         raise HTTPException(status_code=404, detail="Run not found")
     return {k: r.get(k) for k in ("run_id", "status", "n_signals", "n_actions", "error")}
+
+
+# ------------------------------------------------------------------------------- chat
+
+class ChatTurn(BaseModel):
+    role: Literal["user", "assistant"]
+    text: str = Field(max_length=4000)
+
+
+class ChatRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=1000)
+    history: list[ChatTurn] = Field(default_factory=list, max_length=24)
+
+
+def _chat(shop: str, body: ChatRequest) -> dict:
+    import anthropic
+    try:
+        return brand_chat.answer(shop, [t.model_dump() for t in body.history], body.question.strip())
+    except anthropic.RateLimitError:
+        raise HTTPException(status_code=429, detail="The assistant is busy. Try again in a minute.")
+    except (anthropic.APIStatusError, anthropic.APIConnectionError) as exc:
+        logger.warning("chat: Claude call failed: %s", exc)
+        raise HTTPException(status_code=502, detail="The assistant could not answer right now.")
+
+
+@router.post("/chat")
+def chat(body: ChatRequest, shop: str = Depends(get_brand_shop)):
+    """Answers a brand's question from its own data: fixed metric tools, Claude phrases the answer."""
+    return _chat(shop, body)
+
+
+_LOCAL = {"127.0.0.1", "::1", "localhost"}
+
+
+@router.post("/preview/chat")
+def preview_chat(body: ChatRequest, request: Request):
+    """Local dev preview only: answers for INTELLIGENCE_PREVIEW_SHOP without a login, and only to a
+    caller on this machine (the Next dev server's proxy). 404 when the variable is unset, which it
+    is everywhere except a developer's own shell."""
+    shop = brand_chat.preview_shop()
+    host = request.client.host if request.client else ""
+    if not shop or host not in _LOCAL or request.headers.get("x-forwarded-for"):
+        raise HTTPException(status_code=404, detail="Not Found")
+    return _chat(shop, body)
+
+
+# ------------------------------------------------------------------------------- dashboard
+
+def _dashboard(shop: str, start: Optional[str], end: Optional[str], days: Optional[int]) -> dict:
+    try:
+        s, e = brand_dashboard.parse_range(start, end, days)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return brand_dashboard.build(brand_chat.load_facts(shop), s, e)
+
+
+@router.get("/dashboard")
+def dashboard(start: Optional[str] = Query(None, description="YYYY-MM-DD, Amsterdam"),
+              end: Optional[str] = Query(None, description="YYYY-MM-DD inclusive"),
+              days: Optional[int] = Query(None, ge=1, le=731), shop: str = Depends(get_brand_shop)):
+    """Everything the overview shows for a date range (or the last `days` days)."""
+    return _dashboard(shop, start, end, days)
+
+
+@router.get("/preview/dashboard")
+def preview_dashboard(request: Request, start: Optional[str] = None, end: Optional[str] = None,
+                      days: Optional[int] = Query(None, ge=1, le=731)):
+    """Local dev preview only; same gate as /preview/chat."""
+    shop = brand_chat.preview_shop()
+    host = request.client.host if request.client else ""
+    if not shop or host not in _LOCAL or request.headers.get("x-forwarded-for"):
+        raise HTTPException(status_code=404, detail="Not Found")
+    return _dashboard(shop, start, end, days)
