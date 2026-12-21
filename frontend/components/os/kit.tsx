@@ -72,6 +72,7 @@ transition:background-color .3s var(--ease),border-color .3s var(--ease)}
 export const NAV = [
   { label: 'Products', href: '/product' },
   { label: 'Pricing', href: '/pricing' },
+  { label: 'Cases', href: '/cases/la-fam' },
   { label: 'Contact', href: '/book' },
 ];
 
@@ -147,6 +148,7 @@ function Footer() {
           <span>Tryon Amsterdam 2026</span>
           <Link href="/product">Products</Link>
           <Link href="/pricing">Pricing</Link>
+          <Link href="/cases/la-fam">Cases</Link>
           <Link href="/book">Contact</Link>
           <Link href="/login">Sign in</Link>
           <Link href="/privacy">Privacy</Link>
