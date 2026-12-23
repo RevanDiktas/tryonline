@@ -16,6 +16,8 @@
 import { recommendSize } from '../../public/sizing-engine.js';
 // @ts-ignore
 import { quickSize, inferCategory, normalizeGender, validateInput } from '../../public/size-estimator.js';
+// @ts-ignore
+import { isJeansSizes, quickJeansSize, measuredJeansSize } from '../../public/jeans-size.js';
 import type { ProductSize } from './product';
 
 export type Fit = 'slim' | 'regular' | 'loose';
@@ -27,7 +29,9 @@ export interface QuizAnswers {
   height: number;
   weight: number;
   age?: number;
-  shape?: { chest?: -1 | 0 | 1; belly?: -1 | 0 | 1; hips?: -1 | 0 | 1 };
+  /** The five body questions (shoulders, chest, waist, hips, legs), each slimmer -1 / average 0 /
+   *  fuller 1 than people of the same height and weight. `belly` is the old quiz (men). */
+  shape?: Partial<Record<'shoulders' | 'chest' | 'waist' | 'hips' | 'legs' | 'belly', -1 | 0 | 1>>;
   fit?: Fit;
 }
 
@@ -51,6 +55,10 @@ export interface SizeAnswer {
   allSoldOut: boolean;
   /** Best-scoring size in stock when the best size is sold out, if it scores >= MIN_FALLBACK_MATCH */
   nextInStock: string | null;
+  /** Jeans (W/L): the best size and its nearest neighbours, the ones worth showing */
+  shown?: string[];
+  /** Jeans (W/L): the shopper's waist (W) and leg (L), in inches */
+  jeans?: { w: number; l: number };
 }
 
 export function garmentFromProduct(productType: string, title: string): Garment {
@@ -66,7 +74,20 @@ export function sizeFor(body: Body, sizes: ProductSize[], garment: Garment, fit:
   if (!labels.length) return null;
   let r: any;
   let between: string | null = null;
-  if (body.basis === 'estimate') {
+  // Jeans sold as W/L: two numbers per size, sized on waist and leg, exactly as the card does
+  // (size-finder.html compute()). No chart: brand charts in TryOn are flat garment measurements,
+  // not the body waist each W is for, and the card on Shopify passes none either.
+  const jeans = isJeansSizes(labels);
+  if (jeans) {
+    if (body.basis === 'estimate') {
+      const a = body.answers;
+      r = quickJeansSize({ gender: a.gender, height: a.height, weight: a.weight, age: a.age, shape: a.shape || {} },
+        labels, null, { preferredFit: fit || a.fit || 'regular' });
+    } else {
+      r = measuredJeansSize(body.measurements, body.gender, labels, null, fit || body.fit || 'regular');
+    }
+    between = r?.alternative || null;
+  } else if (body.basis === 'estimate') {
     const a = body.answers;
     r = quickSize({ gender: a.gender, height: a.height, weight: a.weight, age: a.age, shape: a.shape || {} },
       { sizes: labels, category: garment.category, fitType: garment.fitType },
@@ -91,5 +112,9 @@ export function sizeFor(body: Body, sizes: ProductSize[], garment: Garment, fit:
   return {
     size, basis: body.basis, scores, match: Math.round(scores[size] || 0), reasoning: String(r.reasoning || ''),
     between, soldOut, allSoldOut, nextInStock,
+    ...(jeans ? {
+      shown: Array.isArray(r.shown) ? r.shown.map(String) : labels,
+      jeans: { w: Math.round(r.jeans.w * 10) / 10, l: Math.round(r.jeans.l * 10) / 10 },
+    } : {}),
   };
 }

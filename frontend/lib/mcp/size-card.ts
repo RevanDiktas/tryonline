@@ -73,8 +73,9 @@ function render(d) {
     return;
   }
   const a = d.answer, p = d.product || {};
-  const order = (p.sizes || []).map((s) => s.label);
-  const chips = (p.sizes || []).map((s) => {
+  // Jeans (W/L): only the best size and its neighbours, not the whole run.
+  const listed = Array.isArray(a.shown) ? (p.sizes || []).filter((s) => a.shown.includes(s.label)) : (p.sizes || []);
+  const chips = listed.map((s) => {
     const score = Math.round((a.scores || {})[s.label] || 0);
     const cls = ['chip', s.label === a.size ? 'best' : '', s.available ? '' : 'out'].join(' ');
     return '<span class="' + cls + '"><b>' + esc(up(s.label)) + '</b>' + score + '%</span>';
