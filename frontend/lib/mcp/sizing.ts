@@ -17,7 +17,7 @@ import { recommendSize } from '../../public/sizing-engine.js';
 // @ts-ignore
 import { quickSize, inferCategory, normalizeGender, validateInput } from '../../public/size-estimator.js';
 // @ts-ignore
-import { isJeansSizes, quickJeansSize, measuredJeansSize } from '../../public/jeans-size.js';
+import { isJeansSizes, quickJeansSize, measuredJeansSize, jeansLine } from '../../public/jeans-size.js';
 import type { ProductSize } from './product';
 
 export type Fit = 'slim' | 'regular' | 'loose';
@@ -59,6 +59,9 @@ export interface SizeAnswer {
   shown?: string[];
   /** Jeans (W/L): where the shopper sits on the W scale (store chart, else a typical brand's) and their leg (L, inches) */
   jeans?: { w: number; l: number };
+  /** Jeans: the waist as a range (estimate) or % (measured) and the length %, e.g.
+   *  "Waist W33 · most people like you wear W32–W34 · Length L34 · 89% fit" (jeans-size.js jeansLine) */
+  fitLine?: string;
 }
 
 export function garmentFromProduct(productType: string, title: string): Garment {
@@ -115,6 +118,7 @@ export function sizeFor(body: Body, sizes: ProductSize[], garment: Garment, fit:
     ...(jeans ? {
       shown: Array.isArray(r.shown) ? r.shown.map(String) : labels,
       jeans: { w: Math.round(r.jeans.w * 10) / 10, l: Math.round(r.jeans.l * 10) / 10 },
+      fitLine: jeansLine(r, body.basis),
     } : {}),
   };
 }

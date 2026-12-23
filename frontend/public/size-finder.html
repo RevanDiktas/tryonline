@@ -321,6 +321,9 @@
   .ring b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 21px; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
   .match span { margin-top: 4px; font-size: 11px; font-weight: 600; color: var(--mute); }
   .why { margin: 4px 0 16px; font-size: 15px; max-width: 36ch; }
+  /* Jeans: the waist as a range (or % when measured) and the length %, under the size. */
+  .jeans-line { margin: 2px 0 6px; font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .jeans-line span { display: block; }
   .note { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 14px; font-size: 13.5px; padding: 12px 14px; background: color-mix(in srgb, var(--accent) 8%, var(--paper)); border-radius: 14px; }
   .note::before { content: '!'; flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
   .measured { margin: 0 0 14px; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -556,6 +559,7 @@
           <span>% match</span>
         </div>
       </div>
+      <p class="jeans-line" id="result-jeans" hidden></p>
       <p class="why" id="result-why"></p>
       <p class="note" id="result-note" hidden></p>
       <div class="tiles" id="chips" role="radiogroup" aria-label="Every size, scored"></div>
@@ -589,7 +593,7 @@
 <script src="tryon-collect.js"></script>
 <script type="module">
 import { recommendSize } from './sizing-engine.js';
-import { isJeansSizes, quickJeansSize, measuredJeansSize, JEANS_ACCURACY } from './jeans-size.js';
+import { isJeansSizes, quickJeansSize, measuredJeansSize, jeansLine, JEANS_ACCURACY } from './jeans-size.js';
 import { quickSize, estimateBody, validateInput, inferCategory, toMetric, QUIZ_SHAPE_QUESTIONS, ACCURACY, normalizeGender, INPUT_LIMITS } from './size-estimator.js';
 
 const $ = (id) => document.getElementById(id);
@@ -1425,6 +1429,10 @@ function renderResult() {
   $('result-size').textContent = up(best);
   setRing(scoreOf(best));
   $('result-why').textContent = last.reasoning;
+  const jl = last.anchor === 'jeans' ? jeansLine(last, last.basis) : '';
+  // Waist and length on their own lines.
+  $('result-jeans').innerHTML = jl.split(' · Length ').map((t, i) => `<span>${escapeHtml(i ? 'Length ' + t : t)}</span>`).join('');
+  $('result-jeans').hidden = !jl;
   $('result-note').textContent = note; $('result-note').hidden = !note;
   document.querySelectorAll('#fit input').forEach((r) => { r.checked = r.value === fit; });
   const measuredEl = $('measured');

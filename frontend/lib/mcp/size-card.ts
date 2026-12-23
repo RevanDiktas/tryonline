@@ -34,6 +34,7 @@ export const SIZE_CARD_HTML = `<!DOCTYPE html>
   .pct { font-size:10px; color:var(--dim); margin-top:3px; white-space:nowrap; }
   .lead { font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--dim); margin:0 0 4px; }
   .why { margin:0; }
+  .fitline { margin:0 0 4px; font-weight:600; font-size:13px; }
   .note { margin:0; color:var(--warn); font-size:13px; }
   .sizes { display:flex; flex-wrap:wrap; gap:6px; }
   .chip { border:1px solid var(--line); border-radius:999px; padding:4px 10px; font-size:12px; color:var(--dim); }
@@ -91,7 +92,7 @@ function render(d) {
     '</div>' +
     '<div class="result">' +
       '<div class="ring" style="--p:' + Math.round(a.match || 0) + '"><div><div><div class="size">' + esc(up(a.size)) + '</div><div class="pct">' + Math.round(a.match || 0) + '% match</div></div></div></div>' +
-      '<div><p class="lead">' + (a.basis === 'measured' ? 'Your size, from your fit passport' : 'Your estimated size') + '</p><p class="why">' + esc(a.reasoning) + '</p></div>' +
+      '<div><p class="lead">' + (a.basis === 'measured' ? 'Your size, from your fit passport' : 'Your estimated size') + '</p>' + (a.fitLine ? '<p class="fitline">' + esc(a.fitLine) + '</p>' : '') + '<p class="why">' + esc(a.reasoning) + '</p></div>' +
     '</div>' +
     (note ? '<p class="note">' + esc(note) + '</p>' : '') +
     (chips ? '<div class="sizes">' + chips + '</div>' : '') +

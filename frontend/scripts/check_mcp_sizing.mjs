@@ -90,6 +90,8 @@ check('jeans sold out around the best: no weak fallback named',
   soMany.nextInStock === null || soMany.scores[soMany.nextInStock] >= MIN_FALLBACK_MATCH, `${soMany.nextInStock}`);
 const all = sizeFor({ basis: 'estimate', answers: male }, stock(JEANS, JEANS), jeansG, undefined, null);
 check('jeans all sold out', all.allSoldOut && all.nextInStock === null);
+check('jeans estimate: waist range + length % line',
+  /^Waist W\d+ · most people like you wear W\d+(–W\d+)? · Length L\d+ · \d+% fit$/.test(base.fitLine || ''), base.fitLine);
 
 // Labels written other ways ("W32 L32", "32x34") are jeans too
 const ALT = ['W30 L32', 'W32 L32', 'W34 L32', 'W32 L34'];

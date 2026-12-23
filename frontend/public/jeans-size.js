@@ -227,11 +227,22 @@ export function jeansFromBody(body, sizes, chartRows, preferredFit) {
   const sdL = (body.sd && body.sd.inseam) || 2.5;
 
   const sums = parsed.map(() => 0);
+  // The two halves of a W/L fit on their own: the chance the waist fits and the chance the
+  // length does. Their product is the whole size's chance (sums), which on a jeans run tops out
+  // near 40% because each half spreads over two neighbours; read alone, each half is what a
+  // shopper means by "will it fit".
+  const wSums = parsed.map(() => 0);
+  const lSums = parsed.map(() => 0);
+  for (let j = 0; j < L_STEPS; j++) {
+    const lc = (body.inseam + normalQuantile((j + 0.5) / L_STEPS) * sdL) / 2.54 + LENGTH_LEAN_IN;
+    parsed.forEach((s, k) => { lSums[k] += fitChance(lc - s.l, lGap[s.l]); });
+  }
   const tally = {};
   for (let i = 0; i < W_STEPS; i++) {
     const x = body[key] + normalQuantile((i + 0.5) / W_STEPS) * sdK;
     const wc = toW(x) + shift;
     const cmPerW = 1 / Math.max(1e-3, toW(x + 0.5) - toW(x - 0.5)); // the chart's local spread
+    parsed.forEach((s, k) => { wSums[k] += waistFit((wc - s.w) * cmPerW); });
     for (let j = 0; j < L_STEPS; j++) {
       const lc = (body.inseam + normalQuantile((j + 0.5) / L_STEPS) * sdL) / 2.54 + LENGTH_LEAN_IN;
       let best = 0;
@@ -247,6 +258,12 @@ export function jeansFromBody(body, sizes, chartRows, preferredFit) {
   const n = W_STEPS * L_STEPS;
   const scores = {};
   parsed.forEach((s, k) => { scores[s.label] = Math.round((100 * sums[k]) / n); });
+  const waistScores = {};
+  const lengthScores = {};
+  parsed.forEach((s, k) => {
+    waistScores[s.label] = Math.round((100 * wSums[k]) / W_STEPS);
+    lengthScores[s.label] = Math.round((100 * lSums[k]) / L_STEPS);
+  });
   const probabilities = Object.keys(tally)
     .map((size) => ({ size, p: Math.round((tally[size] / n) * 100) / 100 }))
     .sort((a, b) => b.p - a.p);
@@ -292,7 +309,10 @@ export function jeansFromBody(body, sizes, chartRows, preferredFit) {
   if (!near.includes(best)) near.push(best);
   const shown = near.sort((a, b) => a.w - b.w || a.l - b.l).map((s) => s.label);
 
-  const wNear = Math.round(wMid);
+  // Name the W the size itself has when the waist sits within one of it (a waist right between
+  // two W's would otherwise read "about W34" under a recommended W33).
+  const recW = parseJeansSize(recommendedSize).w;
+  const wNear = Math.abs(wMid - recW) <= 1 ? recW : Math.round(wMid);
   const lNear = Math.round(lMid);
   const parts = [`Your waist is about W${wNear} ${ownCurve ? 'on this size chart' : ''} and your leg about L${lNear}.`.replace('  ', ' ')];
   const ws = parsed.map((s) => s.w);
@@ -310,6 +330,14 @@ export function jeansFromBody(body, sizes, chartRows, preferredFit) {
     confidence: Math.round((own ? own.p : 0) * 100),
     probabilities,
     scores,
+    waistScores,
+    lengthScores,
+    // The W's on offer within one of the best: where an estimate's waist lands about 9 times in
+    // 10 (JEANS_ACCURACY waist_within_one). Shown instead of a waist % for an estimate.
+    waistRange: (() => {
+      const near = [...new Set(parsed.map((s) => s.w))].filter((w) => Math.abs(w - bestP.w) <= 1).sort((a, b) => a - b);
+      return [near[0], near[near.length - 1]];
+    })(),
     alternative: second ? second.size : null,
     anchor: 'jeans',
     jeans: { key, chart: !!ownCurve, w: wMid, l: lMid },
@@ -319,6 +347,23 @@ export function jeansFromBody(body, sizes, chartRows, preferredFit) {
     outside,
     reasoning: parts.join(' '),
   };
+}
+
+/**
+ * The one line under a jeans size, for the card and the MCP: the waist as a range for an estimate
+ * (a W is 2.5 cm, finer than a quiz can place a waist, so its % reads low even when it is right)
+ * or as a % when measured, and the length with its %.
+ *   estimate: "Waist W33 · most people like you wear W32–W34 · Length L34 · 89% fit"
+ *   measured: "Waist W33 · 72% fit · Length L34 · 89% fit"
+ */
+export function jeansLine(r, basis) {
+  const best = r && parseJeansSize(r.recommendedSize);
+  if (!best) return '';
+  const len = `Length L${best.l} · ${Math.round((r.lengthScores || {})[r.recommendedSize] || 0)}% fit`;
+  if (basis === 'measured') return `Waist W${best.w} · ${Math.round((r.waistScores || {})[r.recommendedSize] || 0)}% fit · ${len}`;
+  const [lo, hi] = r.waistRange || [best.w, best.w];
+  const range = lo === hi ? `W${lo}` : `W${lo}–W${hi}`;
+  return `Waist W${best.w} · most people like you wear ${range} · ${len}`;
 }
 
 /** From the quiz: same input as size-estimator.js quickSize. */

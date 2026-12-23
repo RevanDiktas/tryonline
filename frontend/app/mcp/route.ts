@@ -87,6 +87,7 @@ export interface SizeCardData {
 function describeAnswer(p: ShopifyProduct, a: SizeAnswer, brandChart: boolean): string {
   const lines = [
     `${a.basis === 'measured' ? 'Size' : 'Estimated size'} for ${p.title}${p.storeName ? ` (${p.storeName})` : ''}: ${up(a.size)}, ${a.match}% match.`,
+    ...(a.fitLine ? [a.fitLine] : []),
     a.reasoning,
   ];
   if (a.allSoldOut) lines.push(`Every size is sold out right now. Do not suggest buying it; suggest checking back or a similar product.`);
