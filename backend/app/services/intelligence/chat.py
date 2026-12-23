@@ -348,10 +348,10 @@ def t_countries(f: Facts, metric: str = "orders", days: int = 365, limit: int = 
 def t_sold_out(f: Facts, country: Optional[str] = None, days: int = 365) -> tuple:
     c = _match_country(f, country)
     S = [s for s in _sessions(f, days, c) if s.get("sold_out_size")]
-    by = _size_counts(s["sold_out_size"] for s in S)
+    by, numbers = _letters(_size_counts(s["sold_out_size"] for s in S))
     avg = _avg_item(f)
     return ({"scope": c or "all countries", "period": _date_span(f, days),
-             "times_shoppers_size_was_sold_out": len(S), "by_size": by,
+             "times_shoppers_size_was_sold_out": len(S), "by_size": by, "number_sizes": numbers,
              "average_item_price_eur": round(avg),
              "demand_at_risk_eur_upper_bound": round(len(S) * avg),
              "note": "Upper bound: assumes each of those shoppers would have bought one item at the average price. "
@@ -479,25 +479,86 @@ def t_recommendation(f: Facts, days: int = 365) -> tuple:
              "rows": [{"name": "Recommended size", "v": len(same)}, {"name": "Other size", "v": len(diff)}]}, None)
 
 
+MIN_SALES_FOR_SPLIT = 100      # fewer items sold in scope than this: split by the size button instead
+MIN_GIVEN_FOR_RATE = 20        # a size needs this many size-button results for its own sold-out rate
+MAX_SOLD_OUT_RATE = 0.6        # cap, so a size that was nearly always gone cannot blow up the split
+MIN_TRACED_FOR_SHIFT = 5       # traced purchases of a given size needed to use how buyers moved from it
+
+
+def _sold_out_rates(sessions: list[dict], sizes: list[str]) -> dict[str, float]:
+    """Share of size-button shoppers per size who found that size sold out. A size with few results
+    takes the overall rate."""
+    given = Counter(norm_size(s.get("size_recommended")) for s in sessions if norm_size(s.get("size_recommended")))
+    gone = Counter(norm_size(s.get("sold_out_size")) for s in sessions if norm_size(s.get("sold_out_size")))
+    tg = sum(given[z] for z in sizes)
+    overall = min(MAX_SOLD_OUT_RATE, sum(gone[z] for z in sizes) / tg) if tg else 0.0
+    return {z: min(MAX_SOLD_OUT_RATE, gone[z] / given[z]) if given[z] >= MIN_GIVEN_FOR_RATE else overall for z in sizes}
+
+
+def _buyer_shift(lines: list[dict]) -> dict[str, Counter]:
+    """For each size the button gave, the sizes buyers then bought (traced purchases)."""
+    out: dict[str, Counter] = defaultdict(Counter)
+    for l in lines:
+        g, b = norm_size(l.get("size_recommended")), norm_size(l.get("size_bought"))
+        if g in MAIN_SIZES and b in MAIN_SIZES:
+            out[g][b] += int(l.get("quantity") or 1)
+    return out
+
+
 def t_production(f: Facts, pieces: int = 100, country: Optional[str] = None, category: Optional[str] = None) -> tuple:
+    """Split N pieces over letter sizes by demand. Main method: items sold in the scope, with sales
+    lost to sold-out sizes added back (sold / share of shoppers who found the size in stock). With too
+    few sales: the size button's results, moved the way traced buyers moved from them."""
     c = _match_country(f, country)
     if category and category not in _categories(f):
         raise ToolError(f"Unknown category '{category}'. Categories: {', '.join(_categories(f))}")
     pieces = max(10, min(int(pieces), 100000))
-    given = _size_counts(s.get("size_recommended") for s in _sessions(f, 365, c))
+    sessions = _sessions(f, 365, c)
+    lines = _lines(f, 365, c, category)
     bought: Counter = Counter()
-    for l in _lines(f, 365, c, category):
+    for l in lines:
         z = norm_size(l.get("size_bought"))
-        if z:
+        if z in MAIN_SIZES:
             bought[z] += int(l.get("quantity") or 1)
+    given = Counter(norm_size(s.get("size_recommended")) for s in sessions if norm_size(s.get("size_recommended")) in MAIN_SIZES)
     sizes = [z for z in MAIN_SIZES if given.get(z) or bought.get(z)]
-    make, sold = _per_n(given, pieces, sizes), _per_n(dict(bought), pieces, sizes)
-    return ({"pieces": pieces, "scope": c or "all countries", "category": category,
-             "split_by_shoppers_sizes": dict(zip(sizes, make)), "split_by_what_sold": dict(zip(sizes, sold)),
-             "based_on_size_button_results": sum(given.values()), "based_on_items_sold": sum(bought.values()),
-             "note": "Estimate. 'Shoppers' sizes' uses what the size button told shoppers, which is the demand signal; "
-                     "'what sold' is limited by what was in stock. Size-button results are not split by category yet."},
-            {"type": "split", "title": f"{pieces} pieces · {c or 'all countries'}", "sizes": sizes, "make": make, "sold": sold}, c)
+    rates = _sold_out_rates(sessions, sizes)
+    sold_total = sum(bought.values())
+
+    if sold_total >= MIN_SALES_FOR_SPLIT:
+        method = "sales_plus_sold_out"
+        demand = {z: bought[z] / (1 - rates[z]) for z in sizes}
+        basis = (f"{sold_total} items sold{' in ' + category if category else ''} in the past year, with sales lost "
+                 f"to sold-out sizes added back")
+    else:
+        method = "size_button"
+        shift = _buyer_shift(_lines(f, 365, c))
+        demand = defaultdict(float)
+        for g in sizes:
+            moved = shift.get(g)
+            if moved and sum(moved.values()) >= MIN_TRACED_FOR_SHIFT:
+                t = sum(moved.values())
+                for b, n in moved.items():
+                    demand[b] += given[g] * n / t
+            else:
+                demand[g] += given[g]
+        sizes = [z for z in MAIN_SIZES if demand.get(z) or bought.get(z)]
+        basis = (f"only {sold_total} items sold{' in ' + category if category else ''}, so this follows the "
+                 f"{sum(given.values())} sizes the size button gave, moved the way buyers moved from them")
+
+    weights = {z: round(demand.get(z, 0) * 1000) for z in sizes}
+    make, sold = _per_n(weights, pieces, sizes), _per_n(dict(bought), pieces, sizes)
+    by_button = _per_n(dict(given), pieces, sizes)
+    return ({"pieces": pieces, "scope": c or "all countries", "category": category, "method": method,
+             "split": dict(zip(sizes, make)), "split_by_what_sold": dict(zip(sizes, sold)),
+             "split_by_size_button_only": dict(zip(sizes, by_button)),
+             "sold_out_rate_pct": {z: round(100 * rates[z]) for z in sizes},
+             "based_on": basis, "items_sold": sold_total, "size_button_results": sum(given.values()),
+             "note": "Estimate. 'split' is the recommendation: demand per size from what sold, plus what sold-out "
+                     "sizes cost (shoppers who found their size gone). 'split_by_size_button_only' counts everyone "
+                     "who checked a size, buyers or not, across all categories; quote it only if asked."},
+            {"type": "split", "title": f"{pieces} pieces · {c or 'all countries'}{' · ' + category if category else ''}",
+             "sizes": sizes, "make": make, "sold": sold}, c)
 
 
 def t_data_gaps(f: Facts) -> tuple:
@@ -541,7 +602,7 @@ _tool("timing", t_timing, "When shoppers check sizes or order: by hour of day an
       {"what": {"type": "string", "enum": ["purchases", "size_checks"]}, "days": _DAYS})
 _tool("fit", t_fit, "Fit shoppers ask for in the size quiz (loose / regular / slim) vs the fit of what they buy (product fit tags).", {"days": _DAYS})
 _tool("recommendation", t_recommendation, "Of purchases traced to a size check, how many were in the recommended size, and return rates.", {"days": _DAYS})
-_tool("production", t_production, "Split a production run of N pieces across sizes using shoppers' sizes, next to what sold. An estimate.",
+_tool("production", t_production, "Split a production run of N pieces across letter sizes: what sold in the category plus sales lost to sold-out sizes (falls back to the size button when sales are few). Pass the category when the question names a garment type. An estimate.",
       {"pieces": {"type": "integer"}, "country": _COUNTRY, "category": _CATEGORY}, ["pieces"])
 _tool("data_gaps", t_data_gaps, "What the data cannot answer yet (return reasons, fit tags, journeys across visits) and why.", {})
 

@@ -73,9 +73,53 @@ def test_sold_out_upper_bound_uses_the_average_item_price(facts):
 
 def test_production_split_adds_up_to_the_pieces_asked(facts):
     d, chart, _ = C.run_tool(facts, "production", {"pieces": 300, "country": "Netherlands"})
-    assert sum(d["split_by_shoppers_sizes"].values()) == 300
-    assert d["split_by_shoppers_sizes"] == {"M": 0, "L": 200, "XL": 100}
-    assert sum(chart["sold"]) == 300
+    assert sum(d["split"].values()) == 300
+    assert d["method"] == "size_button"            # 3 items sold in NL: too few, so the size button decides
+    assert d["split"] == {"M": 0, "L": 200, "XL": 100}
+    assert sum(chart["sold"]) == 300 and chart["make"] == [0, 200, 100]
+
+
+def _sales_facts(n_m=60, n_l=40, given_m=40, gone_m=20, given_l=40, gone_l=4):
+    lines = [_line(i, "M") for i in range(n_m)] + [_line(1000 + i, "L") for i in range(n_l)]
+    sessions = ([_session(i, "M", sold_out="M" if i < gone_m else None) for i in range(given_m)]
+                + [_session(500 + i, "L", sold_out="L" if i < gone_l else None) for i in range(given_l)]
+                + [_session(900 + i, "7", sold_out="7") for i in range(5)])
+    ds = Dataset(shop=SHOP, window_start=NOW - timedelta(days=365), window_end=NOW, order_lines=lines, sessions=sessions,
+                 products={"p1": {"product_id": "p1", "category": "tops", "title": "Longsleeve green"}})
+    return C.Facts(shop=SHOP, ds=ds, loaded_at=NOW)
+
+
+def test_production_adds_back_sales_lost_to_sold_out_sizes():
+    # 60 M and 40 L sold; half the M shoppers found M gone (rate 0.5), 1 in 10 L shoppers found L gone.
+    # Demand M = 60 / 0.5 = 120, L = 40 / 0.9 = 44.4 -> 100 pieces: 73 M, 27 L.
+    d, chart, _ = C.run_tool(_sales_facts(), "production", {"pieces": 100, "category": "tops"})
+    assert d["method"] == "sales_plus_sold_out" and d["items_sold"] == 100
+    assert d["split"] == {"M": 73, "L": 27}
+    assert d["split_by_what_sold"] == {"M": 60, "L": 40}
+    assert d["split_by_size_button_only"] == {"M": 50, "L": 50}
+    assert d["sold_out_rate_pct"] == {"M": 50, "L": 10}
+    assert chart["sizes"] == ["M", "L"]            # shoe size 7 never enters a letter-size split
+
+
+def test_production_caps_the_sold_out_rate():
+    d, _, _ = C.run_tool(_sales_facts(gone_m=40), "production", {"pieces": 100})   # M always gone: cap 0.6
+    assert d["sold_out_rate_pct"]["M"] == 60
+
+
+def test_production_fallback_moves_given_sizes_the_way_buyers_moved():
+    lines = [_line(i, "M", rec="L", session=f"t{i}") for i in range(6)]
+    sessions = [_session(i, "L") for i in range(10)]
+    ds = Dataset(shop=SHOP, window_start=NOW - timedelta(days=365), window_end=NOW, order_lines=lines, sessions=sessions,
+                 products={})
+    d, _, _ = C.run_tool(C.Facts(shop=SHOP, ds=ds, loaded_at=NOW), "production", {"pieces": 50})
+    assert d["method"] == "size_button"
+    assert d["split"] == {"M": 50}                 # every traced buyer given L bought M; L had no demand left
+
+
+def test_sold_out_keeps_number_sizes_off_the_letter_chart():
+    d, chart, _ = C.run_tool(_sales_facts(), "sold_out", {})
+    assert d["by_size"] == {"M": 20, "L": 4} and d["number_sizes"] == {"7": 5}
+    assert [r["name"] for r in chart["rows"]] == ["M", "L"]
 
 
 def test_fit_and_recommendation(facts):
