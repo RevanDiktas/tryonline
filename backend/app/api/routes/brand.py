@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from fastapi import APIRouter, HTTPException, Depends, Request
 from slowapi import Limiter
 
-from app.api.deps import get_current_user_id
+from app.api.deps import brand_rows_for_user, get_current_user_id
 from app.api.rate_limit import client_key
 from app.services.supabase import SupabaseService
 
@@ -71,12 +71,21 @@ async def register_brand(body: BrandRegisterBody, user_id: str = Depends(get_cur
 
 @router.get("/me")
 async def get_my_brand(user_id: str = Depends(get_current_user_id)):
-    """Get the brand record for the authenticated user."""
+    """The caller's brand record, plus every store they may read (`stores`, owned first).
+    A login that only views a store (brand_members) gets that store's id/name/domain as `brand`,
+    never the owner's full record (it holds the Shopify access token)."""
     try:
+        stores = brand_rows_for_user(user_id)
         brand = supabase.get_brand_by_user_id(user_id)
+        if brand:
+            brand = {k: v for k, v in brand.items() if k != "shopify_access_token"}
+        elif stores:
+            brand = {k: stores[0].get(k) for k in ("id", "name", "shopify_domain")}
         if not brand:
             raise HTTPException(status_code=404, detail="No brand found for this user")
-        return {"ok": True, "brand": brand}
+        return {"ok": True, "brand": brand, "stores": [
+            {"brand_id": str(r["id"]), "name": r.get("name"), "shopify_domain": r.get("shopify_domain"),
+             "role": r["role"]} for r in stores if r.get("shopify_domain")]}
     except HTTPException:
         raise
     except Exception as e:

@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { TryonLogo } from '@/components/TryonLogo';
 import { useTheme } from '@/contexts/ThemeContext';
 import { getCurrentUser, logout, type User } from '@/lib/supabase-auth';
-import { api, getMyBrand, intelligenceApi, type ConversionLift, type AnalyticsMetrics, type FitMetrics, type VelocityMetrics, type AtRiskProductsResponse, type ExplorationTrendPoint, type SizeStressItem, type RegionalSizeData, type MetricsByProductResponse, type DwellMetrics, type DeviceMetricsResponse, type FitConfidenceResponse, type RepeatVisitorsResponse, type BodyShapeInsightsResponse, type ReturnMetricsData, type CohortComparisonData, type ReturnRiskResponse, type TimeSeriesResponse, type FitPurchaseCorrelationResponse, type SizeFinderAnalytics } from '@/lib/api';
+import { api, getMyBrandAccess, intelligenceApi, type BrandStore, type ConversionLift, type AnalyticsMetrics, type FitMetrics, type VelocityMetrics, type AtRiskProductsResponse, type ExplorationTrendPoint, type SizeStressItem, type RegionalSizeData, type MetricsByProductResponse, type DwellMetrics, type DeviceMetricsResponse, type FitConfidenceResponse, type RepeatVisitorsResponse, type BodyShapeInsightsResponse, type ReturnMetricsData, type CohortComparisonData, type ReturnRiskResponse, type TimeSeriesResponse, type FitPurchaseCorrelationResponse, type SizeFinderAnalytics } from '@/lib/api';
 import { useEnsureShopifyAdminOAuth } from '@/lib/useEnsureShopifyAdminOAuth';
 import { useResolvedShopifyShop } from '@/lib/useResolvedShopifyShop';
 import { formatBucket } from '@/lib/dateBuckets';
@@ -238,6 +238,7 @@ export default function BrandDashboardPage() {
   const [overviewRange, setOverviewRange] = useState<Range>(DEFAULT_RANGE);
   const [overviewReload, setOverviewReload] = useState(0);
   const [brandShop, setBrandShop] = useState<string | null>(null);
+  const [stores, setStores] = useState<BrandStore[]>([]);
   const [hasGarments, setHasGarments] = useState(true);
   const [brandLoaded, setBrandLoaded] = useState(false);
   const [guideDismissed, setGuideDismissed] = useState(false);
@@ -328,20 +329,23 @@ export default function BrandDashboardPage() {
         router.push(loginPath);
         return;
       }
-      if (u.user_type !== 'brand') {
+      // A shopper login reaches the dashboard only for stores shared with it (brand_members).
+      const access = await getMyBrandAccess(u.id);
+      if (u.user_type !== 'brand' && access.stores.length === 0) {
         router.push('/dashboard');
         return;
       }
       setUser(u);
       setAuthChecked(true);
       try {
-        const brand = await getMyBrand(u.id);
+        const brand = access.brand;
+        setStores(access.stores);
         if (brand?.shopify_domain) {
           const domain = brand.shopify_domain as string;
           setBrandShop(domain);
           setMetricsShop((prev) => prev || domain);
         }
-        if (brand?.id) {
+        if (brand?.id && access.stores.find((st) => st.brand_id === brand.id)?.role !== 'viewer') {
           const { garmentApi } = await import('@/lib/api');
           const garments = await garmentApi.list(brand.id as string);
           setHasGarments(garments.length > 0);
@@ -366,6 +370,11 @@ export default function BrandDashboardPage() {
   };
 
   // Overview + Garments: live numbers from the intelligence endpoints, with Ask TryOn beside every tab.
+  // A store shared with this login (brand_members): it reads the numbers, it does not set the store up.
+  const viewingOnly = stores.find((st) => st.shopify_domain === (metricsShop || brandShop))?.role === 'viewer';
+  // Every store this login may read; the store's own name when it has one, else its domain.
+  const storeOptions = (stores.length ? stores : brandShop ? [{ shopify_domain: brandShop, name: null }] : [])
+    .map((st) => ({ shopify_domain: st.shopify_domain, label: st.name && !st.name.includes('.myshopify.com') ? st.name : st.shopify_domain }));
   const liveTab = tab === 'overview' || tab === 'garments';
   const workspaceShop = metricsShop || brandShop || undefined;
   const workspaceApi = useMemo<WorkspaceApi>(() => ({
@@ -457,7 +466,7 @@ export default function BrandDashboardPage() {
                 className={`text-[10px] px-2 py-1 rounded border focus:outline-none ${dark ? 'bg-white/5 border-white/10 text-white/70' : 'bg-black/5 border-black/10 text-black/70'}`}
               >
                 {!brandShop && <option value="">No store linked</option>}
-                {brandShop && <option value={brandShop}>{brandShop}</option>}
+                {brandShop && storeOptions.map((st) => <option key={st.shopify_domain} value={st.shopify_domain}>{st.label}</option>)}
               </select>
               {liveTab ? (
                 <RangePicker dark={dark} range={overviewRange} onChange={setOverviewRange} since={dashboard.data?.range.orders_recorded_since ?? null} />
@@ -481,10 +490,10 @@ export default function BrandDashboardPage() {
               name="metrics-shop"
               value={metricsShop}
               onChange={(e) => setMetricsShop(e.target.value)}
-              className={`hidden 2xl:block text-[10px] px-2 py-1 rounded border focus:outline-none ${dark ? 'bg-white/5 border-white/10 text-white/70' : 'bg-black/5 border-black/10 text-black/70'}`}
+              className={`${storeOptions.length > 1 ? 'block' : 'hidden 2xl:block'} text-[10px] px-2 py-1 rounded border focus:outline-none ${dark ? 'bg-white/5 border-white/10 text-white/70' : 'bg-black/5 border-black/10 text-black/70'}`}
             >
               {!brandShop && <option value="">No store linked</option>}
-              {brandShop && <option value={brandShop}>{brandShop}</option>}
+              {brandShop && storeOptions.map((st) => <option key={st.shopify_domain} value={st.shopify_domain}>{st.label}</option>)}
             </select>
             {liveTab ? (
               <RangePicker dark={dark} range={overviewRange} onChange={setOverviewRange} since={dashboard.data?.range.orders_recorded_since ?? null} />
@@ -524,7 +533,7 @@ export default function BrandDashboardPage() {
         data={dashboard.data} loading={dashboard.loading} error={dashboard.error}>
       <div className="max-w-7xl mx-auto px-5 py-6 dashboard-fade-in">
         {(metricsShop || brandShop) && <TopActions dark={dark} shop={(metricsShop || brandShop) as string} />}
-        {brandLoaded && !guideDismissed && (!brandShop || !hasGarments) && (
+        {brandLoaded && !guideDismissed && !viewingOnly && (!brandShop || !hasGarments) && (
           <div className={`mb-6 rounded-xl border p-5 relative ${dark ? 'bg-white/[0.03] border-white/10' : 'bg-gradient-to-r from-blue-50 to-purple-50 border-blue-100'}`}>
             <button onClick={() => setGuideDismissed(true)} className={`absolute top-3 right-3 p-1 rounded transition ${dark ? 'text-white/30 hover:text-white/60' : 'text-gray-400 hover:text-gray-600'}`} aria-label="Dismiss">
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>

@@ -344,19 +344,19 @@ def test_r4_c_pixel_link_stored_during_write_is_applied(app_client, fake_db, mon
 # ---------------------------------------------------------------- #9 export keeps its customer
 
 def test_r4_9_export_keeps_customer_id_until_fetched(app_client, fake_db):
-    from app.api.deps import get_brand_shop
+    from app.api.deps import get_brand_owner_shop
     import app.main as main
     payload = {"shop_domain": SHOP, "customer": {"id": 4242, "email": "a@example.test"},
                "orders_requested": [], "data_request": {"id": 88}}
     assert post_webhook(app_client, "compliance", payload, "customers/data_request").status_code == 200
     [rec] = fake_db.tables["compliance_requests"]
     assert rec["status"] == "done" and rec["customer_id"] == "4242"
-    main.app.dependency_overrides[get_brand_shop] = lambda: SHOP
+    main.app.dependency_overrides[get_brand_owner_shop] = lambda: SHOP
     try:
         [exp] = app_client.get("/api/brand/compliance-exports").json()["exports"]
         assert exp["customer_id"] == "4242" and exp["request_id"] == "88"
     finally:
-        main.app.dependency_overrides.pop(get_brand_shop, None)
+        main.app.dependency_overrides.pop(get_brand_owner_shop, None)
     assert fake_db.tables["compliance_requests"][0]["customer_id"] is None   # gone once delivered
 
 

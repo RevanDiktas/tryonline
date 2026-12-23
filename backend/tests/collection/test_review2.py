@@ -394,7 +394,7 @@ def test_r14_failure_retried_and_visible(app_client, fake_db, monkeypatch):
 # ---------------------------------------------------------------- 15 exports
 
 def test_r15_export_stripped_and_fetchable_once(app_client, fake_db):
-    from app.api.deps import get_brand_shop
+    from app.api.deps import get_brand_owner_shop
     import app.main as main
     seed_linked_sessions(fake_db)
     order = load_fixture("order_18714998866250.json")
@@ -408,16 +408,16 @@ def test_r15_export_stripped_and_fetchable_once(app_client, fake_db):
     text = json.dumps(rec["export"])
     assert rec["export"]["order_lines"] and "ip_address" not in text and "user_agent" not in text
     assert order["email"] not in text and order["email"] not in json.dumps(rec["payload"])
-    main.app.dependency_overrides[get_brand_shop] = lambda: SHOP
+    main.app.dependency_overrides[get_brand_owner_shop] = lambda: SHOP
     try:
         r = app_client.get("/api/brand/compliance-exports")
         assert r.status_code == 200 and r.json()["exports"][0]["request_id"] == "77"
         assert fake_db.tables["compliance_requests"][0]["fetched_at"]
         assert app_client.get("/api/brand/compliance-exports").json()["exports"] == []
-        main.app.dependency_overrides[get_brand_shop] = lambda: OTHER
+        main.app.dependency_overrides[get_brand_owner_shop] = lambda: OTHER
         assert app_client.get("/api/brand/compliance-exports").json()["exports"] == []
     finally:
-        main.app.dependency_overrides.pop(get_brand_shop, None)
+        main.app.dependency_overrides.pop(get_brand_owner_shop, None)
 
 
 def test_r14_redelivered_redact_is_idempotent(app_client, fake_db):

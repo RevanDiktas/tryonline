@@ -17,7 +17,7 @@ from cachetools import TTLCache
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
-from app.api.deps import get_brand_shop, get_current_user_id
+from app.api.deps import get_brand_owner_shop, get_brand_shop, get_current_user_id
 from app.api.rate_limit import analytics_rate_limit
 from app.services.intelligence import chat as brand_chat
 from app.services.intelligence import dashboard as brand_dashboard
@@ -105,7 +105,7 @@ class Decision(BaseModel):
 
 
 @router.post("/actions/{action_id}/decision")
-def decide(action_id: str, body: Decision, shop: str = Depends(get_brand_shop),
+def decide(action_id: str, body: Decision, shop: str = Depends(get_brand_owner_shop),
            user_id: str = Depends(get_current_user_id), store=Depends(get_store)):
     try:
         a = store.decide(shop, action_id, body.decision, body.reason, body.reason_code, body.snooze_days, user_id)
@@ -199,7 +199,7 @@ def _run_in_background(shop: str, run_id: str, store, source) -> None:
 
 
 @router.post("/run")
-def run_now(background: BackgroundTasks, shop: str = Depends(get_brand_shop), store=Depends(get_store),
+def run_now(background: BackgroundTasks, shop: str = Depends(get_brand_owner_shop), store=Depends(get_store),
             source=Depends(get_source)):
     """Starts a run and answers at once with its id. The limit (2 per hour per store) is counted
     in the database, so it holds across workers and restarts (review #24)."""

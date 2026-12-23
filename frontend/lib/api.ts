@@ -79,11 +79,24 @@ export async function registerBrand(payload: BrandRegisterPayload): Promise<{ ok
 }
 
 export async function getMyBrand(userId: string): Promise<Record<string, unknown> | null> {
+  return (await getMyBrandAccess(userId)).brand;
+}
+
+/** A store the signed-in login may read: its own (owner) or one shared with it (viewer, brand_members). */
+export interface BrandStore {
+  brand_id: string;
+  name: string | null;
+  shopify_domain: string;
+  role: 'owner' | 'viewer';
+}
+
+/** The caller's brand record plus every store they may read, owned first. Empty when not a brand. */
+export async function getMyBrandAccess(userId: string): Promise<{ brand: Record<string, unknown> | null; stores: BrandStore[] }> {
   try {
-    const res: { ok: boolean; brand: Record<string, unknown> } = await fetchApi('/api/brand/me', { params: { user_id: userId } });
-    return res.brand ?? null;
+    const res: { ok: boolean; brand: Record<string, unknown>; stores?: BrandStore[] } = await fetchApi('/api/brand/me', { params: { user_id: userId } });
+    return { brand: res.brand ?? null, stores: res.stores ?? [] };
   } catch {
-    return null;
+    return { brand: null, stores: [] };
   }
 }
 

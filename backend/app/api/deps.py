@@ -150,9 +150,10 @@ class UserAccess:
 class BrandScope:
     shop: str       # canonical "<slug>.myshopify.com"
     brand_id: str
+    role: str = "owner"   # "owner" (brands.user_id) or "viewer" (a brand_members row)
 
 
-# user_id -> tuple of (canonical shop, brand_id). A dashboard load fires ~18 analytics
+# user_id -> tuple of (canonical shop, brand_id, role). A dashboard load fires ~18 analytics
 # calls, so cache briefly instead of hitting `brands` 18 times. Failed lookups are not cached.
 _brand_scope_cache: TTLCache = TTLCache(maxsize=1024, ttl=60)
 
@@ -170,27 +171,49 @@ def normalize_shop_domain(raw: str | None) -> str:
     return _canonical_shopify_domain(s) if s else ""
 
 
-def _brand_scopes_for_user(user_id: str) -> tuple[tuple[str, str], ...]:
+def _member_brand_rows(client, user_id: str) -> list[dict]:
+    """Brands this login may view without owning them (brand_members, migration 017).
+    Returns [] while the table does not exist yet, so owners keep working before the migration."""
+    try:
+        members = client.table("brand_members").select("brand_id,role").eq("user_id", user_id).execute().data or []
+    except Exception as exc:
+        msg = str(exc).lower()
+        if "brand_members" in msg and ("does not exist" in msg or "pgrst205" in msg or "schema cache" in msg):
+            return []
+        raise
+    if not members:
+        return []
+    roles = {str(m["brand_id"]): (m.get("role") or "viewer") for m in members}
+    brands = client.table("brands").select("id,name,shopify_domain").in_("id", list(roles)).execute().data or []
+    return [{**b, "role": roles[str(b["id"])]} for b in brands]
+
+
+def brand_rows_for_user(user_id: str) -> list[dict]:
+    """Every store this login may read: its own brands first (role owner), then member brands.
+    Each row: id, name, shopify_domain, role. Raises like the Supabase client on failure."""
+    from app.services.supabase import supabase_service
+
+    client = supabase_service.client
+    owned = client.table("brands").select("id,name,shopify_domain").eq("user_id", user_id).execute().data or []
+    rows = [{**b, "role": "owner"} for b in owned]
+    seen = {str(b["id"]) for b in owned}
+    rows += [b for b in _member_brand_rows(client, user_id) if str(b["id"]) not in seen]
+    return rows
+
+
+def _brand_scopes_for_user(user_id: str) -> tuple[tuple[str, str, str], ...]:
     cached = _brand_scope_cache.get(user_id)
     if cached is not None:
         return cached
-    from app.services.supabase import supabase_service
-
     try:
-        r = (
-            supabase_service.client.table("brands")
-            .select("id,shopify_domain")
-            .eq("user_id", user_id)
-            .execute()
-        )
+        rows = brand_rows_for_user(user_id)
     except Exception as exc:
         logger.error("Brand lookup failed for user=%s: %s", user_id[:8], exc)
         raise HTTPException(status_code=503, detail="Could not load your brand. Try again.")
-    rows = r.data or []
     if not rows:
         raise HTTPException(status_code=403, detail="No brand account for this user")
     scopes = tuple(
-        (normalize_shop_domain(row.get("shopify_domain")), str(row["id"]))
+        (normalize_shop_domain(row.get("shopify_domain")), str(row["id"]), row["role"])
         for row in rows
         if normalize_shop_domain(row.get("shopify_domain"))
     )
@@ -205,26 +228,34 @@ def get_brand_scope(
     """
     Resolve the store the caller may read. 401 (no/invalid token) comes from get_current_user_id.
     - `shop` given and not one of the caller's stores -> 403
-    - `shop` missing/empty -> the caller's only store (400 if they own several)
+    - `shop` missing/empty -> the caller's only store (400 if they have several)
     - caller's brand has no shopify_domain -> 403
+    Stores come from ownership (brands.user_id) and from brand_members (view only).
     """
     scopes = _brand_scopes_for_user(user_id)
     if not scopes:
         raise HTTPException(status_code=403, detail="No Shopify store linked")
     requested = normalize_shop_domain(shop)
     if requested:
-        for domain, brand_id in scopes:
+        for domain, brand_id, role in scopes:
             if domain == requested:
-                return BrandScope(shop=domain, brand_id=brand_id)
+                return BrandScope(shop=domain, brand_id=brand_id, role=role)
         raise HTTPException(status_code=403, detail="Not your store")
     if len(scopes) > 1:
         raise HTTPException(status_code=400, detail="Several stores linked; pass ?shop=")
-    domain, brand_id = scopes[0]
-    return BrandScope(shop=domain, brand_id=brand_id)
+    domain, brand_id, role = scopes[0]
+    return BrandScope(shop=domain, brand_id=brand_id, role=role)
 
 
 def get_brand_shop(scope: BrandScope = Depends(get_brand_scope)) -> str:
     """Canonical shop_domain the caller may read (see get_brand_scope)."""
+    return scope.shop
+
+
+def get_brand_owner_shop(scope: BrandScope = Depends(get_brand_scope)) -> str:
+    """Like get_brand_shop, for routes that change a store or expose shopper data: owners only."""
+    if scope.role != "owner":
+        raise HTTPException(status_code=403, detail="View-only access to this store")
     return scope.shop
 
 def _webhook_hmac_secrets() -> list[str]:

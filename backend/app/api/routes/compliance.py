@@ -4,18 +4,18 @@ Merchant access to Shopify customers/data_request exports (review 2026-12-05, #1
 GET /api/brand/compliance-exports returns the caller's store's finished exports that have not
 been fetched yet and marks them fetched; the retention function clears an export once
 fetched or after 30 days. Exports hold pseudonymous pipeline rows only (no IP, user agent or
-raw email). Brand-scoped through get_brand_shop.
+raw email). Brand-scoped, owners only (get_brand_owner_shop).
 """
 from fastapi import APIRouter, Depends
 
-from app.api.deps import get_brand_shop
+from app.api.deps import get_brand_owner_shop
 from app.services.supabase import supabase_service
 
 router = APIRouter()
 
 
 @router.get("/compliance-exports")
-async def compliance_exports(shop: str = Depends(get_brand_shop)):
+async def compliance_exports(shop: str = Depends(get_brand_owner_shop)):
     rows = supabase_service.take_compliance_exports(shop)
     return {"exports": [
         {"id": r["id"], "request_id": r.get("request_id"), "customer_id": r.get("customer_id"),
