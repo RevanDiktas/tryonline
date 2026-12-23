@@ -20,7 +20,9 @@ export async function POST() {
         setAll(list) { for (const c of list) res.cookies.set(c.name, c.value, c.options); },
       },
     });
-    await supabase.auth.signOut();
+    // This session only: a global sign-out would also end the shopper's Claude / ChatGPT
+    // connections (see lib/supabase-auth.ts logout).
+    await supabase.auth.signOut({ scope: 'local' });
   } catch (e) {
     console.error('[auth/logout]', e);
   }

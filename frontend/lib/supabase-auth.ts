@@ -364,7 +364,10 @@ export async function updatePassword(password: string): Promise<{ error: string 
 }
 
 export async function logout(): Promise<void> {
-  await supabase.auth.signOut();
+  // This browser only. The default (global) also revokes the shopper's other sessions, among
+  // them the TryOn connections they made in Claude or ChatGPT (each is its own OAuth session),
+  // so signing out here, or "Use another account" on /oauth/consent, broke those apps.
+  await supabase.auth.signOut({ scope: 'local' });
 }
 
 // ---- OAuth consent (Supabase Auth as the OAuth 2.1 server for the TryOn MCP; /oauth/consent) ----
