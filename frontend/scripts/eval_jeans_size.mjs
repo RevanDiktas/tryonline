@@ -14,12 +14,15 @@
  * Answers are taken as true. Real shoppers judge themselves less well, which jeans-size.js
  * allows for (SHAPE_WEIGHT): read these as the ceiling for honest answers.
  *
- * The tape-measured size: the W of the measured waist (or the chart's W for it) and the L the
- * sizer's own rule gives a measured leg (nearest, leaning half an inch longer).
+ * The tape-measured size: the W the sizer's own chart rule gives the measured body (the store
+ * chart, or with no chart the typical brand chart: women's hips, men's waist + hips mix) and the
+ * L its rule gives the measured leg (nearest, leaning half an inch longer). Before 2026-12-23 the
+ * no-chart truth was the waist in inches, the same wrong rule as the sizer, so it could not see
+ * that it put everyone one to three W too big.
  * Sizes on offer: W24-W44, L28-L36 in steps of 2.
  */
 import { readFileSync } from 'node:fs';
-import { quickJeansSize, waistChartCurve, parseJeansSize, LENGTH_LEAN_IN } from '../public/jeans-size.js';
+import { quickJeansSize, jeansFromBody, waistChartCurve, parseJeansSize, LENGTH_LEAN_IN } from '../public/jeans-size.js';
 
 const data = JSON.parse(readFileSync(process.argv[2], 'utf8'));
 const SIZES = [];
@@ -49,14 +52,16 @@ function run(gender, rows, quiz, chart) {
   const curve = chart ? waistChartCurve(chart, 'waist') : null;
   const list = chart ? PARSED.filter((p) => STING_SIZES.includes(p.s)) : PARSED;
   let n = 0, same = 0, wOne = 0, lOne = 0, both = 0;
-  for (const [h, w, age, waist, , inseam, , aS, aC, aW, aH, aL] of rows) {
+  for (const [h, w, age, waist, hips, inseam, , aS, aC, aW, aH, aL] of rows) {
     if (chart && (waist < 74 || waist > 99)) continue;
     const shape = quiz === 'new'
       ? { shoulders: aS, chest: aC, waist: aW, hips: aH, legs: aL }
       : gender === 'male' ? { chest: aC, belly: aW } : { chest: aC, hips: aH };
     const r = quickJeansSize({ gender, height: h, weight: w, age, shape }, chart ? STING_SIZES : SIZES, chart, {});
     if (!r) continue;
-    const truth = nearest(curve ? curve(waist) : waist / 2.54, inseam / 2.54 + LENGTH_LEAN_IN, list);
+    const tape = curve ? curve(waist)
+      : jeansFromBody({ gender, waist, hips, inseam, sd: { waist: 0.01, hips: 0.01, inseam: 0.01 } }, ['30/32', '31/32'], null, 'regular').jeans.w;
+    const truth = nearest(tape, inseam / 2.54 + LENGTH_LEAN_IN, list);
     const got = parseJeansSize(r.recommendedSize);
     n++;
     if (got.w === truth.w && got.l === truth.l) same++;

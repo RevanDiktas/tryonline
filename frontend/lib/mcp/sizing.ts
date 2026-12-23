@@ -57,7 +57,7 @@ export interface SizeAnswer {
   nextInStock: string | null;
   /** Jeans (W/L): the best size and its nearest neighbours, the ones worth showing */
   shown?: string[];
-  /** Jeans (W/L): the shopper's waist (W) and leg (L), in inches */
+  /** Jeans (W/L): where the shopper sits on the W scale (store chart, else a typical brand's) and their leg (L, inches) */
   jeans?: { w: number; l: number };
 }
 

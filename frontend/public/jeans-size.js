@@ -8,15 +8,16 @@
  *
  *  - Waist (W). From the store's own chart when it has one: the chart says which body waist in
  *    cm each W is for, and brands differ a lot (The Sting puts an 84-87 cm waist, 33-34 inches,
- *    in W30/31). Without a chart, W is the body waist in inches, which brands vary from by an
- *    inch or two, and the result says so. Men are sized on the waist; women on the hips when the
- *    chart gives hips (as the letter-size engine does), else on the waist.
+ *    in W30/31). Without a chart, a typical brand chart (TYPICAL, the median of 10 brands): a W
+ *    is not the waist in inches, and the result says brands differ. With a store chart, men are
+ *    sized on the waist and women on the hips when the chart gives hips, else the waist. On the
+ *    typical chart, women on the hips and men on a waist + hips mix (see jeansFromBody).
  *  - Length (L). The inside leg from the crotch to the ankle bone, which is what a jeans L is cut
  *    to ("measure from the crotch to the bottom of the ankle"). Not to the floor: that is 7 cm
  *    longer and put a 1.88 m man in L36, where The Sting's own 1.88 m model wears L32.
  *
  * WHERE THE NUMBERS COME FROM. The waist and hips are size-estimator.js's estimate (ANSUR II,
- * waist at the navel, where jeans sit), and the inside leg is its crotch-to-ankle target, which
+ * waist at the navel, which sits lower than most brands' waist), and the inside leg is its crotch-to-ankle target, which
  * the quiz's "Your legs" answer moves (scripts/fit_quiz_answers.py). Accuracy: JEANS_ACCURACY.
  *
  * Plain ES module, like size-estimator.js.
@@ -26,13 +27,46 @@ import { estimateBody, normalizeGender, validateInput, QUIZ_MODEL } from './size
 import { normalQuantile } from './sizing-engine.js';
 
 // Share of ANSUR II people (five-question quiz, answers as their true third) whose size lands with
-// the W within an inch and the L exactly on what their tape-measured body gives, no chart.
-// Measured by scripts/eval_jeans_size.mjs. The old two-question quiz: men 53%, women 42%. On
-// The Sting's men's chart: 70%. Real shoppers judge their build less well than this.
+// the W within one and the L exactly on what their tape-measured body gives on the typical brand
+// chart, no store chart. Measured by scripts/eval_jeans_size.mjs (2026-12-23, after the W stopped
+// being read as the waist in inches). The old two-question quiz: men 56%, women 65%. On The
+// Sting's men's chart: 70%. Real shoppers judge their build less well than this.
 export const JEANS_ACCURACY = {
-  male: { w_within_one_l_exact: 0.69, waist_within_one: 0.87, leg_exact: 0.80 },
-  female: { w_within_one_l_exact: 0.73, waist_within_one: 0.84, leg_exact: 0.86 },
+  male: { w_within_one_l_exact: 0.74, waist_within_one: 0.93, leg_exact: 0.80 },
+  female: { w_within_one_l_exact: 0.78, waist_within_one: 0.90, leg_exact: 0.87 },
 };
+
+// What a W is for when the product has no chart of its own: the median BODY waist (and hips) in
+// cm that published brand charts give each W, 2026-12-23, 10 brands for most sizes (Levi's,
+// G-Star, Wrangler (Lee is the same chart), Jack & Jones / JJXX, Tommy Hilfiger, Tommy Jeans,
+// Calvin Klein, Scotch & Soda, Garcia, The Sting; source table in docs/research/2026-12-23_jeans_waist_charts.json). A W is NOT the
+// waist in inches: a men's W32 is for an 84 cm (33 in) body waist, and brands spread from 81
+// (Levi's, exact inches) to 90 cm (Garcia, The Sting). Women's medians land near W x 2.54.
+// Sizes in between are interpolated. Hips only where at least three brands give them.
+const TYPICAL = {
+  male: { 26: [69.0, 82.8], 27: [71.3, 85.5], 28: [74.0, 89.1], 29: [76.5, 91.6], 30: [78.9, 93.0], 31: [81.4, 95.5],
+    32: [83.9, 98.0], 33: [86.5, 100.5], 34: [89.4, 103.0], 36: [94.2, 108.0], 38: [99.5, 113.0], 40: [104.1, 118.0],
+    42: [108.6, 122.5], 44: [113.9, 127.5] },
+  female: { 24: [62.0, 86.0], 25: [64.0, 88.9], 26: [66.5, 91.4], 27: [69.0, 94.0], 28: [71.0, 95.5], 29: [73.7, 98.0],
+    30: [75.0, 100.5], 31: [78.5, 103.0], 32: [81.4, 105.8], 33: [84.0, 108.2], 34: [88.5, 113.5], 36: [93.5, 117.5] },
+};
+function typicalRows(gender) {
+  const t = TYPICAL[gender === 'female' ? 'female' : 'male'];
+  const ws = Object.keys(t).map(Number).sort((a, b) => a - b);
+  const rows = [];
+  for (let i = 0; i < ws.length; i++) {
+    rows.push({ label: `W${ws[i]}`, waist: [t[ws[i]][0], t[ws[i]][0]], hips: [t[ws[i]][1], t[ws[i]][1]] });
+    const next = ws[i + 1];
+    for (let w = ws[i] + 1; next && w < next; w++) {   // W35, W37, ...: halfway, as brands that sell them do
+      const f = (w - ws[i]) / (next - ws[i]);
+      const at = (k) => Math.round((t[ws[i]][k] + f * (t[next][k] - t[ws[i]][k])) * 10) / 10;
+      rows.push({ label: `W${w}`, waist: [at(0), at(0)], hips: [at(1), at(1)] });
+    }
+  }
+  return rows;
+}
+/** The typical brand chart for a gender, as chart rows (same shape as a store's sizeChart). */
+export function typicalJeansChart(gender) { return typicalRows(normalizeGender(gender) === 'female' ? 'female' : 'male'); }
 
 const JEANS_RE = /^\s*w?\s*(\d{2})\s*(?:[/x×-]|\s+)\s*l?\s*(\d{2})\s*$/i;
 
@@ -161,11 +195,31 @@ export function jeansFromBody(body, sizes, chartRows, preferredFit) {
   const parsed = (sizes || []).map((s) => ({ label: String(s), ...parseJeansSize(s) })).filter((s) => s.w != null);
   if (!parsed.length || body.inseam == null) return null;
   const gender = normalizeGender(body.gender);
-  const hasHips = (chartRows || []).some((r) => cmRange(r && r.hips));
-  const key = gender === 'female' && hasHips && body.hips != null ? 'hips' : 'waist';
+  // The store's own chart when it has a usable one, else the typical brand chart (TYPICAL).
+  const storeRows = (chartRows || []).length ? chartRows : null;
+  const hasHips = (storeRows || []).some((r) => cmRange(r && r.hips));
+  const ownKey = gender === 'female' && hasHips && body.hips != null ? 'hips' : 'waist';
+  const ownCurve = storeRows && body[ownKey] != null ? waistChartCurve(storeRows, ownKey) : null;
+  // No chart of its own: the typical brand chart. Our waist is at the navel (ANSUR), lower and
+  // wider than the waist most brands size on (narrowest point, or the waistband), so on its own
+  // it puts everyone one to three W too big. Hips are measured the same way everywhere. Women are
+  // sized on the hips (as size-estimator.js does for all women's bottoms). Men on the mean of
+  // the W their waist gives and the W their hips give, so a belly still counts.
+  // ASSUMPTION, not measured: the 50/50 mix. Revisit with jeans orders and returns.
+  let key = ownCurve ? ownKey : 'waist';
+  let curve = ownCurve;
+  if (!curve) {
+    const rows = typicalRows(gender);
+    const byWaist = waistChartCurve(rows, 'waist');
+    const byHips = waistChartCurve(rows, 'hips');
+    if (gender === 'female' && body.hips != null) { key = 'hips'; curve = byHips; }
+    else if (body.waist != null && body.hips != null) {
+      const gap = body.hips - body.waist;   // moves with the waist across the estimate's spread
+      curve = (x) => (byWaist(x) + byHips(x + gap)) / 2;
+    } else curve = byWaist;
+  }
   if (body[key] == null) return null;
-  const curve = waistChartCurve(chartRows, key);
-  const toW = curve || ((x) => x / 2.54);
+  const toW = curve;
   const shift = FIT_SHIFT[preferredFit] || 0;
   const wGap = gapsOf(parsed.map((s) => s.w));
   const lGap = gapsOf(parsed.map((s) => s.l));
@@ -240,7 +294,7 @@ export function jeansFromBody(body, sizes, chartRows, preferredFit) {
 
   const wNear = Math.round(wMid);
   const lNear = Math.round(lMid);
-  const parts = [`Your waist is about W${wNear} ${curve ? 'on this size chart' : ''} and your leg about L${lNear}.`.replace('  ', ' ')];
+  const parts = [`Your waist is about W${wNear} ${ownCurve ? 'on this size chart' : ''} and your leg about L${lNear}.`.replace('  ', ' ')];
   const ws = parsed.map((s) => s.w);
   const top = Math.max(...ws);
   const low = Math.min(...ws);
@@ -250,7 +304,7 @@ export function jeansFromBody(body, sizes, chartRows, preferredFit) {
     : `That is below the smallest waist this pair comes in (W${low}), so it will likely be loose.`);
   else if (betweenLengths) parts.push(`You are between L${betweenLengths[0]} and L${betweenLengths[1]}: L${betweenLengths[1]} sits on the shoe, L${betweenLengths[0]} ends at the ankle.`);
   else if (second) parts.push(`You are between ${recommendedSize} and ${second.size}.`);
-  if (!curve) parts.push('This product has no size chart, so W is your waist in inches; brands can run an inch or two off.');
+  if (!ownCurve) parts.push('This product has no size chart, so this is a typical brand\'s W; brands run up to two sizes apart, so check the brand\'s own chart if it has one.');
   return {
     recommendedSize,
     confidence: Math.round((own ? own.p : 0) * 100),
@@ -258,7 +312,7 @@ export function jeansFromBody(body, sizes, chartRows, preferredFit) {
     scores,
     alternative: second ? second.size : null,
     anchor: 'jeans',
-    jeans: { key, chart: !!curve, w: wMid, l: lMid },
+    jeans: { key, chart: !!ownCurve, w: wMid, l: lMid },
     shown,
     areas,
     feel,
