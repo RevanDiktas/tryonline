@@ -1071,10 +1071,11 @@ export default function BrandDashboardPage() {
           const hasRegional = !!(regionalSize && typeof regionalSize.by_country === 'object' && regionalSize.by_country !== null && Object.keys(regionalSize.by_country as Record<string, unknown>).length > 0);
           const hasCountryTags = !!(hasRegional && regionalSize && regionalSize.top_size_by_country && typeof regionalSize.top_size_by_country === 'object' && Object.keys(regionalSize.top_size_by_country as Record<string, unknown>).length > 0);
           return (
-          <div className="relative" style={{ minHeight: 'calc(100vh - 150px)' }}>
+          <div className="relative lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-8 lg:items-start" style={{ minHeight: 'calc(100vh - 150px)' }}>
 
-            {/* ── Floating globe - right side, viewport-sticky, desktop only ── */}
-            <div className="hidden lg:block fixed right-0 bottom-0 z-0 overflow-visible" style={{ width: '58vw', top: '36px' }}>
+            {/* ── Globe - right column of the tab's own area (not the window, so it never covers the chat
+                 or the cards), sticky while the cards scroll, desktop only ── */}
+            <div className="hidden lg:block lg:order-2 sticky z-0" style={{ top: '80px', aspectRatio: '1 / 1.15', maxHeight: 'calc(100vh - 110px)' }}>
               <div className={`absolute top-2 right-3 z-20 flex rounded-lg overflow-hidden border backdrop-blur-md ${dark ? 'border-white/10 bg-black/30' : 'border-black/10 bg-white/50'}`}>
                 <button
                   onClick={() => setRegionalView('globe')}
@@ -1119,8 +1120,8 @@ export default function BrandDashboardPage() {
               )}
             </div>
 
-            {/* ── Analytics cards - left side, scrollable ── */}
-            <div className="relative z-10 lg:max-w-[44%] space-y-6">
+            {/* ── Analytics cards - left column, scrollable ── */}
+            <div className="relative z-10 lg:order-1 min-w-0 space-y-6">
               {/* Mobile only: Regional size (globe + chart) at top so it's visible when scrolling; desktop keeps globe in fixed right panel */}
               <div className="lg:hidden">
                 {hasRegional ? (
