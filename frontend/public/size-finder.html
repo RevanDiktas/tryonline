@@ -49,11 +49,13 @@
   for its own colours instead (?look=store plus ink / paper / btn_bg / btn_fg / radius / font).
 
   Host <-> card messages (all prefixed TRYON_SIZE_ so the try-on block ignores them):
-    card -> host  TRYON_SIZE_READY, TRYON_SIZE_CLOSE, TRYON_SIZE_RESULT {size},
+    card -> host  TRYON_SIZE_READY, TRYON_SIZE_CLOSE, TRYON_SIZE_RESULT {size, buy (in stock), score},
                   TRYON_SIZE_ADD_TO_CART {size, session_id}, TRYON_SIZE_OPEN_TRYON,
                   TRYON_SIZE_ACCOUNT (the shopper is signed in)
-    host -> card  TRYON_SIZE_PRODUCT {sizes:[{label, available}], image, hasTryon}, TRYON_SIZE_OPEN,
+    host -> card  TRYON_SIZE_PRODUCT {sizes:[{label, available}], image, hasTryon, sizeChart?}, TRYON_SIZE_OPEN,
                   TRYON_SIZE_HIDE
+  sizeChart (optional): the store's own chart as rows [{label: 'W30/31', waist: '84-87', hips: '96-99'}]
+  in body cm. Used for jeans sold as W/L (jeans-size.js), where every brand's W means a different waist.
 -->
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
@@ -195,6 +197,70 @@
   .pick:hover { background: var(--soft-2); }
   .pick[aria-pressed="true"] { background: var(--ink); color: var(--paper); box-shadow: 0 8px 20px color-mix(in srgb, var(--ink) 22%, transparent); }
   .figs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  /* Build questions: a hairline sketch of the body, the part marked in blue, three answers. */
+  .shape-ask .ask-head { justify-content: center; text-align: center; margin: 0 0 6px; }
+  .shape-ask h2 { font-size: 22px; letter-spacing: -0.025em; }
+  .shape-ask .sub { margin: 0 auto 4px; max-width: 30ch; text-align: center; line-height: 1.45; }
+  .body-stage { position: relative; display: flex; justify-content: center; align-items: center; height: 300px; margin: 0 0 6px; }
+  .body-stage svg { width: 100%; max-width: 300px; height: 100%; overflow: visible; }
+  /* Widths in drawing units (one is about 2.8 px here): hairlines of ~1.1, .8 and 1.6 px. Not
+     non-scaling strokes: Chrome then measures dashes in pixels and the draw-in breaks. */
+  .body-stage path { stroke-linecap: round; stroke-linejoin: round; }
+  .body-stage .o { fill: none; stroke: color-mix(in srgb, var(--ink) 80%, var(--paper)); stroke-width: .4; }
+  .body-stage .g { fill: color-mix(in srgb, var(--ink) 7%, var(--paper)); stroke: none; }
+  .body-stage .legs path { stroke-width: .3; } .body-stage .legs .d path { stroke-width: .22; } .body-stage .legs .m path { stroke-width: .42; }
+  .body-stage .d path { fill: none; stroke: color-mix(in srgb, var(--ink) 40%, var(--paper)); stroke-width: .28; }
+  .body-stage .m path { fill: none; stroke: var(--accent); stroke-width: .6; }
+  .body-stage .m { transform-box: view-box; transform-origin: 50% 50%; }
+  .radios { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 0 0 4px; }
+  .radio { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 12px 4px 12px; border: 0; border-radius: 16px; background: transparent; color: var(--ink);
+           font: inherit; font-size: 15px; font-weight: 450; letter-spacing: -0.01em; cursor: pointer; -webkit-tap-highlight-color: transparent;
+           transition: background .3s var(--spring), transform .25s var(--spring); }
+  .radio span { transition: font-weight .2s, color .2s; }
+  .radio i { position: relative; width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 1.25px color-mix(in srgb, var(--ink) 38%, var(--paper));
+             transition: box-shadow .3s var(--spring), transform .3s var(--spring); }
+  .radio i::after { content: ''; position: absolute; inset: 5.5px; border-radius: 50%; background: var(--accent); transform: scale(0); transition: transform .45s cubic-bezier(.34, 1.56, .64, 1); }
+  .radio:hover i { box-shadow: inset 0 0 0 1.25px color-mix(in srgb, var(--ink) 70%, var(--paper)); }
+  .radio[aria-pressed="true"] i { box-shadow: inset 0 0 0 1.6px var(--accent); }
+  .radio[aria-pressed="true"] i::after { transform: scale(1); }
+  .radio[aria-pressed="true"] span { font-weight: 600; }
+  .radio:active { transform: scale(.96); }
+  .radio:focus-visible { outline: none; }
+  .radio:focus-visible i { box-shadow: inset 0 0 0 1.6px var(--accent), 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent); }
+  .radios.locked { pointer-events: none; }
+  /* Quiz screens: the old one slides out as the new one slides in, in the direction of travel. */
+  .answers { position: relative; }
+  .ask-ghost { position: absolute; top: 0; left: 0; right: 0; pointer-events: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    .ask.in-fwd  { animation: ask-from-right .56s cubic-bezier(.22, 1, .36, 1) both; }
+    .ask.in-back { animation: ask-from-left .56s cubic-bezier(.22, 1, .36, 1) both; }
+    .ask-ghost.out-fwd  { animation: ask-to-left .42s cubic-bezier(.4, 0, .2, 1) both; }
+    .ask-ghost.out-back { animation: ask-to-right .42s cubic-bezier(.4, 0, .2, 1) both; }
+    @keyframes ask-from-right { from { opacity: 0; transform: translateX(42px); } }
+    @keyframes ask-from-left  { from { opacity: 0; transform: translateX(-42px); } }
+    @keyframes ask-to-left  { to { opacity: 0; transform: translateX(-42px); } }
+    @keyframes ask-to-right { to { opacity: 0; transform: translateX(42px); } }
+    /* Inside a screen: title, line, drawing, answers arrive one after another. */
+    .ask.in-fwd > *, .ask.in-back > * { animation: rise .6s cubic-bezier(.22, 1, .36, 1) both; }
+    .ask > :nth-child(2) { animation-delay: .05s; }
+    .ask > :nth-child(3) { animation-delay: .1s; }
+    .ask > :nth-child(4) { animation-delay: .16s; }
+    @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+    /* The sketch draws itself: outline first, anatomy lines after, then the blue marks. */
+    .body-stage .sketch path { stroke-dasharray: 1; }
+    .body-stage .sketch .o { stroke-dashoffset: 1; animation: sketch 1.15s cubic-bezier(.65, 0, .35, 1) both; animation-delay: calc(.1s + var(--k) * .07s); }
+    .body-stage .sketch .g { fill-opacity: 0; animation: fill-in .7s ease .9s both; }
+    .body-stage .sketch .d path { stroke-dashoffset: 1; animation: sketch .7s cubic-bezier(.45, 0, .2, 1) both; animation-delay: calc(.55s + var(--k) * .035s); }
+    .body-stage .sketch .m path { stroke-dashoffset: 1; animation: sketch .8s cubic-bezier(.65, 0, .35, 1) both; animation-delay: calc(1s + var(--k) * .12s); }
+    
+    @keyframes sketch { to { stroke-dashoffset: 0; } }
+    @keyframes fill-in { to { fill-opacity: 1; } }
+    .body-stage .m.pulse path { animation: none; stroke-dashoffset: 0; }
+    .body-stage .m.pulse { animation: mark-pulse .7s cubic-bezier(.22, 1, .36, 1); }
+    @keyframes mark-pulse { 30% { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--accent) 55%, transparent)); opacity: .55; } }
+    .radio.chosen i { animation: chosen .5s cubic-bezier(.34, 1.56, .64, 1); }
+    @keyframes chosen { 40% { transform: scale(1.18); } }
+  }
   .fig { --fill: var(--paper); --stroke: color-mix(in srgb, var(--ink) 26%, var(--paper)); --detail: color-mix(in srgb, var(--ink) 16%, var(--paper)); --arrow: color-mix(in srgb, var(--accent) 38%, var(--paper));
          display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 6px 10px; border: 0; border-radius: 18px; background: var(--soft); color: var(--ink);
          font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: background .22s var(--snap), box-shadow .22s, transform .18s var(--snap); }
@@ -255,6 +321,9 @@
   .ring b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 21px; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
   .match span { margin-top: 4px; font-size: 11px; font-weight: 600; color: var(--mute); }
   .why { margin: 4px 0 16px; font-size: 15px; max-width: 36ch; }
+  /* Jeans: the waist as a range (or % when measured) and the length %, under the size. */
+  .jeans-line { margin: 2px 0 6px; font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .jeans-line span { display: block; }
   .note { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 14px; font-size: 13.5px; padding: 12px 14px; background: color-mix(in srgb, var(--accent) 8%, var(--paper)); border-radius: 14px; }
   .note::before { content: '!'; flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
   .measured { margin: 0 0 14px; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -265,6 +334,7 @@
   .tile { position: relative; display: grid; justify-items: center; gap: 6px; padding: 10px 2px 9px; border: 0; border-radius: 16px; background: var(--soft); color: inherit; font: inherit; cursor: pointer;
           transition: background .22s var(--snap), box-shadow .22s var(--snap), transform .18s var(--snap); }
   .tile .lab { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+  .tiles.wl .lab { font-size: 13px; letter-spacing: -0.02em; }
   .tile .meter { position: relative; width: 6px; height: 44px; border-radius: 3px; background: var(--soft-2); overflow: hidden; }
   .tile .meter i { position: absolute; left: 0; right: 0; bottom: 0; height: 0; border-radius: 3px; background: color-mix(in srgb, var(--ink) 35%, transparent); transition: height .9s var(--spring); }
   .tile .pct { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--mute); }
@@ -489,6 +559,7 @@
           <span>% match</span>
         </div>
       </div>
+      <p class="jeans-line" id="result-jeans" hidden></p>
       <p class="why" id="result-why"></p>
       <p class="note" id="result-note" hidden></p>
       <div class="tiles" id="chips" role="radiogroup" aria-label="Every size, scored"></div>
@@ -522,7 +593,8 @@
 <script src="tryon-collect.js"></script>
 <script type="module">
 import { recommendSize } from './sizing-engine.js';
-import { quickSize, estimateBody, validateInput, inferCategory, toMetric, SHAPE_QUESTIONS, ACCURACY, normalizeGender, INPUT_LIMITS } from './size-estimator.js';
+import { isJeansSizes, quickJeansSize, measuredJeansSize, jeansLine, JEANS_ACCURACY } from './jeans-size.js';
+import { quickSize, estimateBody, validateInput, inferCategory, toMetric, QUIZ_SHAPE_QUESTIONS, ACCURACY, normalizeGender, INPUT_LIMITS } from './size-estimator.js';
 
 const $ = (id) => document.getElementById(id);
 const q = new URLSearchParams(location.search);
@@ -707,7 +779,7 @@ function normalizeProduct(p) {
   const sizes = (p.sizes || []).map((s) => ({ label: String(s.label || '').trim(), available: s.available !== false }))
     .filter((s) => s.label && !seen.has(s.label.toLowerCase()) && seen.add(s.label.toLowerCase()));
   if (p.image !== undefined) setItemImage(p.image);
-  return { sizes, hasTryon: !!p.hasTryon };
+  return { sizes, hasTryon: !!p.hasTryon, sizeChart: Array.isArray(p.sizeChart) ? p.sizeChart.slice(0, 40) : null };
 }
 
 // ---- the product: the store's 3D garment when it has one (category, cut, chart), else the product's own words ----
@@ -967,7 +1039,7 @@ async function saveProfile(quiet) {
     const m = (est && est.measurements) || {};
     const r = await fetch(`${cfg.api}/api/measurements/quiz-profile/${encodeURIComponent(userId)}`, {
       method: 'PUT', headers: { 'Content-Type': 'application/json', ...h },
-      body: JSON.stringify({ profile: { ...g, fit }, estimate: { chest: m.chest, waist: m.waist, hips: m.hips }, shop_domain: cfg.shop || undefined }),
+      body: JSON.stringify({ profile: { ...g, fit }, estimate: { chest: m.chest, waist: m.waist, hips: m.hips, inseam: m.inseam }, shop_domain: cfg.shop || undefined }),
     });
     if (!r.ok) return false;
     profileSaved = true;
@@ -1202,8 +1274,11 @@ async function track(eventType, metadata) {
 // the cart). A card that is showing has a session first; a hidden card sends one if it has it.
 async function postResult() {
   const size = last.recommendedSize, score = scoreOf(size);
+  // buy: the size to put forward on the store's page. The best size, or when it is sold out the
+  // next best in stock (what the card offers). `size` stays the best size for existing hosts.
+  const buy = isOut(size) && altAuto ? altAuto : size;
   if (!silent && !document.body.classList.contains('closed')) await ensureSession();
-  post('TRYON_SIZE_RESULT', { size, score, session_id: sessionId || undefined });
+  post('TRYON_SIZE_RESULT', { size, buy, buy_score: scoreOf(buy), score, session_id: sessionId || undefined });
 }
 
 // ---- what the quiz collects, with analytics consent only ----
@@ -1230,7 +1305,9 @@ async function sendBodyInputs(g) {
     if (!sessionId) return;
     const inRange = (v, lo, hi) => (typeof v === 'number' && v >= lo && v <= hi ? Math.round(v * 10) / 10 : undefined);
     const shape = {};
-    ['chest', 'belly', 'hips'].forEach((k) => { const v = g.shape && g.shape[k]; if (v === -1 || v === 0 || v === 1) shape[k] = v; });
+    ['shoulders', 'chest', 'belly', 'waist', 'hips', 'legs'].forEach((k) => { const v = g.shape && g.shape[k]; if (v === -1 || v === 0 || v === 1) shape[k] = v; });
+    // The five-question quiz asks "waist" where the old one asked "belly" (same place, the navel).
+    if (shape.belly === undefined && g.shape && [-1, 0, 1].includes(g.shape.waist)) shape.belly = g.shape.waist;
     // Quiz height and weight are kept in cm / kg whatever units the shopper picked (the ruler
     // converts on answer), so no conversion here.
     const est = estimateBody({ gender: g.gender, height: g.height, weight: g.weight, age: g.age, shape: g.shape });
@@ -1239,6 +1316,7 @@ async function sendBodyInputs(g) {
     if (m.chest) estimate.chest_cm = m.chest;
     if (m.waist) estimate.waist_cm = m.waist;
     if (m.hips) estimate.hips_cm = m.hips;
+    if (m.inseam >= 40 && m.inseam <= 120) estimate.inseam_cm = m.inseam;
     await TC.bodyInputs(idHeaders(), {
       session_id: sessionId, shop_domain: cfg.shop,
       user_id: /^[0-9a-f-]{36}$/i.test(userId || '') ? userId : undefined,
@@ -1281,6 +1359,18 @@ const isOut = (label) => { const s = product.sizes.find((x) => x.label === label
 function compute() {
   if (!product.sizes.length || !garment) return null;
   const sizes = product.sizes.map((s) => s.label);
+  // Jeans sold as W/L: two numbers per size, sized on waist and leg (jeans-size.js).
+  if (isJeansSizes(sizes)) {
+    if (mode === 'guest') {
+      if (!guest) return null;
+      const r = quickJeansSize({ gender: guest.gender, height: guest.height, weight: guest.weight, age: guest.age, shape: guest.shape },
+        sizes, product.sizeChart, { preferredFit: fit });
+      return r && { ...r, basis: 'estimate' };
+    }
+    if (!body) return null;
+    const r = measuredJeansSize(body.measurements, body.gender, sizes, product.sizeChart, fit);
+    return r && { ...r, basis: 'measured' };
+  }
   if (mode === 'guest') {
     if (!guest) return null;
     const r = quickSize({ gender: guest.gender, height: guest.height, weight: guest.weight, age: guest.age, shape: guest.shape },
@@ -1339,12 +1429,16 @@ function renderResult() {
   $('result-size').textContent = up(best);
   setRing(scoreOf(best));
   $('result-why').textContent = last.reasoning;
+  const jl = last.anchor === 'jeans' ? jeansLine(last, last.basis) : '';
+  // Waist and length on their own lines.
+  $('result-jeans').innerHTML = jl.split(' · Length ').map((t, i) => `<span>${escapeHtml(i ? 'Length ' + t : t)}</span>`).join('');
+  $('result-jeans').hidden = !jl;
   $('result-note').textContent = note; $('result-note').hidden = !note;
   document.querySelectorAll('#fit input').forEach((r) => { r.checked = r.value === fit; });
   const measuredEl = $('measured');
   if (last.basis === 'measured') {
     const m = body.measurements;
-    const cells = [['Chest', m.chest], ['Waist', m.waist], ['Hips', m.hips]].filter((c) => c[1]);
+    const cells = (last.anchor === 'jeans' ? [['Waist', m.waist], ['Hips', m.hips], ['Inside leg', m.inseam]] : [['Chest', m.chest], ['Waist', m.waist], ['Hips', m.hips]]).filter((c) => c[1]);
     measuredEl.innerHTML = cells.map((c) => `<li><b>${Math.round(c[1])} cm</b>${c[0]}</li>`).join('');
     measuredEl.hidden = cells.length === 0;
     $('result-foot').innerHTML = `Measured from your photo${displayName ? ', signed in as ' + escapeHtml(displayName) : ''}. <button class="link" type="button" id="signout-result">Use another account</button>`;
@@ -1353,7 +1447,10 @@ function renderResult() {
     measuredEl.hidden = true;
     const acc = ACCURACY[normalizeGender(guest.gender)] || ACCURACY.female;
     const a = acc[last.anchor] || acc.chest;
-    const about = `Estimates like this match a tape measure about ${Math.round(a[0] * 10)} times in 10; a photo measures you.`;
+    const ja = last.anchor === 'jeans' && (JEANS_ACCURACY[normalizeGender(guest.gender)] || JEANS_ACCURACY.female);
+    const about = ja
+      ? `Estimates like this get the length right and the waist within an inch about ${Math.round(ja.w_within_one_l_exact * 10)} times in 10; a photo measures you.`
+      : `Estimates like this match a tape measure about ${Math.round(a[0] * 10)} times in 10; a photo measures you.`;
     if (userId && profileSaved) {
       $('result-foot').innerHTML = `<b>Saved to your Tryon account</b>${displayName ? ' (' + escapeHtml(displayName) + ')' : ''}: sign in at any store that uses Tryon and your size is there. ${about} <button class="link" type="button" id="signout-result">Use another account</button>`;
       $('signout-result').addEventListener('click', () => { forgetUser(); bodyState = 'signedout'; show('gate'); });
@@ -1397,7 +1494,10 @@ function setRing(n) {
 }
 function renderChips() {
   const best = last.recommendedSize;
-  $('chips').innerHTML = product.sizes.map((s, i) => {
+  // Jeans: the best W/L and its neighbours, not the whole run (plus the picked size if it is elsewhere).
+  const shown = last.shown ? product.sizes.filter((s) => last.shown.includes(s.label) || s.label === picked) : product.sizes;
+  $('chips').classList.toggle('wl', !!last.shown);
+  $('chips').innerHTML = shown.map((s, i) => {
     const sc = scoreOf(s.label);
     const cls = ['tile', s.label === best ? 'best' : '', s.available ? '' : 'out'].filter(Boolean).join(' ');
     const tag = !s.available ? '<span class="tag">Sold out</span>' : s.label === best ? '<span class="tag">Best</span>' : '';
@@ -1538,13 +1638,14 @@ function startDraft() {
   if (!draft.units) draft.units = units;
 }
 function quizSteps() {
-  const sqs = SHAPE_QUESTIONS[draft.gender === 'male' ? 'male' : 'female'];
+  const sqs = QUIZ_SHAPE_QUESTIONS[draft.gender === 'male' ? 'male' : 'female'];
   return [
     { id: 'gender', label: 'Shopping for', kind: 'choice', ask: 'Who are you shopping for?', options: [['female', 'Women'], ['male', 'Men']], get: () => draft.gender },
     { id: 'height', label: 'Height', kind: 'ruler', ask: 'How tall are you?', get: () => draft.height },
     { id: 'weight', label: 'Weight', kind: 'ruler', ask: 'What do you weigh?', get: () => draft.weight },
     { id: 'age', label: 'Age', kind: 'choice', ask: 'How old are you?', options: AGE_BANDS.map(([b, , label]) => [b, label]), get: () => draft.ageBand },
-    ...sqs.map((sq) => ({ id: 'shape-' + sq.id, label: sq.label, kind: 'shape', sq, ask: sq.label, sub: 'Compared with people of your height and weight.', get: () => draft.shape[sq.id] })),
+    ...sqs.map((sq) => ({ id: 'shape-' + sq.id, label: sq.label.replace(/^Your /, '').replace(/^./, (c) => c.toUpperCase()), kind: 'shape', sq, ask: sq.label,
+      sub: sq.hint + ' Compared with people of your height and weight.', get: () => draft.shape[sq.id] })),
     { id: 'fit', label: 'Fit', kind: 'fit', ask: 'How do you like your clothes to fit?', get: () => draft.fit },
   ];
 }
@@ -1571,6 +1672,7 @@ function el(tag, cls, text) {
   return n;
 }
 
+let quizDir = null;   // 'fwd' | 'back' for the next quiz screen change
 function renderQuiz() {
   if (!draft) startDraft();
   if (!quizTracked) { quizTracked = true; track('size_finder_quiz_started'); }
@@ -1578,22 +1680,44 @@ function renderQuiz() {
   quizAt = Math.min(Math.max(quizAt, 0), steps.length - 1);
   stepShown = { id: steps[quizAt].id, t: Date.now() };
   const list = $('answers');
+  // The screen being left slides out while the new one slides in, in the direction of travel.
+  const leaving = list.querySelector('.ask');
+  let ghost = null;
+  if (leaving && quizDir && !reduceMotion) {
+    ghost = leaving.cloneNode(true);
+    ghost.removeAttribute('id');
+    ghost.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
+    ghost.classList.add('ask-ghost', 'out-' + quizDir);
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.inert = true;
+    ghost.style.height = leaving.offsetHeight + 'px';
+  }
   list.innerHTML = '';
   steps.forEach((st, i) => {
     const has = st.get() != null;
     if (i !== quizAt && !has) return;
+    // One question per screen, like a native sheet: earlier answers are a back-swipe away and
+    // listed again on the result ("Change my answers").
+    if (i !== quizAt) return;
     const li = document.createElement('li');
-    li.style.viewTransitionName = 'step-' + st.id;
     if (i === quizAt) li.appendChild(askPanel(st, i));
     else {
       li.className = 'done';
       li.innerHTML = `<span>${escapeHtml(st.label)}</span><button type="button">${escapeHtml(answerText(st))} ${PENCIL}</button>`;
       const b = li.querySelector('button');
       b.setAttribute('aria-label', `${st.label}: ${answerText(st)}. Change`);
-      b.addEventListener('click', () => morph(() => { quizAt = i; renderQuiz(); }));
+      b.addEventListener('click', () => { quizDir = i < quizAt ? 'back' : 'fwd'; quizAt = i; renderQuiz(); });
     }
     list.appendChild(li);
   });
+  const fresh = list.querySelector('.ask');
+  if (fresh && quizDir && !reduceMotion) fresh.classList.add('in-' + quizDir);
+  if (ghost) {
+    list.appendChild(ghost);
+    ghost.addEventListener('animationend', () => ghost.remove(), { once: true });
+    setTimeout(() => ghost.remove(), 900);
+  }
+  quizDir = null;
   const answeredCount = steps.filter((st) => st.get() != null).length;
   $('prog').hidden = false;
   $('prog-fill').style.width = `${Math.max(6, (answeredCount / steps.length) * 100)}%`;
@@ -1601,7 +1725,7 @@ function renderQuiz() {
   const ask = list.querySelector('.ask');
   if (ask) requestAnimationFrame(() => {
     ask.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
-    const f = ask.querySelector('[aria-pressed="true"], .rl, .fit-range, .pick, .fig');
+    const f = ask.querySelector('[aria-pressed="true"], .rl, .fit-range, .pick, .fig, .radio');
     if (f) f.focus({ preventScroll: true });
   });
 }
@@ -1622,7 +1746,7 @@ function answered(i) {
   haptic(8);
   let next = steps.findIndex((st, j) => j > i && st.get() == null);
   if (next < 0) next = steps.findIndex((st) => st.get() == null);
-  if (next >= 0) { morph(() => { quizAt = next; renderQuiz(); }); return; }
+  if (next >= 0) { quizDir = next > i ? 'fwd' : 'back'; quizAt = next; renderQuiz(); return; }
   finishQuiz();
 }
 function finishQuiz() {
@@ -1652,7 +1776,7 @@ function setBack() {
 }
 $('back').addEventListener('click', () => {
   const v = VIEWS.find((x) => !$(x).hidden);
-  if (v === 'quiz' && quizAt > 0) { morph(() => { quizAt -= 1; renderQuiz(); }); return; }
+  if (v === 'quiz' && quizAt > 0) { quizDir = 'back'; quizAt -= 1; renderQuiz(); return; }
   wantPassport = false;
   saveOnly = false;
   draft = null;
@@ -1693,18 +1817,55 @@ function askPanel(st, i) {
   }
 
   if (st.kind === 'shape') {
-    const grid = el('div', 'figs');
-    grid.setAttribute('role', 'group');
-    grid.setAttribute('aria-label', st.ask);
+    // One body drawn for this question: it sketches itself in, the part is marked in blue, and
+    // every answer reshapes it (hover to preview, tap to choose); then the quiz moves on.
+    box.classList.add('shape-ask');
+    const stage = el('div', 'body-stage');
+    const t0 = st.get() == null ? 0 : st.get();
+    stage.innerHTML = bodySvg(st.sq.id, t0, draft.gender);
+    box.appendChild(stage);
+    const row = el('div', 'radios');
+    row.setAttribute('role', 'radiogroup');
+    row.setAttribute('aria-label', st.ask);
+    let now = t0;
+    const go = (to, ms) => { if (to === now) return; morphBody(stage, st.sq.id, now, to, draft.gender, ms); now = to; };
+    const buttons = [];
+    const pickLevel = (level, b) => {
+      buttons.forEach((x) => { const on = x === b; x.setAttribute('aria-pressed', String(on)); x.setAttribute('aria-checked', String(on)); x.tabIndex = on ? 0 : -1; });
+      row.classList.add('locked');
+      draft.shape[st.sq.id] = level;
+      if (now === level) pulseMarks(stage); else go(level, 620);
+      b.classList.add('chosen');
+      haptic(6);
+      setTimeout(() => answered(i), reduceMotion ? 0 : 820);
+    };
     st.sq.options.forEach((text, k) => {
       const level = k - 1;
-      const b = el('button', 'fig');
-      b.setAttribute('aria-pressed', String(st.get() === level));
-      b.innerHTML = figure(st.sq.target, level, draft.gender) + `<span>${escapeHtml(text)}</span>`;
-      b.addEventListener('click', () => choose(grid, b, () => { draft.shape[st.sq.id] = level; }));
-      grid.appendChild(b);
+      const b = el('button', 'radio');
+      b.setAttribute('role', 'radio');
+      const on = st.get() === level;
+      b.setAttribute('aria-pressed', String(on));
+      b.setAttribute('aria-checked', String(on));
+      b.tabIndex = on || (st.get() == null && level === 0) ? 0 : -1;
+      b.innerHTML = `<i aria-hidden="true"></i><span>${escapeHtml(text)}</span>`;
+      b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && !row.classList.contains('locked')) go(level, 480); });
+      b.addEventListener('focus', () => { if (!row.classList.contains('locked')) go(level, 480); });
+      b.addEventListener('click', () => { if (!row.classList.contains('locked')) pickLevel(level, b); });
+      buttons.push(b);
+      row.appendChild(b);
     });
-    box.appendChild(grid);
+    // Arrow keys move along the three answers, as in any radio group.
+    row.addEventListener('keydown', (e) => {
+      const k = buttons.indexOf(document.activeElement);
+      if (k < 0) return;
+      const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+      if (!d) return;
+      e.preventDefault();
+      const n = buttons[Math.max(0, Math.min(2, k + d))];
+      n.tabIndex = 0; n.focus();
+    });
+    row.addEventListener('pointerleave', () => { if (!row.classList.contains('locked')) go(st.get() == null ? 0 : st.get(), 520); });
+    box.appendChild(row);
   }
 
   if (st.kind === 'ruler') {
@@ -1902,34 +2063,176 @@ function measureArrow(x1, y, x2) {
   return `<g style="stroke:var(--arrow)" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
     <path d="M${x1},${y} H${x2}" stroke-dasharray="2.4 2.6"/><path d="M${x1 + h},${y - h} L${x1},${y} L${x1 + h},${y + h}"/><path d="M${x2 - h},${y - h} L${x2},${y} L${x2 - h},${y + h}"/></g>`;
 }
-function figure(target, level, gender) {
-  const male = gender === 'male';
-  let body; let arrow;
-  if (target === 'waist') {                                // belly, side view
-    const P = [0.5, 5.5, 12][level + 1];
-    body = sideBody({ P });
-    arrow = measureArrow(61 + P, 64, 71.5 + P);
-  } else if (target === 'chest' && !male) {                // bust, side view
-    const B = [3, 7, 12][level + 1];
-    body = sideBody({ B, P: 2.5, female: true });
-    arrow = measureArrow(60.5 + B, 33, 71 + B);
-  } else if (target === 'hips') {                          // hips, front view
-    const E = [-3.5, 0, 5][level + 1];
-    body = frontBody({ S: 26, C: 20, W: 15, H: 24, E, female: true });
-    const half = 24 + E * 0.95;
-    arrow = measureArrow(50 - half - 8, 90, 50 + half + 8);
-  } else {                                                 // chest and shoulders, front view
-    const S = [27, 31, 35.5][level + 1], C = [20, 23, 27][level + 1];
-    body = frontBody({ S, C, W: 18 + level * 1.5, H: 21 + level });
-    arrow = measureArrow(50 - S - 6, 4, 50 + S + 6);
+// ---- Hand-drawn figures --------------------------------------------------------------------
+// Proportions follow ANSUR II averages (one drawing unit is about 1.25 cm on the legs figure and
+// 0.6 cm on the torso), so the figures read as people, not mannequins. Every path keeps the same
+// commands at every answer, so the answers morph the drawing point by point.
+const f2 = (v) => v.toFixed(2);
+const P = (x, y) => `${f2(x)},${f2(y)}`;
+const ring = (cx, cy, rx, ry) => `M${f2(cx - rx)},${f2(cy)} a${f2(rx)},${f2(ry)} 0 1,0 ${f2(2 * rx)},0 a${f2(rx)},${f2(ry)} 0 1,0 ${f2(-2 * rx)},0`;
+const mirror = (d) => d.replace(/(-?\d+\.?\d*),(-?\d+\.?\d*)/g, (m, x, y) => `${f2(100 - parseFloat(x))},${y}`);
+const dot = (x, y) => `M${P(x - 0.45, y)} a0.45,0.45 0 1,0 0.9,0 a0.45,0.45 0 1,0 -0.9,0`;
+
+// Torso, neck to just under the navel, arms hanging. S = half shoulder breadth (deltoid),
+// C = half chest at the armpits, W = half waist, B = bust (women).
+function torsoFigure({ S, C, W, B = 0, female }) {
+  const x = (v) => 50 - v;                       // left side; the right side is mirrored
+  const nk = female ? 5 : 6.2;                   // half neck
+  const A = female ? 6 : 7.2;                    // arm thickness at the biceps
+  const sh = female ? 11.5 : 10.5;               // shoulder top
+  const ap = sh + 9.5;                           // armpit
+  const nv = 50, bot = 66;                       // navel, crop
+  // Neck, the long trapezius slope, round deltoid, then the outer arm, hanging slightly away.
+  const outer = `M${P(x(nk), -3)} C${P(x(nk), 0.5)} ${P(x(nk + 0.3), 2.5)} ${P(x(nk + 2), 4.5)}`
+    + ` C${P(x(nk + 6), 6.6)} ${P(x(S - 8), sh - 2.4)} ${P(x(S - 3.4), sh)}`
+    + ` C${P(x(S - 0.2), sh + 1.6)} ${P(x(S + 0.9), sh + 5.5)} ${P(x(S + 0.8), sh + 11)}`
+    + ` C${P(x(S + 0.8), sh + 22)} ${P(x(S + 1.6), 44)} ${P(x(S + 2.6), bot)}`;
+  // Inner edge of the arm, from the armpit, opening away from the body as it goes down.
+  const inner = `M${P(x(S - A + 0.6), ap - 1)} C${P(x(S - A + 0.2), ap + 9)} ${P(x(S - A + 1.6), 46)} ${P(x(S - A + 3), bot)}`;
+  // Side of the body: armpit, lats, waist, a touch of hip at the crop.
+  const side = `M${P(x(C), ap - 1.6)} C${P(x(C + 0.1), ap + 6)} ${P(x(W + 0.6), 40)} ${P(x(W), 49)}`
+    + ` C${P(x(W - 0.2), 55)} ${P(x(W + (female ? 2.2 : 0.6)), 61)} ${P(x(W + (female ? 3.6 : 1.2)), bot)}`;
+  const lines = [
+    `M${P(x(nk - 1.2), -1)} C${P(x(nk - 1.6), 2)} ${P(x(2.4), 4)} ${P(x(1.1), 6.4)}`,         // neck muscle to the notch
+    `M${P(x(1.6), 7.4)} C${P(x(6), 6.6)} ${P(x(12), 7.2)} ${P(x(S - 6.4), sh + 0.4)}`,        // collarbone
+    `M${P(x(S - 5), sh + 2.4)} C${P(x(S - 6), sh + 6)} ${P(x(S - A + 0.4), ap - 4)} ${P(x(S - A + 0.6), ap - 1)}`, // front of the deltoid
+    `M${P(x(S + 0.4), 49)} C${P(x(S + 0.9), 51)} ${P(x(S + 0.8), 53)} ${P(x(S - 0.2), 55)}`,  // elbow crease
+  ];
+  if (female) {
+    lines.push(`M${P(x(1.2), 22 + 0.5 * B)} C${P(x(1.6), 30 + 1.4 * B)} ${P(x(C - 2.2), 31 + 1.4 * B)} ${P(x(C - 0.6), 21 + 0.3 * B)}`); // under the bust
+    lines.push(`M${P(x(C - 1.8), 15.5)} C${P(x(C - 0.6), 18)} ${P(x(C + 0.4 + 0.3 * B), 21.5)} ${P(x(C - 0.6), 25 + 0.8 * B)}`); // side of the bust
+    lines.push(`M${P(x(W - 2.4), 40)} C${P(x(W - 3), 44)} ${P(x(W - 2.6), 50)} ${P(x(W - 1.2), 56)}`);
+  } else {
+    lines.push(`M${P(x(0.5), 24.5)} C${P(x(5), 28)} ${P(x(C - 5), 27.6)} ${P(x(C - 1.4), 20.5)}`);  // lower edge of the pec
+    lines.push(`M${P(x(0.1), 32.5)} C${P(x(2), 30)} ${P(x(4.4), 30.2)} ${P(x(6.4), 33)}`);     // rib arch
+    lines.push(`M${P(x(W - 2.2), 38)} C${P(x(W - 3.4), 44)} ${P(x(W - 3), 52)} ${P(x(W - 1.4), 60)}`); // oblique
   }
-  const line = 'stroke:var(--stroke);fill:var(--fill)';
-  const shape = body.kind === 'front'
-    ? body.arms.map((a) => `<path d="${curve(a, true)}" style="${line}" stroke-width="1.7" stroke-linejoin="round"/>`).join('')
-      + `<path d="${curve(body.torso, true)}" style="${line}" stroke-width="1.7" stroke-linejoin="round"/>`
-      + `<g fill="none" style="stroke:var(--detail)" stroke-width="1.2" stroke-linecap="round">${body.lines.map((d) => `<path d="${d}"/>`).join('')}</g>`
-    : `<path d="${curve(body.torso, true)}" style="${line}" stroke-width="1.7" stroke-linejoin="round"/>`;
-  return `<svg viewBox="2 -4 96 128" aria-hidden="true">${shape}${arrow}</svg>`;
+  const both = (list) => list.flatMap((d) => [d, mirror(d)]);
+  const centre = female ? [dot(50, nv)] : ['M50,12.5 V22', dot(50, nv)];
+  return { outlines: both([outer, inner, side]), lines: [...both(lines), ...centre], sh, nv };
+}
+
+// Lower body, front view, from the lower belly to the feet, in boxer briefs. H = half hip
+// breadth, L = leg length crotch to ankle.
+function legsFigure({ H, L, female }) {
+  const x = (v) => 50 - v;
+  const Wh = H - (female ? 2.6 : 1.6);            // half waist at the waistband
+  const c = 22;                                    // crotch, below the waistband
+  const kn = c + 0.47 * L, ya = c + L;             // knee, ankle
+  const T = H - 0.6;                               // outer thigh at the crotch
+  const outer = `M${P(x(Wh - 0.6), -14)} C${P(x(Wh - 0.8), -8)} ${P(x(Wh - 0.4), -3)} ${P(x(Wh), 0)}`
+    + ` C${P(x(H - 0.2), 6)} ${P(x(H + 0.2), 12)} ${P(x(H), 16)}`
+    + ` C${P(x(T), c + 2)} ${P(x(T - 1.2), c + 12)} ${P(x(10.6), kn - 6)}`
+    + ` C${P(x(9.8), kn - 2)} ${P(x(9.9), kn + 3)} ${P(x(10.3), kn + 7)}`
+    + ` C${P(x(10.9), kn + 13)} ${P(x(10.2), ya - 12)} ${P(x(8), ya - 2)}`
+    + ` C${P(x(7.8), ya)} ${P(x(8.4), ya + 2)} ${P(x(9.4), ya + 3.6)}`
+    + ` C${P(x(10.4), ya + 4.8)} ${P(x(10.2), ya + 6.4)} ${P(x(8.4), ya + 6.6)}`
+    + ` C${P(x(6.6), ya + 6.8)} ${P(x(4.6), ya + 6.4)} ${P(x(4.2), ya + 5)}`
+    + ` C${P(x(4), ya + 3.4)} ${P(x(4.6), ya + 1.6)} ${P(x(4.4), ya - 1)}`
+    + ` C${P(x(3.8), ya - 8)} ${P(x(2.8), kn + 14)} ${P(x(2.7), kn + 7)}`
+    + ` C${P(x(2.6), kn + 3)} ${P(x(2.8), kn - 2)} ${P(x(2.4), kn - 6)}`
+    + ` C${P(x(1.6), c + 14)} ${P(x(0.6), c + 4)} ${P(50, c)}`;
+  // Briefs: waistband to just above mid-thigh.
+  const hem = c + 9;
+  const brief = `M50,0.2 L${P(x(Wh + 0.1), 0.2)} C${P(x(H - 0.1), 6)} ${P(x(H + 0.3), 12)} ${P(x(H + 0.1), 16)}`
+    + ` C${P(x(T + 0.1), c + 2)} ${P(x(T - 0.4), c + 6)} ${P(x(T - 0.9), hem)}`
+    + ` C${P(x(T * 0.6), hem + 1.4)} ${P(x(3), hem + 0.6)} ${P(x(1.2), hem - 1)}`
+    + ` C${P(x(0.6), c + 4)} ${P(x(0.3), c + 2.4)} ${P(50, c + 2)}`;
+  const lines = [
+    `M${P(x(Wh), 3.4)} C${P(x(Wh * 0.5), 4.4)} ${P(x(1), 4.6)} ${P(50, 4.6)}`,                 // waistband
+    `M${P(x(0.3), 9)} C${P(x(3.2), 10.6)} ${P(x(3.6), c - 3)} ${P(x(0.8), c + 1.2)}`,            // pouch
+    `M${P(x(8.6), kn - 2.2)} C${P(x(7.6), kn + 0.2)} ${P(x(5.2), kn + 0.6)} ${P(x(4), kn - 1.8)}`,                                         // knee cap
+    `M${P(x(T - 2.2), hem + 3)} C${P(x(T - 3.2), hem + 9)} ${P(x(9), kn - 12)} ${P(x(8.2), kn - 5)}`, // outer quad
+    `M${P(x(9.8), kn + 9)} C${P(x(9.2), kn + 12)} ${P(x(9.4), kn + 15.4)} ${P(x(10.4), kn + 19)}`,                                           // calf
+    `M${P(x(7.6), ya - 0.6)} Q${P(x(6.7), ya + 0.3)} ${P(x(7.6), ya + 1.2)}`,                                                  // ankle bone
+    `M${P(x(Wh - 3.6), -12)} C${P(x(Wh - 4.6), -7)} ${P(x(Wh - 3.4), -2.6)} ${P(x(Wh - 1.4), -0.4)}`, // groin line
+  ];
+  const both = (list) => list.flatMap((d) => [d, mirror(d)]);
+  const fill = `${brief} Z`;
+  return { c, ya, kn, H, outlines: [outer, mirror(outer), brief, mirror(brief)], briefs: [fill, mirror(fill)], lines: [...both(lines), dot(50, -9)] };
+}
+
+// The figure for one question at answer t (-1 slimmer .. 0 average .. +1 wider), as path data:
+// outlines, garments, anatomy lines, and the blue marks for the part the question is about.
+function bodyParts(q, t, gender) {
+  const female = gender !== 'male';
+  if (q === 'legs' || q === 'hips') {
+    const H = (female ? 15.6 : 14.4) + (q === 'hips' ? 1.5 * t : 0);
+    const L = 62 + (q === 'legs' ? 5 * t : 0);
+    const f = legsFigure({ H, L, female });
+    let marks;
+    if (q === 'legs') {
+      marks = [`M${P(26, f.c)} H74`, `M${P(26, f.ya + 1.2)} H74`, `M${P(71, f.c + 2.6)} V${f2(f.ya - 1.4)}`];
+    } else {
+      const o = H + 2.8;
+      marks = [`M${P(50 - o + 1.6, 1)} C${P(50 - o - 0.6, 8)} ${P(50 - o - 0.8, 18)} ${P(50 - o + 1.4, f.c + 12)}`];
+      marks.push(mirror(marks[0]));
+    }
+    return { outlines: f.outlines, garments: f.briefs, lines: f.lines, marks, crop: 'legs' };
+  }
+  const base = female ? { S: 24.5, C: 17.6, W: 13.6 } : { S: 28.5, C: 20.6, W: 16.2 };
+  const S = base.S + (q === 'shoulders' ? 2.6 * t : 0.3 * t);
+  const C = base.C + (q === 'chest' ? (female ? 1.2 : 2.2) * t : 0.3 * t);
+  const W = base.W + (q === 'waist' ? 2.8 * t : 0.3 * t);
+  const B = female ? (q === 'chest' ? 3.2 * t : 0) : 0;
+  const f = torsoFigure({ S, C, W, B, female });
+  let marks;
+  if (q === 'shoulders') {
+    marks = [`M${P(50 - S + 6, f.sh - 3.4)} C${P(50 - S + 1, f.sh - 3.6)} ${P(50 - S - 3.8, f.sh + 0.6)} ${P(50 - S - 4, f.sh + 8)}`];
+    marks.push(mirror(marks[0]));
+  } else if (q === 'chest') marks = [ring(50, female ? 25.5 + 1.1 * B : 22, C + 0.4 + (female ? 0.3 * B : 0), 2)];
+  else marks = [ring(50, f.nv, W - 0.4, 1.9)];
+  return { outlines: f.outlines, garments: [], lines: f.lines, marks, crop: 'torso' };
+}
+let svgSeq = 0;
+function bodySvg(q, t, gender) {
+  const p = bodyParts(q, t, gender);
+  const id = 'fade' + (++svgSeq);
+  // Like a sketch on a page the figure fades out where it is cut: the torso under the navel, the
+  // legs figure across the belly.
+  const [vx, vy, vw, vh] = p.crop === 'torso' ? [0, -5, 100, 74] : [11, -16, 78, 114];
+  const view = `${vx} ${vy} ${vw} ${vh}`;
+  const stops = p.crop === 'torso' ? [[0, 1], [0.72, 1], [1, 0]] : [[0, 0], [0.11, 1], [1, 1]];
+  const mask = `<defs><linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1">${stops.map(([o, a]) => `<stop offset="${o}" stop-color="#fff" stop-opacity="${a}"/>`).join('')}</linearGradient>`
+    + `<mask id="${id}" maskUnits="userSpaceOnUse" x="${vx}" y="${vy}" width="${vw}" height="${vh}"><rect x="${vx}" y="${vy}" width="${vw}" height="${vh}" fill="url(#${id}g)"/></mask></defs>`;
+  return `<svg viewBox="${view}" aria-hidden="true" class="sketch ${p.crop}">${mask}<g mask="url(#${id})">`
+    + p.garments.map((d) => `<path class="g" pathLength="1" d="${d}"/>`).join('')
+    + p.outlines.map((d, k) => `<path class="o" pathLength="1" style="--k:${k}" d="${d}"/>`).join('')
+    + `<g class="d">${p.lines.map((d, k) => `<path pathLength="1" style="--k:${k}" d="${d}"/>`).join('')}</g></g>`
+    + `<g class="m">${p.marks.map((d, k) => `<path pathLength="1" style="--k:${k}" d="${d}"/>`).join('')}</g></svg>`;
+}
+// Reshape the figure from answer `from` to `to` on a soft spring (a touch of overshoot, then
+// settle), path by path; the blue marks pulse as it lands.
+const morphRaf = new WeakMap();
+const springOut = (k) => 1 - Math.exp(-6.2 * k) * Math.cos(5.2 * k) * (1 - k) - (k === 1 ? 0 : 0);
+function morphBody(stage, q, from, to, gender, ms) {
+  const svg = stage.querySelector('svg');
+  if (!svg) return;
+  cancelAnimationFrame(morphRaf.get(stage) || 0);
+  const paths = { o: svg.querySelectorAll('path.o'), g: svg.querySelectorAll('path.g'), d: svg.querySelectorAll('.d path'), m: svg.querySelectorAll('.m path') };
+  const apply = (t) => {
+    const p = bodyParts(q, t, gender);
+    p.outlines.forEach((d, k) => paths.o[k] && paths.o[k].setAttribute('d', d));
+    p.garments.forEach((d, k) => paths.g[k] && paths.g[k].setAttribute('d', d));
+    p.lines.forEach((d, k) => paths.d[k] && paths.d[k].setAttribute('d', d));
+    p.marks.forEach((d, k) => paths.m[k] && paths.m[k].setAttribute('d', d));
+  };
+  pulseMarks(stage);
+  if (reduceMotion || !ms) { apply(to); return; }
+  const t0 = performance.now();
+  const frame = (now) => {
+    const k = Math.min(1, (now - t0) / ms);
+    apply(from + (to - from) * (k === 1 ? 1 : springOut(k)));
+    if (k < 1) morphRaf.set(stage, requestAnimationFrame(frame));
+  };
+  morphRaf.set(stage, requestAnimationFrame(frame));
+}
+function pulseMarks(stage) {
+  const m = stage.querySelector('.m');
+  if (!m || reduceMotion) return;
+  m.classList.remove('pulse');
+  void m.getBoundingClientRect();
+  m.classList.add('pulse');
 }
 
 document.querySelectorAll('form').forEach((f) => f.addEventListener('input', () => { errorOf(f).textContent = ''; }));
@@ -1994,7 +2297,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(true)
 
 // Taps on the card's own controls, with the position inside the control.
 TC.clicks(document, (t) => {
-  const n = t.closest('#chips button, .chip, #add, #tryon, #passport, #save-size, #edit, #close, #back, .pick, .fig, .ok, .units-seg button, .answers .done button');
+  const n = t.closest('#chips button, .chip, #add, #tryon, #passport, #save-size, #edit, #close, #back, .pick, .fig, .radio, .ok, .units-seg button, .answers .done button');
   if (!n) return null;
   const el = n.id || (n.closest('#chips') || n.classList.contains('chip') ? 'size_chip' : n.closest('.answers .done') ? 'quiz_edit' : n.className.split(' ')[0] || n.tagName.toLowerCase());
   return { el, node: n };

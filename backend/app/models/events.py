@@ -253,17 +253,23 @@ FIT_MAP = {
 
 
 class BodyShape(BaseModel):
+    # belly: the old quiz (the card also sends the new waist answer as belly, so reports built
+    # on belly keep working). shoulders / waist / legs: the five body questions.
+    shoulders: Optional[Literal[-1, 0, 1]] = None
     chest: Optional[Literal[-1, 0, 1]] = None
     belly: Optional[Literal[-1, 0, 1]] = None
+    waist: Optional[Literal[-1, 0, 1]] = None
     hips: Optional[Literal[-1, 0, 1]] = None
+    legs: Optional[Literal[-1, 0, 1]] = None
 
 
 class BodyEstimate(BaseModel):
     chest_cm: Optional[float] = Field(None, ge=40, le=250)
     waist_cm: Optional[float] = Field(None, ge=40, le=250)
     hips_cm: Optional[float] = Field(None, ge=40, le=250)
+    inseam_cm: Optional[float] = Field(None, ge=40, le=120)   # crotch to ankle
 
-    @field_validator("chest_cm", "waist_cm", "hips_cm")
+    @field_validator("chest_cm", "waist_cm", "hips_cm", "inseam_cm")
     @classmethod
     def _finite(cls, v):
         if v is not None and not math.isfinite(v):

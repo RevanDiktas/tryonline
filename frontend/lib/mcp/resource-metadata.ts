@@ -7,9 +7,14 @@
 import { protectedResourceHandler } from 'mcp-handler';
 import { AUTH_ISSUER } from './auth';
 
+/** The MCP server's public origin. Production: https://tryon.global. Set MCP_PUBLIC_ORIGIN
+ *  only to run the server elsewhere (e.g. http://localhost:3050 for a local test): MCP
+ *  clients refuse a server whose metadata names a different address than the one they use. */
+export const MCP_PUBLIC_ORIGIN = (process.env.MCP_PUBLIC_ORIGIN || 'https://tryon.global').replace(/\/+$/, '');
+
 export const resourceMetadata = protectedResourceHandler({
   authServerUrls: [AUTH_ISSUER],
-  resourceUrl: 'https://tryon.global/mcp',
+  resourceUrl: `${MCP_PUBLIC_ORIGIN}/mcp`,
 });
 
 export function metadataOptions(): Response {

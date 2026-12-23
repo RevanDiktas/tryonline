@@ -53,13 +53,40 @@ export async function getQuizAnswers(userId: string, token: string): Promise<Qui
   return usableAnswers(d.profile) ? d.profile : null;
 }
 
+/**
+ * The profile to save from a chat, on top of what is saved. Never drops an answer: the card
+ * and the MCP share one profile (quiz_profiles), and the old tool deleted hips for men and
+ * belly for women, so a save from a chat wiped answers the card had stored. Build answers and
+ * card-only fields (age band, units) left out keep their saved value. Switching between
+ * women's and men's sizes starts the build answers afresh (the options differ per gender).
+ * Retaking the quiz (startOver) replaces the whole profile instead.
+ */
+export function mergeQuizAnswers(
+  saved: QuizAnswers | null,
+  given: { gender: 'female' | 'male'; height: number; weight: number; age?: number; shape?: Record<string, unknown>; fit?: Fit },
+  startOver = false,
+): QuizAnswers {
+  // startOver: the shopper is retaking the quiz, so the profile becomes exactly these answers
+  // (old build answers, an old fit preference and card-only fields all go).
+  const keep = !startOver && saved && saved.gender === given.gender ? saved : null;
+  const shape: Record<string, -1 | 0 | 1> = { ...((keep?.shape || {}) as Record<string, -1 | 0 | 1>) };
+  for (const [k, v] of Object.entries(given.shape || {})) if (v === -1 || v === 0 || v === 1) shape[k] = v;
+  return {
+    ...(keep || {}),
+    gender: given.gender, height: Math.round(given.height), weight: Math.round(given.weight),
+    age: given.age ?? keep?.age, shape, fit: given.fit ?? keep?.fit,
+  } as QuizAnswers;
+}
+
 export async function saveQuizAnswers(userId: string, token: string, answers: QuizAnswers): Promise<void> {
   const est = estimateBody({ gender: answers.gender, height: answers.height, weight: answers.weight, age: answers.age, shape: answers.shape || {} });
   const m: Record<string, number | null | undefined> = (est && est.measurements) || {};
   const r = await call(`/api/measurements/quiz-profile/${encodeURIComponent(userId)}`, token, {
     method: 'PUT',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ profile: { ...answers, shape: answers.shape || {} }, estimate: { chest: m.chest, waist: m.waist, hips: m.hips } }),
+    // Same body as the card's saveProfile (size-finder.html), inseam included, so a profile
+    // saved from a chat and one saved on a store look the same.
+    body: JSON.stringify({ profile: { ...answers, shape: answers.shape || {} }, estimate: { chest: m.chest, waist: m.waist, hips: m.hips, inseam: m.inseam } }),
   });
   if (!r.ok) throw new Error(`Could not save your answers (${r.status}): ${(await r.text()).slice(0, 200)}`);
 }

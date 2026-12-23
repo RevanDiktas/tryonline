@@ -1,0 +1,3100 @@
+{
+ "generated": "2026-12-23",
+ "units": "cm; inch charts converted x2.54",
+ "not_found": {
+  "Kings of Indigo": "fit-guide and size-chart-women pages fetched: no numeric chart (only fit descriptions)",
+  "Nudie Jeans": "no published chart found; product pages offer only a 'Virtual Size Guide' tool",
+  "Diesel": "only size-conversion tables (W -> IT/US/FR, XS-4XL), no cm body chart found",
+  "Mavi": "us.mavi.com women's guide: text only (chart is an image not readable); eu.mavi.com 404/403; Scheels retailer 403",
+  "Replay": "fit guide has only fit names; product-page size guide not present in HTML",
+  "Pepe Jeans": "403; snippet-only numbers recorded but excluded"
+ },
+ "charts": [
+  {
+   "brand": "Levi's",
+   "gender": "men",
+   "url": "https://www.levi.com/NL/en/info/sizechart (identical on https://levis.com.au/pages/mens-bottom-size-chart)",
+   "basis": "body",
+   "waist_where": "smallest part of the waist (AU: tape horizontal around smallest part); seat taken 20 cm below waist (AU)",
+   "rows": [
+    {
+     "w": 24,
+     "waist_cm": [
+      61,
+      61
+     ],
+     "hips_cm": [
+      77.5,
+      77.5
+     ]
+    },
+    {
+     "w": 25,
+     "waist_cm": [
+      63.5,
+      63.5
+     ],
+     "hips_cm": [
+      80,
+      80
+     ]
+    },
+    {
+     "w": 26,
+     "waist_cm": [
+      66,
+      66
+     ],
+     "hips_cm": [
+      82.5,
+      82.5
+     ]
+    },
+    {
+     "w": 27,
+     "waist_cm": [
+      68.6,
+      68.6
+     ],
+     "hips_cm": [
+      85,
+      85
+     ]
+    },
+    {
+     "w": 28,
+     "waist_cm": [
+      71.1,
+      71.1
+     ],
+     "hips_cm": [
+      87.5,
+      87.5
+     ]
+    },
+    {
+     "w": 29,
+     "waist_cm": [
+      73.7,
+      73.7
+     ],
+     "hips_cm": [
+      90.2,
+      90.2
+     ]
+    },
+    {
+     "w": 30,
+     "waist_cm": [
+      76.2,
+      76.2
+     ],
+     "hips_cm": [
+      92.7,
+      92.7
+     ]
+    },
+    {
+     "w": 31,
+     "waist_cm": [
+      78.7,
+      78.7
+     ],
+     "hips_cm": [
+      95.3,
+      95.3
+     ]
+    },
+    {
+     "w": 32,
+     "waist_cm": [
+      81.3,
+      81.3
+     ],
+     "hips_cm": [
+      97.8,
+      97.8
+     ]
+    },
+    {
+     "w": 33,
+     "waist_cm": [
+      83.8,
+      83.8
+     ],
+     "hips_cm": [
+      100.3,
+      100.3
+     ]
+    },
+    {
+     "w": 34,
+     "waist_cm": [
+      86.4,
+      86.4
+     ],
+     "hips_cm": [
+      103,
+      103
+     ]
+    },
+    {
+     "w": 35,
+     "waist_cm": [
+      89,
+      89
+     ],
+     "hips_cm": [
+      105.5,
+      105.5
+     ]
+    },
+    {
+     "w": 36,
+     "waist_cm": [
+      91.4,
+      91.4
+     ],
+     "hips_cm": [
+      108,
+      108
+     ]
+    },
+    {
+     "w": 38,
+     "waist_cm": [
+      96.5,
+      96.5
+     ],
+     "hips_cm": [
+      113,
+      113
+     ]
+    },
+    {
+     "w": 40,
+     "waist_cm": [
+      101.6,
+      101.6
+     ],
+     "hips_cm": [
+      118,
+      118
+     ]
+    },
+    {
+     "w": 42,
+     "waist_cm": [
+      106.7,
+      106.7
+     ],
+     "hips_cm": [
+      123.2,
+      123.2
+     ]
+    },
+    {
+     "w": 44,
+     "waist_cm": [
+      111.8,
+      111.8
+     ],
+     "hips_cm": [
+      128.3,
+      128.3
+     ]
+    }
+   ],
+   "notes": "Read from page in cm. Size = waist in inches exactly (W32 = 32.0 in = 81.3 cm). Hip column is 'seat'. Page: 'add an inch if you want bottoms to sit lower'. Rows above W44 (to W60) exist, omitted.",
+   "verified_by_fetch": true,
+   "used_in_median": true
+  },
+  {
+   "brand": "G-Star RAW",
+   "gender": "men",
+   "url": "https://www.g-star.com/en_us/size-guide",
+   "basis": "body",
+   "waist_where": "smallest part just above the navel",
+   "rows": [
+    {
+     "w": 24,
+     "waist_cm": [
+      64,
+      64
+     ],
+     "hips_cm": [
+      78,
+      78
+     ]
+    },
+    {
+     "w": 25,
+     "waist_cm": [
+      66.5,
+      66.5
+     ],
+     "hips_cm": [
+      80.5,
+      80.5
+     ]
+    },
+    {
+     "w": 26,
+     "waist_cm": [
+      69,
+      69
+     ],
+     "hips_cm": [
+      83,
+      83
+     ]
+    },
+    {
+     "w": 27,
+     "waist_cm": [
+      71.5,
+      71.5
+     ],
+     "hips_cm": [
+      85.5,
+      85.5
+     ]
+    },
+    {
+     "w": 28,
+     "waist_cm": [
+      74,
+      74
+     ],
+     "hips_cm": [
+      88,
+      88
+     ]
+    },
+    {
+     "w": 29,
+     "waist_cm": [
+      76.5,
+      76.5
+     ],
+     "hips_cm": [
+      90.5,
+      90.5
+     ]
+    },
+    {
+     "w": 30,
+     "waist_cm": [
+      79,
+      79
+     ],
+     "hips_cm": [
+      93,
+      93
+     ]
+    },
+    {
+     "w": 31,
+     "waist_cm": [
+      81.5,
+      81.5
+     ],
+     "hips_cm": [
+      95.5,
+      95.5
+     ]
+    },
+    {
+     "w": 32,
+     "waist_cm": [
+      84,
+      84
+     ],
+     "hips_cm": [
+      98,
+      98
+     ]
+    },
+    {
+     "w": 33,
+     "waist_cm": [
+      86.5,
+      86.5
+     ],
+     "hips_cm": [
+      100.5,
+      100.5
+     ]
+    },
+    {
+     "w": 34,
+     "waist_cm": [
+      89,
+      89
+     ],
+     "hips_cm": [
+      103,
+      103
+     ]
+    },
+    {
+     "w": 35,
+     "waist_cm": [
+      91.5,
+      91.5
+     ],
+     "hips_cm": [
+      105.5,
+      105.5
+     ]
+    },
+    {
+     "w": 36,
+     "waist_cm": [
+      94,
+      94
+     ],
+     "hips_cm": [
+      108,
+      108
+     ]
+    },
+    {
+     "w": 38,
+     "waist_cm": [
+      99.5,
+      99.5
+     ],
+     "hips_cm": [
+      113,
+      113
+     ]
+    },
+    {
+     "w": 40,
+     "waist_cm": [
+      105,
+      105
+     ],
+     "hips_cm": [
+      118,
+      118
+     ]
+    },
+    {
+     "w": 42,
+     "waist_cm": [
+      110.5,
+      110.5
+     ],
+     "hips_cm": [
+      123,
+      123
+     ]
+    },
+    {
+     "w": 44,
+     "waist_cm": [
+      116,
+      116
+     ],
+     "hips_cm": [
+      128,
+      128
+     ]
+    }
+   ],
+   "notes": "Read from page in cm (inches also printed). Page has NO gender headings on these tables; assigned to men because the W24-W44 table has a 14 cm hip-waist drop vs 24 cm in the W22-W36 table. Treat gender as inferred. Runs ~1 inch over label (W32 = 84 cm = 33.1 in).",
+   "verified_by_fetch": true,
+   "used_in_median": true
+  },
+  {
+   "brand": "Wrangler",
+   "gender": "men",
+   "url": "https://ch.wrangler.com/pages/mens-size-chart",
+   "basis": "body",
+   "waist_where": "smallest part of your body (page: 'All measurements needs to be taken directly on the body')",
+   "rows": [
+    {
+     "w": 26,
+     "waist_cm": [
+      66.0,
+      66.0
+     ],
+     "hips_cm": [
+      81.3,
+      81.3
+     ]
+    },
+    {
+     "w": 27,
+     "waist_cm": [
+      68.6,
+      68.6
+     ],
+     "hips_cm": [
+      83.8,
+      83.8
+     ]
+    },
+    {
+     "w": 28,
+     "waist_cm": [
+      71.1,
+      71.1
+     ],
+     "hips_cm": [
+      86.4,
+      86.4
+     ]
+    },
+    {
+     "w": 29,
+     "waist_cm": [
+      73.7,
+      73.7
+     ],
+     "hips_cm": [
+      88.9,
+      88.9
+     ]
+    },
+    {
+     "w": 30,
+     "waist_cm": [
+      76.2,
+      76.2
+     ],
+     "hips_cm": [
+      91.4,
+      91.4
+     ]
+    },
+    {
+     "w": 31,
+     "waist_cm": [
+      78.7,
+      78.7
+     ],
+     "hips_cm": [
+      94.0,
+      94.0
+     ]
+    },
+    {
+     "w": 32,
+     "waist_cm": [
+      81.3,
+      81.3
+     ],
+     "hips_cm": [
+      96.5,
+      96.5
+     ]
+    },
+    {
+     "w": 33,
+     "waist_cm": [
+      83.8,
+      83.8
+     ],
+     "hips_cm": [
+      99.1,
+      99.1
+     ]
+    },
+    {
+     "w": 34,
+     "waist_cm": [
+      86.4,
+      86.4
+     ],
+     "hips_cm": [
+      101.6,
+      101.6
+     ]
+    },
+    {
+     "w": 36,
+     "waist_cm": [
+      91.4,
+      91.4
+     ],
+     "hips_cm": [
+      106.7,
+      106.7
+     ]
+    },
+    {
+     "w": 38,
+     "waist_cm": [
+      96.5,
+      96.5
+     ],
+     "hips_cm": [
+      110.5,
+      110.5
+     ]
+    },
+    {
+     "w": 40,
+     "waist_cm": [
+      101.6,
+      101.6
+     ],
+     "hips_cm": [
+      114.0,
+      114.0
+     ]
+    },
+    {
+     "w": 42,
+     "waist_cm": [
+      106.7,
+      106.7
+     ],
+     "hips_cm": [
+      117.5,
+      117.5
+     ]
+    },
+    {
+     "w": 44,
+     "waist_cm": [
+      111.8,
+      111.8
+     ],
+     "hips_cm": [
+      121.0,
+      121.0
+     ]
+    }
+   ],
+   "notes": "Read in INCHES, converted x2.54. Waist = label exactly. Hip column = 'low hip'. eu.wrangler.com size page returned 403.",
+   "verified_by_fetch": true,
+   "used_in_median": true
+  },
+  {
+   "brand": "Lee",
+   "gender": "men",
+   "url": "https://ch.lee.com/pages/mens-size-chart",
+   "basis": "body",
+   "waist_where": "smallest part of your body",
+   "rows": [
+    {
+     "w": 26,
+     "waist_cm": [
+      66.0,
+      66.0
+     ],
+     "hips_cm": [
+      81.3,
+      81.3
+     ]
+    },
+    {
+     "w": 27,
+     "waist_cm": [
+      68.6,
+      68.6
+     ],
+     "hips_cm": [
+      83.8,
+      83.8
+     ]
+    },
+    {
+     "w": 28,
+     "waist_cm": [
+      71.1,
+      71.1
+     ],
+     "hips_cm": [
+      86.4,
+      86.4
+     ]
+    },
+    {
+     "w": 29,
+     "waist_cm": [
+      73.7,
+      73.7
+     ],
+     "hips_cm": [
+      88.9,
+      88.9
+     ]
+    },
+    {
+     "w": 30,
+     "waist_cm": [
+      76.2,
+      76.2
+     ],
+     "hips_cm": [
+      91.4,
+      91.4
+     ]
+    },
+    {
+     "w": 31,
+     "waist_cm": [
+      78.7,
+      78.7
+     ],
+     "hips_cm": [
+      94.0,
+      94.0
+     ]
+    },
+    {
+     "w": 32,
+     "waist_cm": [
+      81.3,
+      81.3
+     ],
+     "hips_cm": [
+      96.5,
+      96.5
+     ]
+    },
+    {
+     "w": 33,
+     "waist_cm": [
+      83.8,
+      83.8
+     ],
+     "hips_cm": [
+      99.1,
+      99.1
+     ]
+    },
+    {
+     "w": 34,
+     "waist_cm": [
+      86.4,
+      86.4
+     ],
+     "hips_cm": [
+      101.6,
+      101.6
+     ]
+    },
+    {
+     "w": 36,
+     "waist_cm": [
+      91.4,
+      91.4
+     ],
+     "hips_cm": [
+      106.7,
+      106.7
+     ]
+    },
+    {
+     "w": 38,
+     "waist_cm": [
+      96.5,
+      96.5
+     ],
+     "hips_cm": [
+      110.5,
+      110.5
+     ]
+    },
+    {
+     "w": 40,
+     "waist_cm": [
+      101.6,
+      101.6
+     ],
+     "hips_cm": [
+      114.0,
+      114.0
+     ]
+    },
+    {
+     "w": 42,
+     "waist_cm": [
+      106.7,
+      106.7
+     ],
+     "hips_cm": [
+      117.5,
+      117.5
+     ]
+    },
+    {
+     "w": 44,
+     "waist_cm": [
+      111.8,
+      111.8
+     ],
+     "hips_cm": [
+      121.0,
+      121.0
+     ]
+    }
+   ],
+   "notes": "Read in INCHES, converted x2.54. Identical numbers to Wrangler CH (same owner, Kontoor, same template) so it is not an independent data point. eu.lee.com size page returned 403.",
+   "verified_by_fetch": true,
+   "used_in_median": true
+  },
+  {
+   "brand": "Jack & Jones",
+   "gender": "men",
+   "url": "https://www.jackjones.com/en-gb/content/size-guide (W40+ from https://www.jackjones.com/en-gr/plus-size/plus-size-fit-guide)",
+   "basis": "body",
+   "waist_where": "where the waistband of your jeans/pants sits ('Place the tape measure where the waistband of your jeans/pants is located')",
+   "rows": [
+    {
+     "w": 28,
+     "waist_cm": [
+      76,
+      76
+     ],
+     "hips_cm": [
+      87,
+      87
+     ]
+    },
+    {
+     "w": 29,
+     "waist_cm": [
+      78.5,
+      78.5
+     ],
+     "hips_cm": [
+      89.5,
+      89.5
+     ]
+    },
+    {
+     "w": 30,
+     "waist_cm": [
+      81,
+      81
+     ],
+     "hips_cm": [
+      92,
+      92
+     ]
+    },
+    {
+     "w": 31,
+     "waist_cm": [
+      83.5,
+      83.5
+     ],
+     "hips_cm": [
+      94.5,
+      94.5
+     ]
+    },
+    {
+     "w": 32,
+     "waist_cm": [
+      86,
+      86
+     ],
+     "hips_cm": [
+      97,
+      97
+     ]
+    },
+    {
+     "w": 33,
+     "waist_cm": [
+      88.5,
+      88.5
+     ],
+     "hips_cm": [
+      99.5,
+      99.5
+     ]
+    },
+    {
+     "w": 34,
+     "waist_cm": [
+      91,
+      91
+     ],
+     "hips_cm": [
+      102,
+      102
+     ]
+    },
+    {
+     "w": 36,
+     "waist_cm": [
+      96,
+      96
+     ],
+     "hips_cm": [
+      107,
+      107
+     ]
+    },
+    {
+     "w": 38,
+     "waist_cm": [
+      101,
+      101
+     ],
+     "hips_cm": [
+      112,
+      112
+     ]
+    },
+    {
+     "w": 40,
+     "waist_cm": [
+      106,
+      106
+     ],
+     "hips_cm": [
+      117,
+      117
+     ]
+    },
+    {
+     "w": 42,
+     "waist_cm": [
+      111,
+      111
+     ],
+     "hips_cm": [
+      122,
+      122
+     ]
+    },
+    {
+     "w": 44,
+     "waist_cm": [
+      116,
+      116
+     ],
+     "hips_cm": [
+      127,
+      127
+     ]
+    }
+   ],
+   "notes": "Read from page in cm under heading 'BODY MEASUREMENTS (CM)', table 'BOTTOMS' (not jeans-specific label). Runs ~1.9 in over label (W32 = 86 cm = 33.9 in), but waist is taken lower, at the waistband line.",
+   "verified_by_fetch": true,
+   "used_in_median": true
+  },
+  {
+   "brand": "Tommy Hilfiger (Denim)",
+   "gender": "men",
+   "url": "https://nz.tommy.com/size_guide_tommy_hilfiger_mens",
+   "basis": "unstated",
+   "waist_where": "not stated",
+   "rows": [
+    {
+     "w": 30,
+     "waist_cm": [
+      77.5,
+      80
+     ],
+     "hips_cm": [
+      87.5,
+      91
+     ]
+    },
+    {
+     "w": 31,
+     "waist_cm": [
+      80,
+      82.5
+     ],
+     "hips_cm": [
+      91,
+      93.5
+     ]
+    },
+    {
+     "w": 32,
+     "waist_cm": [
+      82.5,
+      85
+     ],
+     "hips_cm": [
+      93.5,
+      96
+     ]
+    },
+    {
+     "w": 33,
+     "waist_cm": [
+      85,
+      87.5
+     ],
+     "hips_cm": [
+      96,
+      98.5
+     ]
+    },
+    {
+     "w": 34,
+     "waist_cm": [
+      87.5,
+      92
+     ],
+     "hips_cm": [
+      98.5,
+      103
+     ]
+    },
+    {
+     "w": 36,
+     "waist_cm": [
+      92,
+      97
+     ],
+     "hips_cm": [
+      103,
+      108
+     ]
+    },
+    {
+     "w": 38,
+     "waist_cm": [
+      97,
+      102
+     ],
+     "hips_cm": [
+      108,
+      113
+     ]
+    }
+   ],
+   "notes": "Read from page in cm. Page does not say body vs garment ('All measurements and sizes are approximate'); circumference ranges in body-size territory so treated as body. W32 midpoint 83.75 cm.",
+   "verified_by_fetch": true,
+   "used_in_median": true
+  },
+  {
+   "brand": "Tommy Jeans",
+   "gender": "men",
+   "url": "https://nz.tommy.com/size_guide_tommy_hilfiger_mens",
+   "basis": "unstated",
+   "waist_where": "not stated",
+   "rows": [
+    {
+     "w": 27,
+     "waist_cm": [
+      71.1,
+      71.1
+     ],
+     "hips_cm": [
+      87.6,
+      87.6
+     ]
+    },
+    {
+     "w": 28,
+     "waist_cm": [
+      73.7,
+      73.7
+     ],
+     "hips_cm": [
+      90.2,
+      90.2
+     ]
+    },
+    {
+     "w": 29,
+     "waist_cm": [
+      76.2,
+      76.2
+     ],
+     "hips_cm": [
+      92.7,
+      92.7
+     ]
+    },
+    {
+     "w": 30,
+     "waist_cm": [
+      78.7,
+      78.7
+     ],
+     "hips_cm": [
+      95.3,
+      95.3
+     ]
+    },
+    {
+     "w": 31,
+     "waist_cm": [
+      81.3,
+      81.3
+     ],
+     "hips_cm": [
+      97.8,
+      97.8
+     ]
+    },
+    {
+     "w": 32,
+     "waist_cm": [
+      83.8,
+      83.8
+     ],
+     "hips_cm": [
+      100.3,
+      100.3
+     ]
+    },
+    {
+     "w": 33,
+     "waist_cm": [
+      86.4,
+      86.4
+     ],
+     "hips_cm": [
+      102.9,
+      102.9
+     ]
+    },
+    {
+     "w": 34,
+     "waist_cm": [
+      88.9,
+      88.9
+     ],
+     "hips_cm": [
+      105.4,
+      105.4
+     ]
+    },
+    {
+     "w": 36,
+     "waist_cm": [
+      94,
+      94
+     ],
+     "hips_cm": [
+      110.5,
+      110.5
+     ]
+    },
+    {
+     "w": 38,
+     "waist_cm": [
+      99.1,
+      99.1
+     ],
+     "hips_cm": [
+      115.6,
+      115.6
+     ]
+    },
+    {
+     "w": 40,
+     "waist_cm": [
+      104.1,
+      104.1
+     ],
+     "hips_cm": [
+      120.7,
+      120.7
+     ]
+    }
+   ],
+   "notes": "Read from page in cm. Every row = (label+1) inches (W32 = 33 in = 83.8 cm). Body vs garment not stated.",
+   "verified_by_fetch": true,
+   "used_in_median": true
+  },
+  {
+   "brand": "Calvin Klein Jeans",
+   "gender": "men",
+   "url": "https://www.calvinklein.com.au/mens-denim-fit-guide",
+   "basis": "body",
+   "waist_where": "about 5 cm below the natural waist, where trouser waistband normally sits",
+   "rows": [
+    {
+     "w": 28,
+     "waist_cm": [
+      72.5,
+      75
+     ],
+     "hips_cm": [
+      89,
+      91.5
+     ]
+    },
+    {
+     "w": 29,
+     "waist_cm": [
+      75,
+      77.5
+     ],
+     "hips_cm": [
+      91.5,
+      94
+     ]
+    },
+    {
+     "w": 30,
+     "waist_cm": [
+      77.5,
+      80
+     ],
+     "hips_cm": [
+      94,
+      96.5
+     ]
+    },
+    {
+     "w": 31,
+     "waist_cm": [
+      80,
+      82.5
+     ],
+     "hips_cm": [
+      96.5,
+      99
+     ]
+    },
+    {
+     "w": 32,
+     "waist_cm": [
+      82.5,
+      85
+     ],
+     "hips_cm": [
+      99,
+      101.5
+     ]
+    },
+    {
+     "w": 33,
+     "waist_cm": [
+      85,
+      87.5
+     ],
+     "hips_cm": [
+      101.5,
+      104
+     ]
+    },
+    {
+     "w": 34,
+     "waist_cm": [
+      87.5,
+      90
+     ],
+     "hips_cm": [
+      104,
+      106.5
+     ]
+    },
+    {
+     "w": 36,
+     "waist_cm": [
+      91,
+      95
+     ],
+     "hips_cm": [
+      109,
+      112
+     ]
+    },
+    {
+     "w": 37,
+     "waist_cm": [
+      95,
+      98
+     ],
+     "hips_cm": [
+      112,
+      114
+     ]
+    },
+    {
+     "w": 38,
+     "waist_cm": [
+      98,
+      100
+     ],
+     "hips_cm": [
+      114,
+      116.5
+     ]
+    }
+   ],
+   "notes": "Read from page in cm. Page prints W29 as '75.-77.5' (typo). No W35 row. calvinklein.co.uk/.de pages timed out.",
+   "verified_by_fetch": true,
+   "used_in_median": true
+  },
+  {
+   "brand": "Scotch & Soda",
+   "gender": "men",
+   "url": "https://www.scotchandsoda.com/pages/size-chart-mens-bottoms",
+   "basis": "unstated",
+   "waist_where": "not stated on this page; brand size-guide page says 'natural waistline, the narrowest part above the belly button' (from search snippet, not fetched for men)",
+   "rows": [
+    {
+     "w": 28,
+     "waist_cm": [
+      77.5,
+      77.5
+     ],
+     "hips_cm": [
+      91.4,
+      91.4
+     ]
+    },
+    {
+     "w": 29,
+     "waist_cm": [
+      80.0,
+      80.0
+     ],
+     "hips_cm": [
+      94.0,
+      94.0
+     ]
+    },
+    {
+     "w": 30,
+     "waist_cm": [
+      82.5,
+      82.5
+     ],
+     "hips_cm": [
+      96.5,
+      96.5
+     ]
+    },
+    {
+     "w": 31,
+     "waist_cm": [
+      85.1,
+      85.1
+     ],
+     "hips_cm": [
+      99.1,
+      99.1
+     ]
+    },
+    {
+     "w": 32,
+     "waist_cm": [
+      87.6,
+      87.6
+     ],
+     "hips_cm": [
+      101.6,
+      101.6
+     ]
+    },
+    {
+     "w": 33,
+     "waist_cm": [
+      90.2,
+      90.2
+     ],
+     "hips_cm": [
+      104.1,
+      104.1
+     ]
+    },
+    {
+     "w": 34,
+     "waist_cm": [
+      92.7,
+      92.7
+     ],
+     "hips_cm": [
+      106.7,
+      106.7
+     ]
+    },
+    {
+     "w": 36,
+     "waist_cm": [
+      97.8,
+      97.8
+     ],
+     "hips_cm": [
+      111.8,
+      111.8
+     ]
+    },
+    {
+     "w": 38,
+     "waist_cm": [
+      102.9,
+      102.9
+     ],
+     "hips_cm": [
+      116.8,
+      116.8
+     ]
+    }
+   ],
+   "notes": "Read in INCHES, converted x2.54. Men's bottoms chart (not jeans-only). Runs +2.5 in over label (W32 = 34.5 in = 87.6 cm). Body vs garment not stated.",
+   "verified_by_fetch": true,
+   "used_in_median": true
+  },
+  {
+   "brand": "Garcia",
+   "gender": "men",
+   "url": "https://www.wearegarcia.com/size-chart/men (chart is an image: images.prismic.io/garcia-production/...8+heren+jeans+.jpeg)",
+   "basis": "unstated",
+   "waist_where": "not stated",
+   "rows": [
+    {
+     "w": 26,
+     "waist_cm": [
+      77,
+      77
+     ],
+     "hips_cm": [
+      93,
+      93
+     ]
+    },
+    {
+     "w": 27,
+     "waist_cm": [
+      80,
+      80
+     ],
+     "hips_cm": [
+      96,
+      96
+     ]
+    },
+    {
+     "w": 28,
+     "waist_cm": [
+      82,
+      82
+     ],
+     "hips_cm": [
+      99,
+      99
+     ]
+    },
+    {
+     "w": 29,
+     "waist_cm": [
+      84,
+      84
+     ],
+     "hips_cm": [
+      100,
+      100
+     ]
+    },
+    {
+     "w": 30,
+     "waist_cm": [
+      85,
+      85
+     ],
+     "hips_cm": [
+      101,
+      101
+     ]
+    },
+    {
+     "w": 31,
+     "waist_cm": [
+      87,
+      87
+     ],
+     "hips_cm": [
+      104,
+      104
+     ]
+    },
+    {
+     "w": 32,
+     "waist_cm": [
+      90,
+      90
+     ],
+     "hips_cm": [
+      107,
+      107
+     ]
+    },
+    {
+     "w": 33,
+     "waist_cm": [
+      93,
+      93
+     ],
+     "hips_cm": [
+      109,
+      109
+     ]
+    },
+    {
+     "w": 34,
+     "waist_cm": [
+      96,
+      96
+     ],
+     "hips_cm": [
+      111,
+      111
+     ]
+    },
+    {
+     "w": 36,
+     "waist_cm": [
+      99,
+      99
+     ],
+     "hips_cm": [
+      114,
+      114
+     ]
+    },
+    {
+     "w": 38,
+     "waist_cm": [
+      105,
+      105
+     ],
+     "hips_cm": [
+      119,
+      119
+     ]
+    }
+   ],
+   "notes": "Read by eye from the chart image (cm, columns EU/INT/WAIST/HIP/JEANS). No body/garment statement or measuring instructions on the page. Outlier: runs very large (W30 = 85 cm, W32 = 90 cm); small sizes compressed (W26 77 cm). Possibly not natural-waist body numbers.",
+   "verified_by_fetch": true,
+   "used_in_median": true
+  },
+  {
+   "brand": "The Sting",
+   "gender": "men",
+   "url": "(supplied by caller; not re-read by this agent)",
+   "basis": "body",
+   "waist_where": "unknown",
+   "rows": [
+    {
+     "w": 26,
+     "waist_cm": [
+      76,
+      79
+     ],
+     "hips_cm": null
+    },
+    {
+     "w": 27,
+     "waist_cm": [
+      76,
+      79
+     ],
+     "hips_cm": null
+    },
+    {
+     "w": 28,
+     "waist_cm": [
+      80,
+      83
+     ],
+     "hips_cm": null
+    },
+    {
+     "w": 29,
+     "waist_cm": [
+      80,
+      83
+     ],
+     "hips_cm": null
+    },
+    {
+     "w": 30,
+     "waist_cm": [
+      84,
+      87
+     ],
+     "hips_cm": null
+    },
+    {
+     "w": 31,
+     "waist_cm": [
+      84,
+      87
+     ],
+     "hips_cm": null
+    },
+    {
+     "w": 32,
+     "waist_cm": [
+      88,
+      91
+     ],
+     "hips_cm": null
+    },
+    {
+     "w": 33,
+     "waist_cm": [
+      88,
+      91
+     ],
+     "hips_cm": null
+    },
+    {
+     "w": 34,
+     "waist_cm": [
+      92,
+      97
+     ],
+     "hips_cm": null
+    },
+    {
+     "w": 36,
+     "waist_cm": [
+      92,
+      97
+     ],
+     "hips_cm": null
+    }
+   ],
+   "notes": "Numbers supplied in the task brief (W26/27 76-79 ... W34/36 92-97), not verified here. Paired sizes share one range. Hips given in brief only partially (88-91 ... 104-109) so left null.",
+   "verified_by_fetch": false,
+   "used_in_median": true
+  },
+  {
+   "brand": "Pepe Jeans",
+   "gender": "men",
+   "url": "https://www.pepejeans.com/es/es_es/pepejeans-size-guide-men-jeans.html",
+   "basis": "unknown",
+   "waist_where": "unknown",
+   "rows": [
+    {
+     "w": 28,
+     "waist_cm": [
+      73.7,
+      73.7
+     ],
+     "hips_cm": null
+    },
+    {
+     "w": 29,
+     "waist_cm": [
+      76.2,
+      76.2
+     ],
+     "hips_cm": null
+    },
+    {
+     "w": 30,
+     "waist_cm": [
+      78.7,
+      78.7
+     ],
+     "hips_cm": null
+    },
+    {
+     "w": 31,
+     "waist_cm": [
+      81.3,
+      81.3
+     ],
+     "hips_cm": null
+    },
+    {
+     "w": 32,
+     "waist_cm": [
+      83.2,
+      83.2
+     ],
+     "hips_cm": null
+    },
+    {
+     "w": 33,
+     "waist_cm": [
+      86.4,
+      86.4
+     ],
+     "hips_cm": null
+    },
+    {
+     "w": 34,
+     "waist_cm": [
+      88.9,
+      88.9
+     ],
+     "hips_cm": null
+    },
+    {
+     "w": 36,
+     "waist_cm": [
+      94,
+      94
+     ],
+     "hips_cm": null
+    },
+    {
+     "w": 38,
+     "waist_cm": [
+      99,
+      99
+     ],
+     "hips_cm": null
+    },
+    {
+     "w": 40,
+     "waist_cm": [
+      104.1,
+      104.1
+     ],
+     "hips_cm": null
+    }
+   ],
+   "notes": "NOT VERIFIED: page returned 403; values are from a search-engine snippet only. Pattern = label+1 inch, but W32 shows 83.2 (likely 83.8 typo). Excluded from medians.",
+   "verified_by_fetch": false,
+   "used_in_median": false
+  },
+  {
+   "brand": "Levi's",
+   "gender": "women",
+   "url": "https://www.levi.com/NL/en/info/sizechart (same on https://www.levi.com/DE/en/info/sizechart)",
+   "basis": "body",
+   "waist_where": "smallest part of your waist",
+   "rows": [
+    {
+     "w": 24,
+     "waist_cm": [
+      64,
+      64
+     ],
+     "hips_cm": [
+      86,
+      86
+     ]
+    },
+    {
+     "w": 25,
+     "waist_cm": [
+      66,
+      66
+     ],
+     "hips_cm": [
+      89,
+      89
+     ]
+    },
+    {
+     "w": 26,
+     "waist_cm": [
+      69,
+      69
+     ],
+     "hips_cm": [
+      91.5,
+      91.5
+     ]
+    },
+    {
+     "w": 27,
+     "waist_cm": [
+      72,
+      72
+     ],
+     "hips_cm": [
+      94,
+      94
+     ]
+    },
+    {
+     "w": 28,
+     "waist_cm": [
+      74,
+      74
+     ],
+     "hips_cm": [
+      96.5,
+      96.5
+     ]
+    },
+    {
+     "w": 29,
+     "waist_cm": [
+      77,
+      77
+     ],
+     "hips_cm": [
+      99,
+      99
+     ]
+    },
+    {
+     "w": 30,
+     "waist_cm": [
+      79,
+      79
+     ],
+     "hips_cm": [
+      101,
+      101
+     ]
+    },
+    {
+     "w": 31,
+     "waist_cm": [
+      83,
+      83
+     ],
+     "hips_cm": [
+      105,
+      105
+     ]
+    },
+    {
+     "w": 32,
+     "waist_cm": [
+      87,
+      87
+     ],
+     "hips_cm": [
+      109,
+      109
+     ]
+    },
+    {
+     "w": 33,
+     "waist_cm": [
+      90,
+      90
+     ],
+     "hips_cm": [
+      113,
+      113
+     ]
+    },
+    {
+     "w": 34,
+     "waist_cm": [
+      96,
+      96
+     ],
+     "hips_cm": [
+      118,
+      118
+     ]
+    }
+   ],
+   "notes": "Read from page in cm. Runs above label at small sizes (W26 = 69 cm = 27.2 in) and jumps 3-6 cm per size above W30 (W32 = 87, W34 = 96).",
+   "verified_by_fetch": true,
+   "used_in_median": true
+  },
+  {
+   "brand": "G-Star RAW",
+   "gender": "women",
+   "url": "https://www.g-star.com/en_us/size-guide",
+   "basis": "body",
+   "waist_where": "smallest part just above the navel",
+   "rows": [
+    {
+     "w": 22,
+     "waist_cm": [
+      58.5,
+      58.5
+     ],
+     "hips_cm": [
+      80.5,
+      80.5
+     ]
+    },
+    {
+     "w": 23,
+     "waist_cm": [
+      60.5,
+      60.5
+     ],
+     "hips_cm": [
+      83,
+      83
+     ]
+    },
+    {
+     "w": 24,
+     "waist_cm": [
+      62.5,
+      62.5
+     ],
+     "hips_cm": [
+      85.5,
+      85.5
+     ]
+    },
+    {
+     "w": 25,
+     "waist_cm": [
+      64.5,
+      64.5
+     ],
+     "hips_cm": [
+      88,
+      88
+     ]
+    },
+    {
+     "w": 26,
+     "waist_cm": [
+      66.5,
+      66.5
+     ],
+     "hips_cm": [
+      90.5,
+      90.5
+     ]
+    },
+    {
+     "w": 27,
+     "waist_cm": [
+      69,
+      69
+     ],
+     "hips_cm": [
+      93,
+      93
+     ]
+    },
+    {
+     "w": 28,
+     "waist_cm": [
+      71.5,
+      71.5
+     ],
+     "hips_cm": [
+      95.5,
+      95.5
+     ]
+    },
+    {
+     "w": 29,
+     "waist_cm": [
+      74,
+      74
+     ],
+     "hips_cm": [
+      98,
+      98
+     ]
+    },
+    {
+     "w": 30,
+     "waist_cm": [
+      76.5,
+      76.5
+     ],
+     "hips_cm": [
+      100.5,
+      100.5
+     ]
+    },
+    {
+     "w": 31,
+     "waist_cm": [
+      79,
+      79
+     ],
+     "hips_cm": [
+      103,
+      103
+     ]
+    },
+    {
+     "w": 32,
+     "waist_cm": [
+      81.5,
+      81.5
+     ],
+     "hips_cm": [
+      105.5,
+      105.5
+     ]
+    },
+    {
+     "w": 33,
+     "waist_cm": [
+      84,
+      84
+     ],
+     "hips_cm": [
+      108,
+      108
+     ]
+    },
+    {
+     "w": 34,
+     "waist_cm": [
+      86.5,
+      86.5
+     ],
+     "hips_cm": [
+      110.5,
+      110.5
+     ]
+    },
+    {
+     "w": 35,
+     "waist_cm": [
+      89,
+      89
+     ],
+     "hips_cm": [
+      113,
+      113
+     ]
+    },
+    {
+     "w": 36,
+     "waist_cm": [
+      91.5,
+      91.5
+     ],
+     "hips_cm": [
+      115.5,
+      115.5
+     ]
+    }
+   ],
+   "notes": "Read from page in cm. Gender inferred (no heading on page), see men's note. Waist = label +0.1 in.",
+   "verified_by_fetch": true,
+   "used_in_median": true
+  },
+  {
+   "brand": "Wrangler",
+   "gender": "women",
+   "url": "https://ch.wrangler.com/en/pages/womens-size-chart",
+   "basis": "body",
+   "waist_where": "smallest part of your body",
+   "rows": [
+    {
+     "w": 23,
+     "waist_cm": [
+      58.4,
+      58.4
+     ],
+     "hips_cm": [
+      83.8,
+      83.8
+     ]
+    },
+    {
+     "w": 24,
+     "waist_cm": [
+      61.0,
+      61.0
+     ],
+     "hips_cm": [
+      86.4,
+      86.4
+     ]
+    },
+    {
+     "w": 25,
+     "waist_cm": [
+      63.5,
+      63.5
+     ],
+     "hips_cm": [
+      88.9,
+      88.9
+     ]
+    },
+    {
+     "w": 26,
+     "waist_cm": [
+      66.0,
+      66.0
+     ],
+     "hips_cm": [
+      91.4,
+      91.4
+     ]
+    },
+    {
+     "w": 27,
+     "waist_cm": [
+      68.6,
+      68.6
+     ],
+     "hips_cm": [
+      94.0,
+      94.0
+     ]
+    },
+    {
+     "w": 28,
+     "waist_cm": [
+      71.1,
+      71.1
+     ],
+     "hips_cm": [
+      96.5,
+      96.5
+     ]
+    },
+    {
+     "w": 29,
+     "waist_cm": [
+      73.7,
+      73.7
+     ],
+     "hips_cm": [
+      99.1,
+      99.1
+     ]
+    },
+    {
+     "w": 30,
+     "waist_cm": [
+      76.2,
+      76.2
+     ],
+     "hips_cm": [
+      101.6,
+      101.6
+     ]
+    },
+    {
+     "w": 31,
+     "waist_cm": [
+      78.7,
+      78.7
+     ],
+     "hips_cm": [
+      104.1,
+      104.1
+     ]
+    },
+    {
+     "w": 32,
+     "waist_cm": [
+      81.3,
+      81.3
+     ],
+     "hips_cm": [
+      106.7,
+      106.7
+     ]
+    },
+    {
+     "w": 33,
+     "waist_cm": [
+      83.8,
+      83.8
+     ],
+     "hips_cm": [
+      109.2,
+      109.2
+     ]
+    },
+    {
+     "w": 34,
+     "waist_cm": [
+      86.4,
+      86.4
+     ],
+     "hips_cm": [
+      111.8,
+      111.8
+     ]
+    },
+    {
+     "w": 36,
+     "waist_cm": [
+      91.4,
+      91.4
+     ],
+     "hips_cm": [
+      116.8,
+      116.8
+     ]
+    }
+   ],
+   "notes": "Read in INCHES, converted x2.54. Waist = label exactly, low hip = label + 10 in.",
+   "verified_by_fetch": true,
+   "used_in_median": true
+  },
+  {
+   "brand": "Lee",
+   "gender": "women",
+   "url": "https://ch.lee.com/pages/womens-size-chart",
+   "basis": "body",
+   "waist_where": "smallest part of your body",
+   "rows": [
+    {
+     "w": 23,
+     "waist_cm": [
+      58.4,
+      58.4
+     ],
+     "hips_cm": [
+      83.8,
+      83.8
+     ]
+    },
+    {
+     "w": 24,
+     "waist_cm": [
+      61.0,
+      61.0
+     ],
+     "hips_cm": [
+      86.4,
+      86.4
+     ]
+    },
+    {
+     "w": 25,
+     "waist_cm": [
+      63.5,
+      63.5
+     ],
+     "hips_cm": [
+      88.9,
+      88.9
+     ]
+    },
+    {
+     "w": 26,
+     "waist_cm": [
+      66.0,
+      66.0
+     ],
+     "hips_cm": [
+      91.4,
+      91.4
+     ]
+    },
+    {
+     "w": 27,
+     "waist_cm": [
+      68.6,
+      68.6
+     ],
+     "hips_cm": [
+      94.0,
+      94.0
+     ]
+    },
+    {
+     "w": 28,
+     "waist_cm": [
+      71.1,
+      71.1
+     ],
+     "hips_cm": [
+      96.5,
+      96.5
+     ]
+    },
+    {
+     "w": 29,
+     "waist_cm": [
+      73.7,
+      73.7
+     ],
+     "hips_cm": [
+      99.1,
+      99.1
+     ]
+    },
+    {
+     "w": 30,
+     "waist_cm": [
+      76.2,
+      76.2
+     ],
+     "hips_cm": [
+      101.6,
+      101.6
+     ]
+    },
+    {
+     "w": 31,
+     "waist_cm": [
+      78.7,
+      78.7
+     ],
+     "hips_cm": [
+      104.1,
+      104.1
+     ]
+    },
+    {
+     "w": 32,
+     "waist_cm": [
+      81.3,
+      81.3
+     ],
+     "hips_cm": [
+      106.7,
+      106.7
+     ]
+    },
+    {
+     "w": 33,
+     "waist_cm": [
+      83.8,
+      83.8
+     ],
+     "hips_cm": [
+      109.2,
+      109.2
+     ]
+    },
+    {
+     "w": 34,
+     "waist_cm": [
+      86.4,
+      86.4
+     ],
+     "hips_cm": [
+      111.8,
+      111.8
+     ]
+    },
+    {
+     "w": 36,
+     "waist_cm": [
+      91.4,
+      91.4
+     ],
+     "hips_cm": [
+      116.8,
+      116.8
+     ]
+    }
+   ],
+   "notes": "Read in INCHES, converted x2.54. Identical to Wrangler CH (same Kontoor template): not independent.",
+   "verified_by_fetch": true,
+   "used_in_median": true
+  },
+  {
+   "brand": "Tommy Hilfiger (Denim)",
+   "gender": "women",
+   "url": "https://nz.tommy.com/size_guide_tommy_hilfiger_womens",
+   "basis": "unstated",
+   "waist_where": "not stated",
+   "rows": [
+    {
+     "w": 24,
+     "waist_cm": [
+      61,
+      64
+     ],
+     "hips_cm": [
+      86,
+      89
+     ]
+    },
+    {
+     "w": 25,
+     "waist_cm": [
+      65,
+      68
+     ],
+     "hips_cm": [
+      90,
+      93
+     ]
+    },
+    {
+     "w": 26,
+     "waist_cm": [
+      65,
+      68
+     ],
+     "hips_cm": [
+      90,
+      93
+     ]
+    },
+    {
+     "w": 27,
+     "waist_cm": [
+      69,
+      72
+     ],
+     "hips_cm": [
+      94,
+      97
+     ]
+    },
+    {
+     "w": 28,
+     "waist_cm": [
+      69,
+      72
+     ],
+     "hips_cm": [
+      94,
+      97
+     ]
+    },
+    {
+     "w": 29,
+     "waist_cm": [
+      73,
+      76
+     ],
+     "hips_cm": [
+      98,
+      101
+     ]
+    },
+    {
+     "w": 30,
+     "waist_cm": [
+      73,
+      76
+     ],
+     "hips_cm": [
+      98,
+      101
+     ]
+    },
+    {
+     "w": 31,
+     "waist_cm": [
+      77,
+      80
+     ],
+     "hips_cm": [
+      102,
+      103.5
+     ]
+    },
+    {
+     "w": 33,
+     "waist_cm": [
+      82,
+      86
+     ],
+     "hips_cm": [
+      106,
+      111
+     ]
+    },
+    {
+     "w": 34,
+     "waist_cm": [
+      87,
+      92
+     ],
+     "hips_cm": [
+      112,
+      116
+     ]
+    },
+    {
+     "w": 36,
+     "waist_cm": [
+      93,
+      98
+     ],
+     "hips_cm": [
+      117,
+      122
+     ]
+    }
+   ],
+   "notes": "Read from page in cm. Sizes printed paired (25-26, 27-28, 29-30); each gets the shared range. No W32 row on the page. Body vs garment not stated.",
+   "verified_by_fetch": true,
+   "used_in_median": true
+  },
+  {
+   "brand": "Tommy Jeans",
+   "gender": "women",
+   "url": "https://nz.tommy.com/size_guide_tommy_hilfiger_womens",
+   "basis": "unstated",
+   "waist_where": "not stated",
+   "rows": [
+    {
+     "w": 24,
+     "waist_cm": [
+      60,
+      64
+     ],
+     "hips_cm": [
+      85,
+      89
+     ]
+    },
+    {
+     "w": 25,
+     "waist_cm": [
+      64,
+      66
+     ],
+     "hips_cm": [
+      89,
+      91
+     ]
+    },
+    {
+     "w": 26,
+     "waist_cm": [
+      66,
+      68
+     ],
+     "hips_cm": [
+      91,
+      93
+     ]
+    },
+    {
+     "w": 27,
+     "waist_cm": [
+      68,
+      70
+     ],
+     "hips_cm": [
+      93,
+      95
+     ]
+    },
+    {
+     "w": 28,
+     "waist_cm": [
+      70,
+      72
+     ],
+     "hips_cm": [
+      95,
+      97
+     ]
+    },
+    {
+     "w": 29,
+     "waist_cm": [
+      72,
+      74
+     ],
+     "hips_cm": [
+      97,
+      99
+     ]
+    },
+    {
+     "w": 30,
+     "waist_cm": [
+      74,
+      76
+     ],
+     "hips_cm": [
+      99,
+      101
+     ]
+    },
+    {
+     "w": 31,
+     "waist_cm": [
+      76,
+      78
+     ],
+     "hips_cm": [
+      101,
+      103
+     ]
+    },
+    {
+     "w": 32,
+     "waist_cm": [
+      78,
+      81
+     ],
+     "hips_cm": [
+      103,
+      105
+     ]
+    },
+    {
+     "w": 33,
+     "waist_cm": [
+      82,
+      86
+     ],
+     "hips_cm": [
+      106,
+      110
+     ]
+    },
+    {
+     "w": 34,
+     "waist_cm": [
+      87,
+      91
+     ],
+     "hips_cm": [
+      111,
+      115
+     ]
+    },
+    {
+     "w": 36,
+     "waist_cm": [
+      91,
+      96
+     ],
+     "hips_cm": [
+      115,
+      120
+     ]
+    }
+   ],
+   "notes": "Read from page in cm. Body vs garment not stated.",
+   "verified_by_fetch": true,
+   "used_in_median": true
+  },
+  {
+   "brand": "Calvin Klein Jeans",
+   "gender": "women",
+   "url": "https://www.calvinklein.com.au/womens-denim-fit-guide",
+   "basis": "body",
+   "waist_where": "natural waist, narrowest part of the torso",
+   "rows": [
+    {
+     "w": 24,
+     "waist_cm": [
+      58,
+      60.5
+     ],
+     "hips_cm": [
+      84,
+      86.5
+     ]
+    },
+    {
+     "w": 25,
+     "waist_cm": [
+      60.5,
+      63
+     ],
+     "hips_cm": [
+      86.5,
+      89
+     ]
+    },
+    {
+     "w": 26,
+     "waist_cm": [
+      63,
+      65.5
+     ],
+     "hips_cm": [
+      89,
+      91.5
+     ]
+    },
+    {
+     "w": 27,
+     "waist_cm": [
+      65.5,
+      68
+     ],
+     "hips_cm": [
+      91.5,
+      94
+     ]
+    },
+    {
+     "w": 28,
+     "waist_cm": [
+      68,
+      70.5
+     ],
+     "hips_cm": [
+      94,
+      96.5
+     ]
+    },
+    {
+     "w": 29,
+     "waist_cm": [
+      70.5,
+      73
+     ],
+     "hips_cm": [
+      96.5,
+      99
+     ]
+    },
+    {
+     "w": 30,
+     "waist_cm": [
+      73,
+      75.5
+     ],
+     "hips_cm": [
+      99,
+      101.5
+     ]
+    },
+    {
+     "w": 31,
+     "waist_cm": [
+      77,
+      79.5
+     ],
+     "hips_cm": [
+      103,
+      105.5
+     ]
+    },
+    {
+     "w": 32,
+     "waist_cm": [
+      80.5,
+      83
+     ],
+     "hips_cm": [
+      106.5,
+      109
+     ]
+    },
+    {
+     "w": 33,
+     "waist_cm": [
+      84.5,
+      87
+     ],
+     "hips_cm": [
+      110.5,
+      113
+     ]
+    },
+    {
+     "w": 34,
+     "waist_cm": [
+      88,
+      91
+     ],
+     "hips_cm": [
+      114.5,
+      117
+     ]
+    }
+   ],
+   "notes": "Read from page in cm. Runs SMALL vs label at W24-W30 (W28 = 68-70.5 cm = 27.3 in midpoint), then steps 3.5 cm/size above W30.",
+   "verified_by_fetch": true,
+   "used_in_median": true
+  },
+  {
+   "brand": "JJXX (Jack & Jones women)",
+   "gender": "women",
+   "url": "https://www.jackjones.com/mk-mk/jjxx/jjxx-size-guide",
+   "basis": "body",
+   "waist_where": "natural waistline",
+   "rows": [
+    {
+     "w": 23,
+     "waist_cm": [
+      57,
+      57
+     ],
+     "hips_cm": [
+      83,
+      83
+     ]
+    },
+    {
+     "w": 24,
+     "waist_cm": [
+      59.5,
+      59.5
+     ],
+     "hips_cm": [
+      85.5,
+      85.5
+     ]
+    },
+    {
+     "w": 25,
+     "waist_cm": [
+      62,
+      62
+     ],
+     "hips_cm": [
+      88,
+      88
+     ]
+    },
+    {
+     "w": 26,
+     "waist_cm": [
+      64.5,
+      64.5
+     ],
+     "hips_cm": [
+      90.5,
+      90.5
+     ]
+    },
+    {
+     "w": 27,
+     "waist_cm": [
+      67,
+      67
+     ],
+     "hips_cm": [
+      93,
+      93
+     ]
+    },
+    {
+     "w": 28,
+     "waist_cm": [
+      69.5,
+      69.5
+     ],
+     "hips_cm": [
+      95.5,
+      95.5
+     ]
+    },
+    {
+     "w": 29,
+     "waist_cm": [
+      72,
+      72
+     ],
+     "hips_cm": [
+      98,
+      98
+     ]
+    },
+    {
+     "w": 30,
+     "waist_cm": [
+      74.5,
+      74.5
+     ],
+     "hips_cm": [
+      100.5,
+      100.5
+     ]
+    },
+    {
+     "w": 31,
+     "waist_cm": [
+      77,
+      77
+     ],
+     "hips_cm": [
+      103,
+      103
+     ]
+    },
+    {
+     "w": 32,
+     "waist_cm": [
+      79.5,
+      79.5
+     ],
+     "hips_cm": [
+      105.5,
+      105.5
+     ]
+    },
+    {
+     "w": 33,
+     "waist_cm": [
+      82,
+      82
+     ],
+     "hips_cm": [
+      108,
+      108
+     ]
+    },
+    {
+     "w": 34,
+     "waist_cm": [
+      84.5,
+      84.5
+     ],
+     "hips_cm": [
+      110.5,
+      110.5
+     ]
+    },
+    {
+     "w": 35,
+     "waist_cm": [
+      87,
+      87
+     ],
+     "hips_cm": [
+      113,
+      113
+     ]
+    }
+   ],
+   "notes": "Read from page in cm under 'BODY MEASUREMENTS (CM)'. Runs ~1 in SMALL vs label (W28 = 69.5 cm = 27.4 in).",
+   "verified_by_fetch": true,
+   "used_in_median": true
+  },
+  {
+   "brand": "Scotch & Soda",
+   "gender": "women",
+   "url": "https://www.scotchandsoda.com/pages/size-guide",
+   "basis": "body (inferred from how-to-measure)",
+   "waist_where": "natural waistline, narrowest part above the belly button",
+   "rows": [
+    {
+     "w": 24,
+     "waist_cm": [
+      61.5,
+      61.5
+     ],
+     "hips_cm": [
+      85.5,
+      85.5
+     ]
+    },
+    {
+     "w": 25,
+     "waist_cm": [
+      64,
+      64
+     ],
+     "hips_cm": [
+      88,
+      88
+     ]
+    },
+    {
+     "w": 26,
+     "waist_cm": [
+      66.5,
+      66.5
+     ],
+     "hips_cm": [
+      90.5,
+      90.5
+     ]
+    },
+    {
+     "w": 27,
+     "waist_cm": [
+      69,
+      69
+     ],
+     "hips_cm": [
+      93,
+      93
+     ]
+    },
+    {
+     "w": 28,
+     "waist_cm": [
+      71.5,
+      71.5
+     ],
+     "hips_cm": [
+      95.5,
+      95.5
+     ]
+    },
+    {
+     "w": 29,
+     "waist_cm": [
+      74,
+      74
+     ],
+     "hips_cm": [
+      98,
+      98
+     ]
+    },
+    {
+     "w": 30,
+     "waist_cm": [
+      76.5,
+      76.5
+     ],
+     "hips_cm": [
+      100.5,
+      100.5
+     ]
+    },
+    {
+     "w": 31,
+     "waist_cm": [
+      79,
+      79
+     ],
+     "hips_cm": [
+      103,
+      103
+     ]
+    },
+    {
+     "w": 32,
+     "waist_cm": [
+      81.5,
+      81.5
+     ],
+     "hips_cm": [
+      105.5,
+      105.5
+     ]
+    }
+   ],
+   "notes": "Read from page in cm. A final 'XL' row (84 / 108) with no W number omitted. Body vs garment not explicitly stated.",
+   "verified_by_fetch": true,
+   "used_in_median": true
+  },
+  {
+   "brand": "Garcia",
+   "gender": "women",
+   "url": "https://www.wearegarcia.com/size-chart/women (image 3+Dames+jeans.jpeg)",
+   "basis": "unstated",
+   "waist_where": "not stated",
+   "rows": [
+    {
+     "w": 24,
+     "waist_cm": [
+      62,
+      62
+     ],
+     "hips_cm": [
+      88,
+      88
+     ]
+    },
+    {
+     "w": 25,
+     "waist_cm": [
+      64,
+      64
+     ],
+     "hips_cm": [
+      90,
+      90
+     ]
+    },
+    {
+     "w": 26,
+     "waist_cm": [
+      68,
+      68
+     ],
+     "hips_cm": [
+      94,
+      94
+     ]
+    },
+    {
+     "w": 27,
+     "waist_cm": [
+      70,
+      70
+     ],
+     "hips_cm": [
+      96,
+      96
+     ]
+    },
+    {
+     "w": 28,
+     "waist_cm": [
+      71,
+      71
+     ],
+     "hips_cm": [
+      97,
+      97
+     ]
+    },
+    {
+     "w": 29,
+     "waist_cm": [
+      72,
+      72
+     ],
+     "hips_cm": [
+      98,
+      98
+     ]
+    },
+    {
+     "w": 30,
+     "waist_cm": [
+      74,
+      74
+     ],
+     "hips_cm": [
+      100,
+      100
+     ]
+    },
+    {
+     "w": 31,
+     "waist_cm": [
+      76,
+      76
+     ],
+     "hips_cm": [
+      102,
+      102
+     ]
+    },
+    {
+     "w": 32,
+     "waist_cm": [
+      79,
+      79
+     ],
+     "hips_cm": [
+      106,
+      106
+     ]
+    },
+    {
+     "w": 33,
+     "waist_cm": [
+      82,
+      82
+     ],
+     "hips_cm": [
+      108,
+      108
+     ]
+    },
+    {
+     "w": 34,
+     "waist_cm": [
+      88,
+      88
+     ],
+     "hips_cm": [
+      114,
+      114
+     ]
+    },
+    {
+     "w": 36,
+     "waist_cm": [
+      94,
+      94
+     ],
+     "hips_cm": [
+      120,
+      120
+     ]
+    }
+   ],
+   "notes": "Read by eye from chart image (cm). Body vs garment not stated. Uneven steps (W27->28->29 1 cm each; W33->34 6 cm).",
+   "verified_by_fetch": true,
+   "used_in_median": true
+  }
+ ]
+}

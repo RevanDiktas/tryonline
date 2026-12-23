@@ -59,10 +59,12 @@ async def get_fit_passport(user_id: str, _access: None = Depends(UserAccess("fit
 
 # Same limits as frontend/public/size-estimator.js INPUT_LIMITS.
 QUIZ_LIMITS = {"height": (120, 230), "weight": (30, 250), "age": (14, 100)}
-QUIZ_SHAPE_KEYS = ("chest", "belly", "hips")
+# "belly" is the old seven-question quiz; the five body questions (2026-12) ask shoulders, chest,
+# waist, hips and legs. Both kinds of profile stay valid.
+QUIZ_SHAPE_KEYS = ("shoulders", "chest", "belly", "waist", "hips", "legs")
 # "15-24" stays for profiles saved before 2026-12-05; the quiz now asks "<18" / "18-24".
 QUIZ_AGE_BANDS = ("<18", "18-24", "15-24", "25-34", "35-44", "45-54", "55-64", "65+")
-QUIZ_ESTIMATE_KEYS = ("chest", "waist", "hips")
+QUIZ_ESTIMATE_KEYS = ("chest", "waist", "hips", "inseam")
 QUIZ_ESTIMATE_RANGE = (40, 220)   # cm; anything outside is not a body
 
 

@@ -364,7 +364,10 @@ export async function updatePassword(password: string): Promise<{ error: string 
 }
 
 export async function logout(): Promise<void> {
-  await supabase.auth.signOut();
+  // This browser only. The default (global) also revokes the shopper's other sessions, among
+  // them the TryOn connections they made in Claude or ChatGPT (each is its own OAuth session),
+  // so signing out here, or "Use another account" on /oauth/consent, broke those apps.
+  await supabase.auth.signOut({ scope: 'local' });
 }
 
 // ---- OAuth consent (Supabase Auth as the OAuth 2.1 server for the TryOn MCP; /oauth/consent) ----
@@ -388,11 +391,16 @@ export async function getOAuthRequest(authorizationId: string): Promise<{ detail
       : error?.message || 'This sign-in request has expired. Go back to the app and connect again.';
     return { details: null, error: msg };
   }
-  // Supabase sends the client's plain redirect_uri with every request. Only a finished
-  // redirect (an earlier consent: it carries ?code= or ?error=) may skip the consent screen.
+  // A shopper who already allowed this app: Supabase approves the request itself and answers
+  // { redirect_url } (with ?code=) instead of the details (supabase/auth oauthserver/authorize.go,
+  // shouldAutoApprove -> ConsentResponse). That request is no longer pending, so showing Allow
+  // and posting consent fails ("authorization request is no longer pending"): send them back.
+  // Otherwise Supabase sends the client's plain redirect_uri; only a finished redirect (it
+  // carries ?code= or ?error=) may skip the consent screen.
   let finished: string | undefined;
+  const raw = (data as { redirect_url?: string }).redirect_url || data.redirect_uri;
   try {
-    const u = data.redirect_uri ? new URL(data.redirect_uri) : null;
+    const u = raw ? new URL(raw) : null;
     if (u && (u.searchParams.has('code') || u.searchParams.has('error'))) finished = u.toString();
   } catch { /* not a URL: show the consent screen */ }
   // The server sends client.name / client.uri (supabase/auth ClientDetailsResponse); auth-js's

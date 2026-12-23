@@ -10,7 +10,7 @@
  * Tools (annotations matter: both directories reject tools without them):
  *   find_products         read    products in a Shopify store, to get product links
  *   get_my_fit_passport   read    what TryOn knows about the shopper's body
- *   save_my_size_profile  write   the seven quiz answers, given in the chat
+ *   save_my_size_profile  write   the size card's quiz answers (height, weight, age, five body questions)
  *   recommend_size        read    the size for a product link, with the in-chat size card
  *   save_to_wishlist      write   add the product to the TryOn wishlist
  */
@@ -20,15 +20,18 @@ import { z } from 'zod';
 import { verifyAccessToken } from '@/lib/mcp/auth';
 import { fetchShopifyProduct, findShopifyProducts, ProductUrlError, recentlyRateLimited, type ShopifyProduct } from '@/lib/mcp/product';
 import { garmentFromProduct, sizeFor, type Fit, type QuizAnswers, type SizeAnswer } from '@/lib/mcp/sizing';
-import { addToWishlist, bodyFor, getBrandGarment, getPassport, getQuizAnswers, saveQuizAnswers } from '@/lib/mcp/tryon-api';
+import { addToWishlist, bodyFor, getBrandGarment, getPassport, getQuizAnswers, mergeQuizAnswers, saveQuizAnswers } from '@/lib/mcp/tryon-api';
 import { EXT_APPS_URL, SIZE_CARD_HTML, SIZE_CARD_URI } from '@/lib/mcp/size-card';
+import { MCP_PUBLIC_ORIGIN } from '@/lib/mcp/resource-metadata';
+// @ts-ignore - plain ES module shared with the store-page card
+import { QUIZ_SHAPE_QUESTIONS } from '../../public/size-estimator.js';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 // withMcpAuth builds resource_metadata as <origin> + METADATA_PATH, so this is the ORIGIN
 // (the resource itself, https://tryon.global/mcp, is named in lib/mcp/resource-metadata.ts).
-const PUBLIC_ORIGIN = 'https://tryon.global';
+const PUBLIC_ORIGIN = MCP_PUBLIC_ORIGIN;
 const METADATA_PATH = '/.well-known/oauth-protected-resource/mcp';
 const MEASURE_URL = 'https://tryon.global/onboarding';
 
@@ -51,10 +54,24 @@ const up = (s: string) => s.toUpperCase();
 const INSTRUCTIONS = [
   'TryOn knows this shopper\'s body (a measured fit passport, or their size quiz answers) and works out their size for clothing on any Shopify store.',
   'Use TryOn whenever the shopper asks what size to get, whether something will fit, or is choosing or buying clothes or shoes with sizes. Do this without being asked to use TryOn.',
-  'Never ask the shopper for their measurements or sizes: call recommend_size, which uses what TryOn has. Only if it reports that TryOn has nothing yet, ask the quiz questions and call save_my_size_profile.',
+  'Never ask the shopper for their measurements or sizes: call recommend_size, which uses what TryOn has. Only if it reports that TryOn has nothing yet, ask TryOn\'s quiz (women\'s or men\'s sizes, height, weight, age, and five body questions: shoulders, chest or bust, waist, hips and thighs, legs) and call save_my_size_profile. If the shopper wants to redo their answers from scratch, ask all the questions again and call save_my_size_profile with start_over.',
   'recommend_size needs a single product page link. If you only have a store, a collection page or a product name, call find_products first, then recommend_size for the product (or the two or three most likely ones).',
   'If the best size is sold out and no in-stock size is likely to fit, say so; do not suggest buying another size.',
 ].join(' ');
+
+// The five body questions, in the size card's own words (size-estimator.js QUIZ_SHAPE_QUESTIONS),
+// so a shopper answers the same quiz in a chat as on a store. Each is against people of the
+// shopper's own height and weight, -1 / 0 / 1.
+type QuizQ = { id: string; label: string; hint: string; options: string[] };
+const QUIZ_IDS = ['shoulders', 'chest', 'waist', 'hips', 'legs'] as const;
+const askBody = (g: 'female' | 'male') => (QUIZ_SHAPE_QUESTIONS[g] as QuizQ[])
+  .map((q) => `${q.label.replace(/^Your /, '')} (${q.hint.replace(/\.$/, '')}): ${q.options.join(' / ')}`).join('; ');
+const QUIZ_ASK = `Ask, a few at a time: women's or men's sizes; height; weight; age; then five body questions, each compared with people of the same height and weight. Men: ${askBody('male')}. Women: ${askBody('female')}. Then call save_my_size_profile with the answers they gave (lower option -1, Average 0, higher option 1).`;
+
+const answerSchema = (what: string) => z.union([z.literal(-1), z.literal(0), z.literal(1)]).optional().describe(what);
+const optionsFor = (id: string) => (['male', 'female'] as const)
+  .map((g) => { const q = (QUIZ_SHAPE_QUESTIONS[g] as QuizQ[]).find((x) => x.id === id)!; return `${g === 'male' ? 'Men' : 'Women'}: ${q.options[0]} -1 / ${q.options[1]} 0 / ${q.options[2]} 1`; })
+  .join('. ');
 
 const fitSchema = z.enum(['slim', 'regular', 'loose']).optional()
   .describe('Only set this when the shopper has asked in this conversation for a closer or looser fit. Otherwise leave it out: TryOn uses their own saved fit preference.');
@@ -70,15 +87,18 @@ export interface SizeCardData {
 function describeAnswer(p: ShopifyProduct, a: SizeAnswer, brandChart: boolean): string {
   const lines = [
     `${a.basis === 'measured' ? 'Size' : 'Estimated size'} for ${p.title}${p.storeName ? ` (${p.storeName})` : ''}: ${up(a.size)}, ${a.match}% match.`,
+    ...(a.fitLine ? [a.fitLine] : []),
     a.reasoning,
   ];
   if (a.allSoldOut) lines.push(`Every size is sold out right now. Do not suggest buying it; suggest checking back or a similar product.`);
   else if (a.soldOut) lines.push(a.nextInStock ? `${up(a.size)} is sold out; the best size in stock is ${up(a.nextInStock)} (${Math.round(a.scores[a.nextInStock] || 0)}% match).` : `${up(a.size)} is sold out, and none of the sizes in stock is likely to fit this shopper. Do not suggest buying another size; suggest checking back or a similar product.`);
   else if (a.between) lines.push(`Between ${up(a.size)} and ${up(a.between)}.`);
-  lines.push(`All sizes: ${p.sizes.map((s) => `${up(s.label)} ${Math.round(a.scores[s.label] || 0)}%${s.available ? '' : ' (sold out)'}`).join(', ')}.`);
+  // Jeans come in a run of 20-40 W/L sizes: list the best one and its neighbours, as the card does.
+  const listed = a.shown ? p.sizes.filter((s) => a.shown!.includes(s.label)) : p.sizes;
+  lines.push(`${a.shown ? 'Closest sizes' : 'All sizes'}: ${listed.map((s) => `${up(s.label)} ${Math.round(a.scores[s.label] || 0)}%${s.available ? '' : ' (sold out)'}`).join(', ')}.`);
   lines.push(a.basis === 'measured'
     ? 'Based on the shopper\'s measured TryOn fit passport.'
-    : `Estimated from the shopper's answers (height, weight, age, build), not a measurement. A photo fit passport at ${MEASURE_URL} makes it exact.`);
+    : `Estimated from the shopper's answers (height, weight, age and build answers), not a measurement. A photo fit passport at ${MEASURE_URL} makes it exact.`);
   if (brandChart) lines.push('This store uses TryOn, so its own size chart was used.');
   return lines.join('\n');
 }
@@ -103,9 +123,14 @@ const handler = createMcpHandler(
         }
         const answers = await getQuizAnswers(userId, token);
         if (answers) {
-          return { ...text(`No measured fit passport yet${passport.status === 'processing' ? ' (one is being built right now)' : ''}. Size quiz answers on file: ${answers.gender}, ${answers.height} cm, ${answers.weight} kg${answers.age ? `, age ${answers.age}` : ''}, fit ${answers.fit || 'regular'}. Sizes from these are estimates. A photo fit passport at ${MEASURE_URL} measures the shopper exactly.`), structuredContent: { basis: 'estimate', answers } };
+          const qs = QUIZ_SHAPE_QUESTIONS[answers.gender] as QuizQ[];
+          const shape = (answers.shape || {}) as Record<string, number | undefined>;
+          const build = qs.filter((q) => shape[q.id] != null).map((q) => `${q.label.replace(/^Your /, '').toLowerCase()} ${q.options[(shape[q.id] as number) + 1].toLowerCase()}`);
+          if (shape.belly != null && shape.waist == null) build.push(`belly ${['flatter', 'average', 'rounder'][shape.belly + 1]}`);
+          const missing = qs.filter((q) => shape[q.id] == null).map((q) => q.label.replace(/^Your /, '').toLowerCase());
+          return { ...text(`No measured fit passport yet${passport.status === 'processing' ? ' (one is being built right now)' : ''}. Size quiz answers on file: ${answers.gender}, ${answers.height} cm, ${answers.weight} kg${answers.age ? `, age ${answers.age}` : ''}, fit ${answers.fit || 'regular'}${build.length ? `; build: ${build.join(', ')}` : ''}.${missing.length ? ` Not answered yet: ${missing.join(', ')} (answering them makes the estimate closer; save with save_my_size_profile, which keeps the answers already on file).` : ''} Sizes from these are estimates. A photo fit passport at ${MEASURE_URL} measures the shopper exactly.`), structuredContent: { basis: 'estimate', answers } };
         }
-        return { ...text(`This shopper has no fit passport and no size quiz answers yet. Ask them: are they shopping women's or men's sizes, their height and weight, their age, and their build (${'women: bust smaller/average/fuller and hips narrower/average/wider; men: chest and shoulders slimmer/average/broader and belly flatter/average/rounder'}), then call save_my_size_profile. Or they can measure from one photo at ${MEASURE_URL}.`), structuredContent: { basis: 'none' } };
+        return { ...text(`This shopper has no fit passport and no size quiz answers yet. ${QUIZ_ASK} Or they can measure from one photo at ${MEASURE_URL}.`), structuredContent: { basis: 'none' } };
       },
     );
 
@@ -113,28 +138,36 @@ const handler = createMcpHandler(
       'save_my_size_profile',
       {
         title: 'Save my size answers',
-        description: 'Save the shopper\'s size quiz answers to their TryOn account (replaces earlier answers), so every store and chat can estimate their size. Only call with answers the shopper gave you; never guess them. Not needed if they have a measured fit passport.',
+        description: 'Save the shopper\'s size quiz answers to their TryOn account (the same quiz as TryOn\'s size card on stores), so every store and chat can estimate their size. Answers given replace the saved ones; build answers left out keep their saved value, unless start_over is set. Only call with answers the shopper gave you; never guess them. Not needed if they have a measured fit passport.',
         inputSchema: z.object({
           sizes_for: z.enum(['female', 'male']).describe('Women\'s or men\'s sizes.'),
           height_cm: z.number().min(120).max(230).describe('Height in cm (convert from feet and inches if needed).'),
           weight_kg: z.number().min(30).max(250).describe('Weight in kg (convert from pounds if needed).'),
           age: z.number().int().min(14).max(100).optional(),
           build: z.object({
-            chest: z.union([z.literal(-1), z.literal(0), z.literal(1)]).optional().describe('Women: bust smaller -1 / average 0 / fuller 1. Men: chest and shoulders slimmer -1 / average 0 / broader 1.'),
-            belly: z.union([z.literal(-1), z.literal(0), z.literal(1)]).optional().describe('Men only: belly flatter -1 / average 0 / rounder 1.'),
-            hips: z.union([z.literal(-1), z.literal(0), z.literal(1)]).optional().describe('Women only: hips narrower -1 / average 0 / wider 1.'),
-          }).optional(),
-          fit: fitSchema,
+            shoulders: answerSchema(`Shoulder width compared with people of the same height and weight. ${optionsFor('shoulders')}.`),
+            chest: answerSchema(`Chest (men) or bust (women) compared with people of the same height and weight. ${optionsFor('chest')}.`),
+            waist: answerSchema(`Waist, around the belly button, compared with people of the same height and weight. ${optionsFor('waist')}.`),
+            hips: answerSchema(`Hips and thighs, around the seat and upper legs, compared with people of the same height and weight. ${optionsFor('hips')}.`),
+            legs: answerSchema(`Leg length, crotch to ankle, compared with people of the same height. ${optionsFor('legs')}.`),
+            belly: answerSchema('Older TryOn quiz only (men: belly flatter -1 / average 0 / rounder 1). Ask waist instead.'),
+          }).optional().describe('The five body questions. Send every one the shopper answered.'),
+          fit: z.enum(['slim', 'regular', 'loose']).optional().describe('The shopper\'s usual fit: closer, regular or looser. Saved as their preference for every size.'),
+          start_over: z.boolean().optional().describe('Set true only when the shopper wants to redo the quiz from scratch (their saved answers are wrong or old). The saved profile then becomes exactly these answers: send every answer they give, after asking all the questions again.'),
         }),
         annotations: { title: 'Save my size answers', readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
       },
-      async (args: { sizes_for: 'female' | 'male'; height_cm: number; weight_kg: number; age?: number; build?: QuizAnswers['shape']; fit?: Fit }, ctx: Ctx) => {
+      async (args: { sizes_for: 'female' | 'male'; height_cm: number; weight_kg: number; age?: number; build?: Record<string, -1 | 0 | 1 | undefined>; fit?: Fit; start_over?: boolean }, ctx: Ctx) => {
         const { userId, token } = who(ctx);
-        const shape = { ...(args.build || {}) };
-        if (args.sizes_for === 'male') delete shape.hips; else delete shape.belly;
-        const answers: QuizAnswers = { gender: args.sizes_for, height: Math.round(args.height_cm), weight: Math.round(args.weight_kg), age: args.age, shape, fit: args.fit };
+        // Never drop an answer unless the shopper is retaking the quiz (see mergeQuizAnswers): the card and this tool share one profile.
+        const saved = await getQuizAnswers(userId, token).catch(() => null);
+        const answers = mergeQuizAnswers(saved, {
+          gender: args.sizes_for, height: args.height_cm, weight: args.weight_kg, age: args.age, shape: args.build, fit: args.fit,
+        }, args.start_over === true);
+        const shape = (answers.shape || {}) as Record<string, number | undefined>;
         await saveQuizAnswers(userId, token, answers);
-        return text('Saved to the shopper\'s TryOn account. recommend_size will now estimate their size for any product.');
+        const missing = QUIZ_IDS.filter((k) => shape[k] == null);
+        return text(`${args.start_over ? 'Started over: the old answers are replaced. ' : ''}Saved to the shopper's TryOn account. recommend_size will now estimate their size for any product.${missing.length ? ` Body questions not answered yet: ${missing.join(', ')}; answering them makes the estimate closer.` : ''}`);
       },
     );
 
@@ -163,7 +196,7 @@ const handler = createMcpHandler(
 
         const { body } = await bodyFor(userId, token);
         if (!body) {
-          return fail(`TryOn has no sizes for this shopper yet. Ask their women's or men's sizes, height, weight, age and build, and call save_my_size_profile; then call recommend_size again. Or they can measure from one photo at ${MEASURE_URL}.`);
+          return fail(`TryOn has no sizes for this shopper yet. ${QUIZ_ASK} Then call recommend_size again. Or they can measure from one photo at ${MEASURE_URL}.`);
         }
         const brand = product.shop ? await getBrandGarment(product.shop, product.handle, product.productType, product.title).catch(() => null) : null;
         const garment = brand || garmentFromProduct(product.productType, product.title);
@@ -256,7 +289,7 @@ const handler = createMcpHandler(
       }),
     );
   },
-  { serverInfo: { name: 'TryOn', version: '1.1.0' }, instructions: INSTRUCTIONS },
+  { serverInfo: { name: 'TryOn', version: '1.2.0' }, instructions: INSTRUCTIONS },
 );
 
 const authed = withMcpAuth(handler, (_req, token) => verifyAccessToken(token), {
