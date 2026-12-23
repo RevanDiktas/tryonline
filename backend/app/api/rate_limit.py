@@ -26,7 +26,11 @@ We deliberately do NOT key on the bearer token's user id: the limiter runs befor
 so the id would be unverified and a caller could mint a fresh one per request to dodge it.
 """
 import hmac
+import logging
 import os
+import threading
+import time
+from collections import Counter
 
 from fastapi import HTTPException, Request
 from limits import parse
@@ -37,6 +41,32 @@ from slowapi.util import get_remote_address
 # One dashboard range click fires 18 analytics calls; 300/min leaves room for ~16 clicks a
 # minute per client (several staff behind one office IP included) while still capping abuse.
 ANALYTICS_LIMIT = parse("300/minute")
+
+logger = logging.getLogger(__name__)
+
+# Which source client_key used, counted and logged every SOURCE_LOG_SECONDS (no addresses). "proxy"
+# means the Vercel rewrite passed the shopper's address; "edge" for /api/events/* means it did not,
+# and those shoppers share Vercel's buckets.
+SOURCE_LOG_SECONDS = 300
+_sources: Counter = Counter()
+_sources_lock = threading.Lock()
+_sources_since = time.monotonic()
+
+
+def _count_source(source: str, request: Request) -> None:
+    global _sources_since
+    kind = "events" if request.url.path.startswith("/api/events/") else "other"
+    with _sources_lock:
+        _sources[f"{kind}:{source}"] += 1
+        now = time.monotonic()
+        if now - _sources_since < SOURCE_LOG_SECONDS:
+            return
+        summary = ", ".join(f"{k}={v}" for k, v in sorted(_sources.items()))
+        _sources.clear()
+        _sources_since = now
+    # warning: the app sets no log level, so info lines never reach Railway. One line per 5 minutes.
+    logger.warning("rate-limit client address sources, last %ds: %s", SOURCE_LOG_SECONDS, summary)
+
 
 # In-memory, like the existing slowapi limiters: correct for the single Railway instance.
 _storage = MemoryStorage()
@@ -55,20 +85,29 @@ def _proxy_secret() -> str:
     return os.getenv("TRYON_PROXY_SECRET", "").strip()
 
 
-def client_key(request: Request) -> str:
+def _client_key_and_source(request: Request) -> tuple[str, str]:
     h = request.headers
     secret = _proxy_secret()
     if secret and hmac.compare_digest(h.get("x-tryon-proxy-secret") or "", secret):
         ip = (h.get("x-tryon-client-ip") or "").strip()
         if ip:
-            return ip
+            return ip, "proxy"
     real = (h.get("x-real-ip") or "").strip()
     if real:
-        return real
+        return real, "edge"
     hops = [x.strip() for x in (h.get("x-forwarded-for") or "").split(",") if x.strip()]
     if hops:
-        return hops[-1]
-    return get_remote_address(request)
+        return hops[-1], "forwarded"
+    return get_remote_address(request), "socket"
+
+
+def client_key(request: Request) -> str:
+    key, source = _client_key_and_source(request)
+    try:
+        _count_source(source, request)
+    except Exception:
+        pass
+    return key
 
 
 def analytics_rate_limit(request: Request) -> None:

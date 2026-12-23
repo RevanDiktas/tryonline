@@ -223,6 +223,25 @@ def test_r6_spoofed_first_hop_does_not_change_key():
     assert client_key(req("9.9.9.9", **{"x-real-ip": "203.0.113.7"})) == "203.0.113.7"
 
 
+def test_r6_proxy_address_needs_the_secret_and_sources_are_counted(monkeypatch, caplog):
+    import logging
+    from starlette.requests import Request
+    from app.api import rate_limit as RL
+
+    def req(path, **headers):
+        h = [(k.replace("_", "-").encode(), v.encode()) for k, v in headers.items()]
+        return Request({"type": "http", "path": path, "headers": h, "client": ("10.0.0.1", 1)})
+    monkeypatch.setattr(RL, "_proxy_secret", lambda: "s3cret")
+    shopper = {"x_tryon_client_ip": "198.51.100.20", "x_real_ip": "76.76.21.1"}
+    assert RL.client_key(req("/api/events/track", x_tryon_proxy_secret="s3cret", **shopper)) == "198.51.100.20"
+    assert RL.client_key(req("/api/events/track", x_tryon_proxy_secret="wrong", **shopper)) == "76.76.21.1"
+    RL._sources.clear()
+    monkeypatch.setattr(RL, "_sources_since", RL.time.monotonic() - RL.SOURCE_LOG_SECONDS - 1)
+    with caplog.at_level(logging.WARNING, logger=RL.__name__):
+        RL.client_key(req("/api/events/track", x_tryon_proxy_secret="s3cret", **shopper))
+    assert "events:proxy=1" in caplog.text and "198.51.100.20" not in caplog.text   # counts only, no addresses
+
+
 # ---------------------------------------------------------------- 7 consent enforced server-side
 
 def test_r7_track_stores_no_raw_ua_or_ip(app_client, fake_db):
