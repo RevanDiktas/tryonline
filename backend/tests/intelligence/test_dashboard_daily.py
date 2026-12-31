@@ -84,3 +84,64 @@ def test_previous_period_is_the_same_number_of_whole_days():
     s, e = D.parse_range(None, None, 7, now=NOW)
     p = D.previous_start(s, e)
     assert len(D.days_between(p, s)) == 7 and (s - p) == timedelta(days=7)
+
+
+# ------------------------------------------------------------------------------- overview from stored rows
+
+class _Q:
+    """Minimal stand-in for the PostgREST builder over dashboard_daily rows (eq/gte/lte/order/range,
+    and 'alias:payload->key' column selects the way PostgREST returns them)."""
+    def __init__(self, rows, cols="*"):
+        self.rows, self.cols = rows, cols
+    def select(self, cols="*", **_k):
+        return _Q(self.rows, cols)
+    def eq(self, k, v):
+        return _Q([r for r in self.rows if r.get(k) == v], self.cols)
+    def gte(self, k, v):
+        return _Q([r for r in self.rows if r.get(k) >= v], self.cols)
+    def lte(self, k, v):
+        return _Q([r for r in self.rows if r.get(k) <= v], self.cols)
+    def order(self, k, **_k):
+        return _Q(sorted(self.rows, key=lambda r: r.get(k)), self.cols)
+    def limit(self, n):
+        return _Q(self.rows[:n], self.cols)
+    def range(self, a, b):
+        return _Q(self.rows[a:b + 1], self.cols)
+    def execute(self):
+        out = []
+        for r in self.rows:
+            row = {}
+            for c in self.cols.split(","):
+                if ":" in c:
+                    alias, path = c.split(":"); col, key = path.split("->")
+                    row[alias] = (r.get(col) or {}).get(key)
+                else:
+                    row[c] = r.get(c)
+            out.append(row)
+        return type("R", (), {"data": out})()
+
+
+class _DB:
+    def __init__(self, tables):
+        self.tables = tables
+    def table(self, name):
+        return _Q(self.tables.get(name, []))
+
+
+def test_overview_from_stored_rows_matches_build(monkeypatch):
+    from app.services.intelligence import daily
+    lines = [_line(i, i % 60, ret=i % 5 == 0, session=f"s{i}" if i % 3 == 0 else None) for i in range(200)]
+    f = _facts(lines)
+    stored = []
+    for d in D.days_between(NOW - timedelta(days=400), NOW):
+        p = json.loads(json.dumps(D.day_payload(f, *D.day_bounds(d))))
+        stored.append({"shop_domain": SHOP, "day": d.isoformat(), "payload": p, "orders": p["t"]["orders"],
+                       "items": p["t"]["items"], "revenue_eur": p["t"]["revenue_eur"], "first_order_at": p["first_order_at"]})
+    monkeypatch.setattr(daily, "_store_meta", lambda c, s: {"fit": {}, "category": {}, "without_fit": 0, "catalogue": None})
+    db = _DB({"dashboard_daily": stored})
+    for n in (7, 30, 90):
+        s, e = D.parse_range(None, None, n, now=NOW)
+        raw = D.build(f, s, e, with_today=True)
+        got = daily.overview(SHOP, s, e, now=NOW, client=db)
+        for k in ("totals", "previous", "series", "returns", "today", "yesterday", "recommendation"):
+            assert got[k] == raw[k], (n, k)

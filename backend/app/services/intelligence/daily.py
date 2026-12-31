@@ -236,7 +236,7 @@ def overview(shop: str, start: datetime, end: datetime, now: Optional[datetime] 
     c0, c1 = D.cohort_window(start, end, now)
     m = timedelta(days=D.MATURITY_DAYS)
     tc_day, yc_day = today - m, today - m - timedelta(days=1)
-    coh = {date.fromisoformat(r["day"]): r["payload"]
+    coh = {date.fromisoformat(r["day"]): {"products": r.get("products") or {}}
            for r in _rows(client, shop, min(c0, yc_day), max(c1, tc_day), "day,products:payload->products")}
     prev_days = set(D.days_between(prev_start, start))
     prev_t = {k: 0 for k in D.T_KEYS}
