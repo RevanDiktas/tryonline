@@ -223,8 +223,8 @@ def test_dashboard_parse_range_is_inclusive_and_bounded():
     assert (e - s).days == 7
     with pytest.raises(ValueError):
         D.parse_range("2026-11-29", "2026-11-23", None, now=NOW)
-    s, e = D.parse_range(None, None, 30, now=NOW)
-    assert e == NOW and (e - s).days == 30
+    s, e = D.parse_range(None, None, 30, now=NOW)   # whole Amsterdam days: today + the 29 before
+    assert e == NOW and s == datetime(2026, 11, 8, 23, tzinfo=timezone.utc) and len(D.days_between(s, e)) == 30
 
 
 def test_preview_dashboard_is_404_without_the_env_var(app, monkeypatch):

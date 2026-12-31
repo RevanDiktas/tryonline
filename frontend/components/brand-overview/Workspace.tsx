@@ -88,7 +88,18 @@ export type Dash = {
   products: { title: string; items: number; revenue_eur: number; items_returned: number; fit: string | null; category: string | null; best_size: string | null }[];
   gaps: { returns_without_reason: number; products_without_fit: number; order_lines_without_country: number };
   catalogue?: Catalogue | null;
+  returns?: Returns;
+  today?: DayView; yesterday?: DayView;
 };
+export type Returns = {
+  items_returned: number; return_rate_pct: number;
+  size_button: { items: number; returned: number; rate_pct: number | null };
+  others: { items: number; returned: number; rate_pct: number | null };
+  avoided: number; expected_without_button: number; method: string;
+  orders_from: string | null; orders_to: string | null; maturity_days: number;
+  co2_kg: number | null; co2_kg_per_return: number | null; co2_source: string | null;
+};
+type DayView = Totals & { date: string; returns: Returns };
 
 export type Range = { kind: 'preset'; days: number; label: string } | { kind: 'custom'; start: string; end: string };
 const PRESETS = [{ days: 7, label: '7D' }, { days: 30, label: '30D' }, { days: 90, label: '90D' }, { days: 182, label: '6M' }, { days: 365, label: '1Y' }];
@@ -277,7 +288,7 @@ function ColBars({ dark, rows, color, fmtV, height = 160, labelEvery }: { dark: 
         <BarChart data={rows} margin={{ top: 16, right: 4, left: -14, bottom: 0 }} barCategoryGap={rows.length > 40 ? 1 : 3}>
           <CartesianGrid stroke={grid(dark)} vertical={false} />
           <XAxis dataKey="name" tick={tick(dark)} axisLine={false} tickLine={false} interval={labelEvery ?? 'preserveStartEnd'} minTickGap={8} />
-          <YAxis tick={tick(dark)} axisLine={false} tickLine={false} tickFormatter={(v) => compact(v)} />
+          <YAxis tick={tick(dark)} axisLine={false} tickLine={false} allowDecimals={false} tickFormatter={(v) => compact(v)} />
           <Tooltip {...tt(dark)} formatter={(v: any) => [fmtV(v), '']} />
           <Bar dataKey="v" radius={[3, 3, 0, 0]} isAnimationActive={false}>
             {rows.map((r) => <Cell key={r.name} fill={color} fillOpacity={r.v === max ? 1 : 0.6} />)}
@@ -505,31 +516,6 @@ function Delta({ dark, now, before, show }: { dark: boolean; now: number; before
   return <span className={s.label}><span className={d > 0 ? 'text-emerald-500' : d < 0 ? 'text-rose-500' : ''}>{d > 0 ? '+' : ''}{d}%</span> vs the period before</span>;
 }
 
-function Headline({ dark, d }: { dark: boolean; d: Dash }) {
-  const s = styles(dark);
-  const c = dark ? COLORS_DARK : COLORS;
-  const t = d.totals, p = d.previous, ok = d.range.previous.has_orders;
-  const items: { label: string; v: string; sub: string; key: keyof Dash['series'][number]; now: number; before: number; cmp: boolean; color: string }[] = [
-    { label: 'Orders', v: fmt(t.orders), sub: `${fmt(t.items)} items`, key: 'orders', now: t.orders, before: p.orders, cmp: ok, color: c.purchase },
-    { label: 'Order value', v: eur(t.revenue_eur), sub: `${eur(t.avg_order_eur)} per order`, key: 'revenue_eur', now: t.revenue_eur, before: p.revenue_eur, cmp: ok, color: c.recommended },
-    { label: 'Size button uses', v: fmt(t.size_button_uses), sub: t.orders ? `${Math.round((100 * t.size_button_uses) / t.orders)} per 100 orders` : '', key: 'size_button_uses', now: t.size_button_uses, before: p.size_button_uses, cmp: ok, color: c.tryon },
-    { label: 'Items returned', v: fmt(t.items_returned), sub: `${t.return_rate_pct}% of items`, key: 'items_returned', now: t.items_returned, before: p.items_returned, cmp: ok, color: c.warn },
-  ];
-  return (
-    <div className="grid grid-cols-2 xl:grid-cols-4 gap-x-10 gap-y-8">
-      {items.map((m) => (
-        <div key={m.label} className="min-w-0">
-          <div className={`text-[12px] ${s.label}`}>{m.label}</div>
-          <div className="text-[34px] leading-none font-semibold tracking-tight mt-2 tabular-nums">{m.v}</div>
-          <div className={`text-[12px] mt-1.5 ${s.soft}`}>{m.sub}</div>
-          <div className="mt-3"><Spark values={d.series.map((x) => x[m.key] as number)} color={m.color} /></div>
-          <div className="text-[11px] mt-1"><Delta dark={dark} now={m.now} before={m.before} show={m.cmp} /></div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 type Fact = { value: string; label: string; detail: string; tone: 'good' | 'gap' };
 function facts(d: Dash): Fact[] {
   const out: Fact[] = [];
@@ -681,6 +667,102 @@ function NextRun({ dark, d }: { dark: boolean; d: Dash }) {
   );
 }
 
+const kg = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1)} t` : `${n >= 10 ? fmt(n) : n.toFixed(1)} kg`);
+
+/** Today, large, with yesterday beside each number. */
+function TodayStrip({ dark, d }: { dark: boolean; d: Dash }) {
+  const s = styles(dark);
+  const c = dark ? COLORS_DARK : COLORS;
+  const t = d.today, y = d.yesterday;
+  if (!t) return null;
+  const co2 = (v?: DayView) => (v?.returns.co2_kg != null ? kg(v.returns.co2_kg) : '–');
+  const cells: { label: string; v: string; y: string; color: string }[] = [
+    { label: 'Orders', v: fmt(t.orders), y: y ? fmt(y.orders) : '–', color: c.purchase },
+    { label: 'Size button uses', v: fmt(t.size_button_uses), y: y ? fmt(y.size_button_uses) : '–', color: c.tryon },
+    { label: 'Items returned', v: fmt(t.items_returned), y: y ? fmt(y.items_returned) : '–', color: c.warn },
+    { label: 'Returns avoided', v: fmt(t.returns.avoided), y: y ? fmt(y.returns.avoided) : '–', color: c.recommended },
+    { label: 'CO₂ prevented', v: co2(t), y: co2(y), color: c.purchase },
+  ];
+  return (
+    <div>
+      <div className="flex items-baseline gap-3 mb-5">
+        <h2 className="text-[15px] font-semibold tracking-tight">Today</h2>
+        <span className={`text-[12px] ${s.label}`}>{longDay(fromIso(t.date))} · updates every 5 minutes</span>
+      </div>
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-x-10 gap-y-8">
+        {cells.map((m) => (
+          <div key={m.label} className="min-w-0">
+            <div className="flex items-center gap-2"><span className="w-1.5 h-1.5 rounded-full" style={{ background: m.color }} /><span className={`text-[12px] ${s.label}`}>{m.label}</span></div>
+            <div className="text-[44px] leading-none font-semibold tracking-tight mt-2 tabular-nums">{m.v}</div>
+            <div className={`text-[12px] mt-2 ${s.soft}`}>yesterday {m.y}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** One big range number with its change and a large per-day chart. */
+function RangeColumn({ dark, title, value, sub, now, before, cmp, rows, color, per }: { dark: boolean; title: string; value: string; sub: string; now: number; before: number; cmp: boolean; rows: { name: string; v: number }[]; color: string; per: string }) {
+  const s = styles(dark);
+  return (
+    <div className="min-w-0">
+      <div className={`text-[12px] ${s.label}`}>{title}</div>
+      <div className="flex items-baseline gap-4 mt-2 flex-wrap">
+        <span className="text-[38px] leading-none font-semibold tracking-tight tabular-nums">{value}</span>
+        <span className="text-[12px]"><Delta dark={dark} now={now} before={before} show={cmp} /></span>
+      </div>
+      <div className={`text-[12px] mt-1.5 mb-4 ${s.soft}`}>{sub}</div>
+      <ColBars dark={dark} rows={rows} color={color} fmtV={fmt} height={220} />
+    </div>
+  );
+}
+
+/** Returns, returns avoided (estimate) and CO2 prevented, side by side. */
+function ReturnsRow({ dark, d, per }: { dark: boolean; d: Dash; per: string }) {
+  const s = styles(dark);
+  const c = dark ? COLORS_DARK : COLORS;
+  const r = d.returns;
+  if (!r) return null;
+  const rates = [
+    { name: 'With size button', v: r.size_button.rate_pct ?? 0, n: r.size_button.items },
+    { name: 'Without', v: r.others.rate_pct ?? 0, n: r.others.items },
+  ];
+  const maxRate = Math.max(1, ...rates.map((x) => x.v));
+  return (
+    <div className="grid grid-cols-1 xl:grid-cols-3 gap-12">
+      <div className="min-w-0">
+        <div className={`text-[12px] ${s.label}`}>Items returned</div>
+        <div className="flex items-baseline gap-4 mt-2"><span className="text-[38px] leading-none font-semibold tracking-tight tabular-nums">{fmt(r.items_returned)}</span>
+          <span className="text-[12px]"><Delta dark={dark} now={d.totals.items_returned} before={d.previous.items_returned} show={d.range.previous.has_orders} /></span></div>
+        <div className={`text-[12px] mt-1.5 mb-4 ${s.soft}`}>counted on the day they came back · {r.return_rate_pct}% of items sold in the period</div>
+        <ColBars dark={dark} rows={d.series.map((x) => ({ name: dayLabel(x.date), v: x.items_returned }))} color={c.warn} fmtV={fmt} height={160} />
+      </div>
+      <div className="min-w-0">
+        <div className={`text-[12px] ${s.label}`}>Returns avoided · estimate</div>
+        <div className="text-[38px] leading-none font-semibold tracking-tight tabular-nums mt-2">{fmt(r.avoided)}</div>
+        <div className={`text-[12px] mt-1.5 mb-5 ${s.soft}`}>Orders from {r.orders_from ? dayLabel(r.orders_from) : '–'} to {r.orders_to ? dayLabel(r.orders_to) : '–'}, old enough ({r.maturity_days} days) for their returns to have arrived. {fmt(r.expected_without_button)} would have come back at the rate of shoppers without the button; {fmt(r.size_button.returned)} did.</div>
+        <div className="flex flex-col gap-3">
+          {rates.map((x) => (
+            <div key={x.name} className="grid grid-cols-[120px_minmax(0,1fr)_52px] items-center gap-3 text-[13px]">
+              <span className="truncate">{x.name}</span>
+              <span className={`h-2 rounded-full ${s.track}`}><span className="block h-full rounded-full" style={{ width: `${(100 * x.v) / maxRate}%`, background: x.name === 'Without' ? c.warn : c.recommended }} /></span>
+              <span className="text-right tabular-nums font-medium">{x.v}%</span>
+            </div>
+          ))}
+        </div>
+        <div className={`text-[11px] mt-4 leading-relaxed ${s.label}`}>Return rate of online items, {fmt(r.size_button.items)} with the button, {fmt(r.others.items)} without. {r.method}</div>
+      </div>
+      <div className="min-w-0">
+        <div className={`text-[12px] ${s.label}`}>CO₂ prevented</div>
+        <div className="text-[38px] leading-none font-semibold tracking-tight tabular-nums mt-2">{r.co2_kg != null ? kg(r.co2_kg) : '–'}</div>
+        <div className={`text-[12px] mt-1.5 ${s.soft}`}>{r.co2_kg_per_return != null ? `${fmt(r.avoided)} returns avoided × ${r.co2_kg_per_return} kg CO₂e each` : 'No emission factor set'}</div>
+        {r.co2_source && <div className={`text-[11px] mt-4 leading-relaxed ${s.label}`}>{r.co2_source}. Production emissions of returned items that are thrown away are not counted.</div>}
+      </div>
+    </div>
+  );
+}
+
 function Overview({ dark, d, focus, onFocus, range }: { dark: boolean; d: Dash; focus: string | null; onFocus: (c: string | null) => void; range: Range }) {
   const s = styles(dark);
   const c = dark ? COLORS_DARK : COLORS;
@@ -697,10 +779,17 @@ function Overview({ dark, d, focus, onFocus, range }: { dark: boolean; d: Dash; 
   ].filter(Boolean);
   return (
     <div className="flex flex-col gap-16">
+      <TodayStrip dark={dark} d={d} />
       <div>
-        <div className={`text-[12px] mb-4 ${s.label}`}>{rangeWords(range)} · orders recorded since {d.range.orders_recorded_since ? longDay(fromIso(d.range.orders_recorded_since)) : '–'}</div>
-        <Headline dark={dark} d={d} />
+        <div className={`text-[12px] mb-6 ${s.label}`}>{rangeWords(range)} · orders recorded since {d.range.orders_recorded_since ? longDay(fromIso(d.range.orders_recorded_since)) : '–'}</div>
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-12">
+          <RangeColumn dark={dark} title="Orders" value={fmt(d.totals.orders)} sub={`${fmt(d.totals.items)} items · ${eur(d.totals.revenue_eur)} · ${eur(d.totals.avg_order_eur)} per order`}
+            now={d.totals.orders} before={d.previous.orders} cmp={d.range.previous.has_orders} rows={seriesRows('orders')} color={c.purchase} per={per} />
+          <RangeColumn dark={dark} title="Size button uses" value={fmt(d.totals.size_button_uses)} sub={d.totals.orders ? `${Math.round((100 * d.totals.size_button_uses) / d.totals.orders)} per 100 orders` : ''}
+            now={d.totals.size_button_uses} before={d.previous.size_button_uses} cmp={d.range.previous.has_orders} rows={seriesRows('size_button_uses')} color={c.tryon} per={per} />
+        </div>
       </div>
+      <ReturnsRow dark={dark} d={d} per={per} />
       <Facts dark={dark} d={d} />
       <Globe dark={dark} d={d} focus={focus} onFocus={onFocus} />
       <NextRun dark={dark} d={d} />
@@ -735,11 +824,6 @@ function Overview({ dark, d, focus, onFocus, range }: { dark: boolean; d: Dash; 
       <Section dark={dark} title="Sizes" note={<>What the size button gave vs what was bought, {rangeWords(range)}</>}>
         <SizeGap dark={dark} given={d.sizes.given} bought={d.sizes.bought} height={260} />
       </Section>
-
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-12">
-        <Section dark={dark} title={`Orders per ${per}`}><ColBars dark={dark} rows={seriesRows('orders')} color={c.purchase} fmtV={fmt} height={200} /></Section>
-        <Section dark={dark} title={`Size button uses per ${per}`}><ColBars dark={dark} rows={seriesRows('size_button_uses')} color={c.tryon} fmtV={fmt} height={200} /></Section>
-      </div>
 
       <div className={`text-[12px] ${s.label}`}>Not in the data yet: {gaps.join(' · ')}.</div>
     </div>

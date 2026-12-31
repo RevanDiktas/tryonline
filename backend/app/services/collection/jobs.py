@@ -6,6 +6,7 @@ drape dispatcher (review round 3, N3/N4/N8):
   request whose background task died with a deploy is not left pending;
 - once a day: purge_expired_pipeline_data() (migration 013), guarded in memory and by the
   pipeline_job_runs row, so several replicas or restarts still run it once a day;
+- every SWEEP_INTERVAL seconds: rebuild the brand dashboard's daily totals (DASHBOARD_DAILY_ENABLED=0 stops it);
 - at startup: warn about missing secrets that silently weaken the pipeline.
 
 COMPLIANCE_SWEEPER_ENABLED=0 turns the sweeper off (tests, one-off scripts).
@@ -66,6 +67,24 @@ def _sweep_once() -> None:
         maybe_purge()
     except Exception as e:
         log.error("[PIPELINE-ALERT] retention purge failed: %s", e)
+    if os.getenv("DASHBOARD_DAILY_ENABLED", "1") == "1":
+        refresh_dashboards()
+
+
+def refresh_dashboards() -> None:
+    """Dashboard daily totals (intelligence/daily.py): today, yesterday until final, changed days."""
+    from app.services.intelligence import daily
+    try:
+        shops = daily.shops()
+    except Exception as e:
+        log.error("[PIPELINE-ALERT] dashboard daily: shop list failed: %s", e)
+        return
+    for shop in shops:
+        try:
+            if daily.has_days(shop):          # stores are backfilled once first (scripts/backfill_dashboard_daily.py)
+                daily.refresh(shop)
+        except Exception as e:
+            log.error("[PIPELINE-ALERT] dashboard daily refresh failed for %s: %s", shop, e)
 
 
 async def sweeper_loop(stop: asyncio.Event, interval: float = SWEEP_INTERVAL) -> None:

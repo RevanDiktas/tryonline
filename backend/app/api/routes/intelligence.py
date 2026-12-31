@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field
 from app.api.deps import get_brand_owner_shop, get_brand_shop, get_current_user_id
 from app.api.rate_limit import analytics_rate_limit
 from app.services.intelligence import chat as brand_chat
+from app.services.intelligence import daily as brand_daily
 from app.services.intelligence import dashboard as brand_dashboard
 from app.services.intelligence import engine
 from app.services.intelligence.config import DEFAULT_SETTINGS
@@ -278,7 +279,12 @@ def _dashboard(shop: str, start: Optional[str], end: Optional[str], days: Option
         s, e = brand_dashboard.parse_range(start, end, days)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
-    return brand_dashboard.build(brand_chat.load_facts(shop), s, e)
+    try:
+        if brand_daily.has_days(shop):
+            return brand_daily.overview(shop, s, e)
+    except Exception as exc:   # table missing or a read failed: the raw path still answers
+        logger.warning("dashboard: daily totals unavailable for %s: %s", shop, exc)
+    return brand_dashboard.build(brand_chat.load_facts(shop), s, e, with_today=True)
 
 
 @router.get("/dashboard")
