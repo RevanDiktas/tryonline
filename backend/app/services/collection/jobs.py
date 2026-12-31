@@ -83,6 +83,7 @@ def refresh_dashboards() -> None:
         try:
             if daily.has_days(shop):          # stores are backfilled once first (scripts/backfill_dashboard_daily.py)
                 daily.refresh(shop)
+                daily.warm(shop)
         except Exception as e:
             log.error("[PIPELINE-ALERT] dashboard daily refresh failed for %s: %s", shop, e)
 

@@ -171,9 +171,17 @@ def backfill(shop: str, first: date, last: date, client=None) -> int:
 _has: dict[str, float] = {}
 
 
+def warm(shop: str, client=None) -> None:
+    """Keep this process's caches hot for a store (the sweeper calls it every 5 minutes), so a brand
+    opening the dashboard never pays the product/catalogue reads."""
+    client = client or _client()
+    _store_meta(client, shop, force=True)
+    _has[shop] = time.time()
+
+
 def has_days(shop: str, client=None) -> bool:
-    """True once the store has stored days (cached for a minute when true)."""
-    if time.time() - _has.get(shop, 0) < 60:
+    """True once the store has stored days (cached for 10 minutes when true; the sweeper renews it)."""
+    if time.time() - _has.get(shop, 0) < META_SECONDS:
         return True
     client = client or _client()
     ok = bool(client.table("dashboard_daily").select("day").eq("shop_domain", shop).limit(1).execute().data)
@@ -182,10 +190,10 @@ def has_days(shop: str, client=None) -> bool:
     return ok
 
 
-def _store_meta(client, shop: str) -> dict:
+def _store_meta(client, shop: str, force: bool = False) -> dict:
     with _lock:
         hit = _meta.get(shop)
-        if hit and time.time() - hit[0] < META_SECONDS:
+        if hit and not force and time.time() - hit[0] < META_SECONDS:
             return hit[1]
     attrs, offset = [], 0
     while True:
