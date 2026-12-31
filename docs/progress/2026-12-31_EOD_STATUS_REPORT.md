@@ -1,10 +1,10 @@
-# 2026-12-31 end of day: brand dashboard reads stored daily totals, new layout with returns and CO2
+# 2026-12-31 end of day: brand dashboard opens in under a second, new layout with returns and CO2
 
 ## In one line
 
 The brand dashboard no longer reads a year of raw rows on first load (about a minute). It reads one
-stored row per store per day. The server work dropped from 31 s to 0.5 s, but a live load still
-takes 2.7–3.6 s, because Railway runs in California and the database in Ireland. It opens on today's
+stored row per store per day, and the backend moved from California to Amsterdam, next to the database.
+A live La Fam load now takes 0.7–1.0 s (target: 2 s). It opens on today's
 numbers, puts orders and size-button uses side by side, and shows returns, returns avoided and CO2.
 The chat is still down: the Anthropic key on Railway is revoked.
 
@@ -15,6 +15,7 @@ The chat is still down: the Anthropic key on Railway is revoked.
 | 8546430 | Daily totals: `dashboard_daily` (migration 018), counted by the same code as before, merged per range. Sweeper rebuilds today, yesterday until final, and any day a refund touches. New layout. Returns on the day they came back. CO2 at 0.6 kg per return |
 | e117eb0 | Fix: the live read crashed on the returns-estimate days and fell back to the slow path. A test now runs `overview()` on stored rows |
 | 2c88676 | Sweeper keeps product/catalogue caches warm, so a brand's first visit doesn't pay for them (the first live load after the deploy took 2.9 s cold) |
+| (Railway setting) | Backend service moved from `us-west2` (California) to `europe-west4` (Amsterdam) with `railway scale eu-west=1 us-west=0`, 15:03. No volumes. Deployment 3ce39627 healthy, background jobs started. `railway.toml` sets no region, so future deploys stay in Amsterdam |
 
 Database (via the claude.ai Supabase connector, project `cykwthsbrylonconqlfz`):
 - 018 applied: `dashboard_daily`, `dashboard_daily_state`, index `order_lines (shop_domain, updated_at)`.
@@ -30,17 +31,13 @@ Database (via the claude.ai Supabase connector, project `cykwthsbrylonconqlfz`):
 | First live request after deploy (RaminStudios, cold caches) | about a minute | 2.9 s, before the warm-cache fix |
 | **Live, La Fam, warm caches** (Railway HTTP log `totalDuration`, Revan clicking through at 14:00) | about a minute | **7D 2.7 s · 30D 3.6 s · 90D 2.7 s** |
 | Live, RaminStudios (almost no data), warm | — | 2.7 s |
+| **Live, La Fam, after the move to Amsterdam** (Revan clicking through at 14:06 UTC) | about a minute | **7D 0.72 s · 30D 1.03 s · 90D 0.76 s** |
+| Live, RaminStudios, after the move | — | 0.62 s |
 
-**Not yet under 2 s, and the cause is distance, not data.** Railway runs the backend in `us-west2`
-(California); Supabase is in `eu-west-1` (Ireland). Each of the 6–8 database calls per load crosses the
-Atlantic. That's the steady ~2.7 s whatever the store size. The same code from the Netherlands takes
-0.5 s. Every other endpoint pays the same, the size card for EU shoppers included.
-
-Fix options:
-1. Move the Railway service to an EU region (`europe-west4`, Amsterdam). Settings change + redeploy.
-   Speeds up every endpoint. Needs Revan's OK and a check that the service has no attached volume.
-2. One SQL function that returns all of a dashboard's rows in a single call (about 2 round trips
-   instead of 6–8). Roughly 1 s even from California. Small migration.
+Under 2 s. The 2.7 s before the move was distance, not data: the backend ran in California and the
+database is in Ireland, so each of the 6–8 database calls per load crossed the Atlantic. The move speeds
+up every endpoint, the size card for EU shoppers included. If loads grow, the next step is one SQL
+function that returns all of a dashboard's rows in a single call (about 2 round trips instead of 6–8).
 
 ## Layout (Revan's choices, 2026-12-31)
 
@@ -88,8 +85,8 @@ Fix options:
 
 ## Open
 
-- **Under 2 s live**: move Railway to the EU (option 1 above), then measure again; add the single-call
-  SQL function (option 2) if still needed.
+- **Watch after the move**: Railway logs and the size card / webhooks over the next day. Every
+  endpoint now runs in Amsterdam, and nothing should change except speed.
 - **New stores** (The Sting) need `scripts/backfill_dashboard_daily.py SHOP` once. Better: have the
   sweeper backfill stores without stored days on its own.
 - Backfill costs 0.9–3 s per day from the laptop.
@@ -97,3 +94,14 @@ Fix options:
 - Six older tabs still have boxes and the "What should I do this week?" panel.
 - Ingest batching (part A of `docs/plans/2026-12-23_EVENT_BATCHING_AND_DAILY_TOTALS.md`) before
   The Sting's volume.
+
+## Next session (2027-01-01)
+
+Revan: "it works, tomorrow we continue". Candidates, in the order of today's list:
+1. New stores get stored days automatically: the sweeper backfills a store without stored days, newest
+   day first, a few days per pass (The Sting will need it).
+2. Chat tools onto the daily rows (they still load a year of raw rows), then the chat itself once there
+   is a new Anthropic key.
+3. Six older tabs: no boxes, remove the "What should I do this week?" panel.
+4. Ingest batching before The Sting's volume (plan 2026-12-23, part A).
+5. The Sting: consent hook (needs their cookie tool), feeds, order tracking.
